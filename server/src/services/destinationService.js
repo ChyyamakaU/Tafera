@@ -8,8 +8,10 @@ const { logSecurityEvent } = require('../utils/securityLog')
 const {
   CloudinaryDeleteError,
   CloudinaryUploadError,
+  DestinationAccessDeniedError,
   DestinationImageLimitExceededError,
   DestinationImageNotFoundError,
+  DestinationInUseError,
   DestinationNotFoundError,
   InvalidImageFileError,
 } = require('../utils/destinationErrors')
@@ -84,12 +86,45 @@ const buildWhere = ({ q, country, state, featured }) => {
   return where
 }
 
+const toSlugBase = (name) => {
+  const slug = String(name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+  return slug || 'destination'
+}
+
+const generateUniqueSlug = async (destinationModel, name, excludeId = null) => {
+  const base = toSlugBase(name)
+  let candidate = base
+  let suffix = 2
+
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const where = excludeId
+      ? { slug: candidate, id: { [Op.ne]: excludeId } }
+      : { slug: candidate }
+    const existing = await destinationModel.findOne({
+      where,
+      attributes: ['id'],
+    })
+    if (!existing) return candidate
+    candidate = `${base}-${suffix}`
+    suffix += 1
+  }
+
+  return `${base}-${Date.now()}`
+}
+
 const buildOrder = ({ sort, order }) => {
   const direction = (order || DEFAULT_ORDER[sort]).toUpperCase()
   const clauses = [[SORT_COLUMNS[sort], direction]]
 
-  // Featured destinations should still read alphabetically within each group.
+  // Featured destinations are prioritized first, with newest additions surfaced
+  // ahead of older ones, followed by alphabetical order.
   if (sort === 'featured') {
+    clauses.push(['createdAt', 'DESC'])
     clauses.push(['name', 'ASC'])
   }
 
@@ -103,15 +138,34 @@ const buildOrder = ({ sort, order }) => {
 const createDestinationService = ({
   Destination,
   DestinationImage,
+  TripDestination,
   User,
   cloudinaryService,
 } = {}) => {
   const destinationModel = Destination || require('../models').Destination
   const imageModel =
     DestinationImage || require('../models').DestinationImage
-  const userModel = User || imageModel.sequelize?.models?.User || require('../models').User
+  const tripDestinationModel =
+    TripDestination ||
+    destinationModel.associations?.tripStops?.target ||
+    (Destination ? null : require('../models').TripDestination)
+  const userModel =
+    User ||
+    destinationModel.associations?.creator?.target ||
+    imageModel.sequelize?.models?.User ||
+    require('../models').User
   const cloudinaryServiceInstance =
     cloudinaryService || require('../config/cloudinary')
+
+  const creatorInclude =
+    userModel && destinationModel.associations?.creator
+      ? {
+          model: userModel,
+          as: 'creator',
+          attributes: ['id', 'fullName', 'username', 'profileImage', 'status'],
+          required: false,
+        }
+      : null
 
   const imageInclude = {
     model: imageModel,
@@ -153,10 +207,13 @@ const createDestinationService = ({
   }
 
   const listDestinations = async (filters) => {
+    const include = [destinationSummaryImageInclude]
+    if (creatorInclude) include.push(creatorInclude)
+
     const { count, rows } = await destinationModel.findAndCountAll({
       where: buildWhere(filters),
       attributes: [...PUBLIC_DESTINATION_FIELDS],
-      include: [destinationSummaryImageInclude],
+      include,
       order: buildOrder(filters),
       limit: filters.limit,
       offset: (filters.page - 1) * filters.limit,
@@ -180,7 +237,7 @@ const createDestinationService = ({
     }
   }
 
-  const getDestination = async (identifier) => {
+  const getDestination = async (identifier, viewerUserId = null) => {
     const where = { status: 'published' }
 
     if (isUuid(identifier)) {
@@ -192,17 +249,236 @@ const createDestinationService = ({
       where.slug = identifier
     }
 
+    const include = [imageInclude]
+    if (creatorInclude) include.push(creatorInclude)
+
+    const attributes = viewerUserId
+      ? [...PUBLIC_DESTINATION_FIELDS, 'createdBy']
+      : [...PUBLIC_DESTINATION_FIELDS]
+
     const destination = await destinationModel.findOne({
       where,
-      attributes: [...PUBLIC_DESTINATION_FIELDS],
-      include: [imageInclude],
+      attributes,
+      include,
     })
 
     if (!destination) {
       throw new DestinationNotFoundError()
     }
 
-    return toDestinationDetail(destination)
+    return toDestinationDetail(destination, viewerUserId)
+  }
+
+  const createDestination = async (userId, input = {}, file = null) => {
+    const slug = await generateUniqueSlug(destinationModel, input.name)
+
+    let uploadResult = null
+    if (file) {
+      try {
+        uploadResult = await uploadBuffer(
+          cloudinaryServiceInstance,
+          file.buffer,
+          {
+            resource_type: 'image',
+            folder: 'tafera/destinations',
+            agent: destinationCloudinaryAgent,
+          },
+        )
+      } catch (error) {
+        logSecurityEvent('cloudinary_upload_failed', {
+          providerCode: error.code || error.name || 'UNKNOWN',
+          ...(Number.isInteger(error.http_code) ? { providerStatus: error.http_code } : {}),
+        })
+        throw new CloudinaryUploadError()
+      }
+    }
+
+    let createdDestination
+    try {
+      const executeCreate = async (transaction) => {
+        const destination = await destinationModel.create(
+          {
+            name: input.name,
+            slug,
+            country: input.country || 'Nigeria',
+            state: input.state ?? null,
+            location: input.location ?? null,
+            description: input.description,
+            latitude: input.latitude ?? null,
+            longitude: input.longitude ?? null,
+            featured: false,
+            status: 'published',
+            createdBy: userId,
+          },
+          transaction ? { transaction } : undefined,
+        )
+
+        if (uploadResult) {
+          await imageModel.create(
+            {
+              destinationId: destination.id,
+              userId,
+              imageUrl: uploadResult.secure_url,
+              publicId: uploadResult.public_id,
+              altText: input.altText || input.name,
+              caption: input.caption || null,
+              isCover: true,
+              displayOrder: 1,
+            },
+            transaction ? { transaction } : undefined,
+          )
+        }
+
+        return destination
+      }
+
+      if (destinationModel.sequelize?.transaction) {
+        createdDestination = await destinationModel.sequelize.transaction(executeCreate)
+      } else {
+        createdDestination = await executeCreate(null)
+      }
+    } catch (error) {
+      if (uploadResult) {
+        try {
+          await cloudinaryServiceInstance.uploader.destroy(uploadResult.public_id)
+        } catch (deleteError) {
+          logSecurityEvent('cloudinary_cleanup_failed', {
+            error: deleteError.message,
+            publicId: uploadResult.public_id,
+          })
+        }
+      }
+      throw error
+    }
+
+    if (destinationModel.associations?.creator || destinationModel.associations?.images) {
+      const include = [imageInclude]
+      if (creatorInclude) include.push(creatorInclude)
+      const hydrated = await destinationModel.findOne({
+        where: { id: createdDestination.id },
+        include,
+      })
+      if (hydrated) {
+        return toDestinationDetail(hydrated, userId)
+      }
+    }
+
+    return toDestinationDetail(createdDestination, userId)
+  }
+
+  const updateDestination = async (
+    destinationId,
+    input = {},
+    { userId, role } = {},
+  ) => {
+    const destination = await destinationModel.findByPk(destinationId)
+    if (!destination) {
+      throw new DestinationNotFoundError()
+    }
+
+    const isOwner = Boolean(userId && destination.createdBy === userId)
+    if (!isOwner && role !== 'admin') {
+      throw new DestinationAccessDeniedError()
+    }
+
+    const updates = {}
+    if (input.name !== undefined) {
+      updates.name = input.name
+      if (input.name !== destination.name) {
+        updates.slug = await generateUniqueSlug(
+          destinationModel,
+          input.name,
+          destination.id,
+        )
+      }
+    }
+    if (input.country !== undefined) updates.country = input.country
+    if (input.state !== undefined) updates.state = input.state ?? null
+    if (input.location !== undefined) updates.location = input.location ?? null
+    if (input.description !== undefined) updates.description = input.description
+    if (input.latitude !== undefined) updates.latitude = input.latitude ?? null
+    if (input.longitude !== undefined) updates.longitude = input.longitude ?? null
+
+    if (Object.keys(updates).length > 0) {
+      await destination.update(updates)
+    }
+
+    if (destinationModel.associations?.creator || destinationModel.associations?.images) {
+      const include = [imageInclude]
+      if (creatorInclude) include.push(creatorInclude)
+      const hydrated = await destinationModel.findOne({
+        where: { id: destination.id },
+        include,
+      })
+      if (hydrated) {
+        return toDestinationDetail(hydrated, userId)
+      }
+    }
+
+    return toDestinationDetail(destination, userId)
+  }
+
+  const deleteDestination = async (
+    destinationId,
+    { userId, role } = {},
+  ) => {
+    const destination = await destinationModel.findByPk(destinationId)
+    if (!destination) {
+      throw new DestinationNotFoundError()
+    }
+
+    const isOwner = Boolean(userId && destination.createdBy === userId)
+    if (!isOwner && role !== 'admin') {
+      throw new DestinationAccessDeniedError()
+    }
+
+    if (tripDestinationModel) {
+      const linkedStops = await tripDestinationModel.count({
+        where: { destinationId: destination.id },
+      })
+      if (linkedStops > 0) {
+        throw new DestinationInUseError()
+      }
+    }
+
+    const images = (await imageModel.findAll({
+      where: { destinationId: destination.id },
+    })) || []
+
+    const executeDelete = async (transaction) => {
+      for (const image of images) {
+        if (!image.publicId) continue
+        try {
+          const destroyResult = await cloudinaryServiceInstance.uploader.destroy(
+            image.publicId,
+          )
+          if (destroyResult && destroyResult.result === 'not found') {
+            // Already removed on Cloudinary.
+          }
+        } catch (deleteError) {
+          logSecurityEvent('cloudinary_delete_failed', {
+            error: deleteError.message,
+            publicId: image.publicId,
+          })
+          throw new CloudinaryDeleteError()
+        }
+      }
+
+      if (typeof imageModel.destroy === 'function') {
+        await imageModel.destroy({
+          where: { destinationId: destination.id },
+          ...(transaction ? { transaction } : {}),
+        })
+      }
+
+      await destination.destroy(transaction ? { transaction } : undefined)
+    }
+
+    if (destinationModel.sequelize?.transaction) {
+      await destinationModel.sequelize.transaction(executeDelete)
+    } else {
+      await executeDelete(null)
+    }
   }
 
   const uploadDestinationImage = async (
@@ -414,12 +690,9 @@ const createDestinationService = ({
     }
   }
 
-  // Personal contributions: only destinations where this user has at least one
-  // image, grouped by the existing destination records.
+  // Personal contributions: all destinations created by this user PLUS any
+  // published destinations where this user has contributed at least one photo.
   const listMyDestinationContributions = async (userId) => {
-    // Resolve the distinct destination IDs first. A separate child query then
-    // loads only this user's images, so destinations without a contribution
-    // from the caller can never leak into the personal results.
     const contributed = await imageModel.findAll({
       where: { userId },
       attributes: ['destinationId'],
@@ -427,23 +700,31 @@ const createDestinationService = ({
       raw: true,
     })
 
-    const destinationIds = contributed
+    const contributedIds = contributed
       .map((row) => row.destinationId)
       .filter(Boolean)
 
-    if (destinationIds.length === 0) return []
+    const where =
+      contributedIds.length > 0
+        ? {
+            [Op.or]: [
+              { createdBy: userId },
+              {
+                id: { [Op.in]: contributedIds },
+                status: 'published',
+              },
+            ],
+          }
+        : { createdBy: userId }
 
     const destinations = await destinationModel.findAll({
-      where: {
-        id: { [Op.in]: destinationIds },
-        status: 'published',
-      },
-      attributes: [...PUBLIC_DESTINATION_FIELDS],
+      where,
+      attributes: [...PUBLIC_DESTINATION_FIELDS, 'createdBy'],
       include: [{
         model: imageModel,
         as: 'images',
         where: { userId },
-        required: true,
+        required: false,
         attributes: [
           'id',
           'imageUrl',
@@ -456,14 +737,38 @@ const createDestinationService = ({
         separate: true,
         order: [['displayOrder', 'ASC'], ['id', 'ASC']],
       }],
-      order: [['name', 'ASC'], ['id', 'ASC']],
+      order: [['createdAt', 'DESC'], ['name', 'ASC'], ['id', 'ASC']],
     })
 
-    return destinations.map(toContributionDestination).filter(Boolean)
+    return destinations
+      .map((dest) => toContributionDestination(dest, userId))
+      .filter(Boolean)
   }
 
   const getMyDestinationContributions = async (identifier, userId) => {
-    const destination = await getDestination(identifier)
+    const idWhere = isUuid(identifier)
+      ? { [Op.or]: [{ id: identifier }, { slug: identifier }] }
+      : { slug: identifier }
+
+    const include = []
+    if (creatorInclude) include.push(creatorInclude)
+
+    const destinationRow = await destinationModel.findOne({
+      where: {
+        [Op.and]: [
+          idWhere,
+          { [Op.or]: [{ status: 'published' }, { createdBy: userId }] },
+        ],
+      },
+      attributes: [...PUBLIC_DESTINATION_FIELDS, 'createdBy'],
+      include,
+    })
+
+    if (!destinationRow) {
+      throw new DestinationNotFoundError()
+    }
+
+    const destination = toDestinationDetail(destinationRow, userId)
 
     const images = await imageModel.findAll({
       where: { destinationId: destination.id, userId },
@@ -478,6 +783,7 @@ const createDestinationService = ({
 
     return {
       ...destination,
+      isCreator: Boolean(destinationRow.createdBy && destinationRow.createdBy === userId),
       images: images.map(toPublicDestinationImage),
       contributedPhotoCount: images.length,
     }
@@ -694,6 +1000,9 @@ const createDestinationService = ({
   }
 
   return {
+    createDestination,
+    updateDestination,
+    deleteDestination,
     getDestination,
     listDestinations,
     uploadDestinationImage,

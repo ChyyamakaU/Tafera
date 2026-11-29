@@ -257,6 +257,113 @@ const communityGalleryQuerySchema = z.object({
 const parseCommunityGalleryQuery = (input) =>
   parseWith(communityGalleryQuerySchema, input)
 
+const optionalCoordinate = (min, max, label) =>
+  z.preprocess(
+    (value) => {
+      if (value === undefined || value === null || value === '') return undefined
+      const num = Number(value)
+      return Number.isNaN(num) ? value : num
+    },
+    z
+      .number({ message: `${label} must be a number.` })
+      .min(min, `${label} must be between ${min} and ${max}.`)
+      .max(max, `${label} must be between ${min} and ${max}.`)
+      .optional()
+      .nullable(),
+  )
+
+const createDestinationSchema = z.object({
+  name: z
+    .string({ message: 'Destination name must be a string.' })
+    .trim()
+    .min(2, 'Destination name must be at least 2 characters long.')
+    .max(150, 'Destination name must be at most 150 characters long.'),
+  country: z.preprocess(
+    emptyToUndefined,
+    z
+      .string({ message: 'Country must be a string.' })
+      .trim()
+      .min(2, 'Country must be at least 2 characters long.')
+      .max(100, 'Country must be at most 100 characters long.')
+      .default('Nigeria'),
+  ),
+  state: optionalText(100, 'State'),
+  location: optionalText(255, 'Location'),
+  description: z
+    .string({ message: 'Description must be a string.' })
+    .trim()
+    .min(10, 'Description must be at least 10 characters long.')
+    .max(4000, 'Description must be at most 4000 characters long.'),
+  latitude: optionalCoordinate(-90, 90, 'Latitude'),
+  longitude: optionalCoordinate(-180, 180, 'Longitude'),
+  caption: imageCaptionSchema,
+  altText: z.preprocess(emptyToUndefined, imageAltTextSchema),
+})
+
+const updateDestinationSchema = z.object({
+  name: z
+    .string({ message: 'Destination name must be a string.' })
+    .trim()
+    .min(2, 'Destination name must be at least 2 characters long.')
+    .max(150, 'Destination name must be at most 150 characters long.')
+    .optional(),
+  country: z
+    .string({ message: 'Country must be a string.' })
+    .trim()
+    .min(2, 'Country must be at least 2 characters long.')
+    .max(100, 'Country must be at most 100 characters long.')
+    .optional(),
+  state: z
+    .preprocess(
+      (value) => (value === '' ? null : value),
+      z
+        .string({ message: 'State must be a string.' })
+        .trim()
+        .max(100, 'State must be at most 100 characters long.')
+        .nullable()
+        .optional(),
+    ),
+  location: z
+    .preprocess(
+      (value) => (value === '' ? null : value),
+      z
+        .string({ message: 'Location must be a string.' })
+        .trim()
+        .max(255, 'Location must be at most 255 characters long.')
+        .nullable()
+        .optional(),
+    ),
+  description: z
+    .string({ message: 'Description must be a string.' })
+    .trim()
+    .min(10, 'Description must be at least 10 characters long.')
+    .max(4000, 'Description must be at most 4000 characters long.')
+    .optional(),
+  latitude: optionalCoordinate(-90, 90, 'Latitude'),
+  longitude: optionalCoordinate(-180, 180, 'Longitude'),
+}).superRefine((data, ctx) => {
+  if (
+    data.name === undefined &&
+    data.country === undefined &&
+    data.state === undefined &&
+    data.location === undefined &&
+    data.description === undefined &&
+    data.latitude === undefined &&
+    data.longitude === undefined
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'At least one destination field is required.',
+      path: ['name'],
+    })
+  }
+})
+
+const parseCreateDestination = (input) =>
+  parseWith(createDestinationSchema, input || {})
+const parseUpdateDestination = (input) =>
+  parseWith(updateDestinationSchema, input || {})
+
 const parseDestinationIdentifier = (input) =>
   parseWith(identifierParamsSchema, input)
 
@@ -275,6 +382,7 @@ module.exports = {
   SORT_ORDERS,
   SUPPORTED_IMAGE_TYPES,
   UUID_PATTERN,
+  createDestinationSchema,
   createImageSchema,
   destinationIdParamsSchema,
   imageIdParamsSchema,
@@ -284,11 +392,14 @@ module.exports = {
   identifierParamsSchema,
   communityGalleryQuerySchema,
   parseCommunityGalleryQuery,
+  parseCreateDestination,
   parseCreateImage,
   parseDestinationId,
   parseDestinationIdentifier,
   parseDestinationListQuery,
   parseImageId,
   parseReorderImages,
+  parseUpdateDestination,
   parseUpdateImage,
+  updateDestinationSchema,
 }

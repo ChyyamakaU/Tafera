@@ -44,7 +44,7 @@ export default function Hero() {
                 <input
                   type="text"
                   name="destination"
-                  placeholder="Where do you want to explore?"
+                  placeholder="Explore Obudu Mountain Resort, Yankari, Lekki…"
                   className="w-full px-3.5 py-3 rounded-md border border-tafera-border bg-tafera-card text-sm sm:text-base text-tafera-text placeholder:text-tafera-text-muted focus:outline-none focus:ring-2 focus:ring-tafera-primary transition-colors pr-12"
                 />
                 <button

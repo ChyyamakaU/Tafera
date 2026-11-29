@@ -2,8 +2,11 @@
 
 const {
   parseCommunityGalleryQuery,
+  parseCreateDestination,
+  parseDestinationId,
   parseDestinationIdentifier,
   parseDestinationListQuery,
+  parseUpdateDestination,
 } = require('../validators/destination')
 
 const asyncHandler = (handler) => (req, res, next) => {
@@ -23,10 +26,51 @@ const createDestinationController = ({ destinationService }) => ({
     })
   }),
 
+  create: asyncHandler(async (req, res) => {
+    const input = parseCreateDestination(req.body || {})
+    const destination = await destinationService.createDestination(
+      req.auth.userId,
+      input,
+      req.file || null,
+    )
+
+    noStore(res).status(201).json({
+      data: { destination },
+    })
+  }),
+
+  update: asyncHandler(async (req, res) => {
+    const { destinationId } = parseDestinationId(req.params)
+    const input = parseUpdateDestination(req.body || {})
+    const destination = await destinationService.updateDestination(
+      destinationId,
+      input,
+      {
+        userId: req.auth.userId,
+        role: req.auth.role,
+      },
+    )
+
+    noStore(res).status(200).json({
+      data: { destination },
+    })
+  }),
+
+  remove: asyncHandler(async (req, res) => {
+    const { destinationId } = parseDestinationId(req.params)
+    await destinationService.deleteDestination(destinationId, {
+      userId: req.auth.userId,
+      role: req.auth.role,
+    })
+
+    noStore(res).status(204).end()
+  }),
+
   detail: asyncHandler(async (req, res) => {
     const { idOrSlug } = parseDestinationIdentifier(req.params)
+    const viewerUserId = req.auth ? req.auth.userId : null
     const destination =
-      await destinationService.getDestination(idOrSlug)
+      await destinationService.getDestination(idOrSlug, viewerUserId)
 
     noStore(res).status(200).json({
       data: { destination },

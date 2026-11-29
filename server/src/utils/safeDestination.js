@@ -91,6 +91,20 @@ const selectCoverImage = (images) => {
   return sorted.find((image) => image.isCover) || sorted[0] || null
 }
 
+const toDestinationCreator = (user) => {
+  const source = toPlain(user)
+
+  if (!source) return null
+  if (source.status && source.status !== 'active') return null
+
+  return {
+    id: source.id,
+    fullName: source.fullName,
+    username: source.username ?? null,
+    profileImage: source.profileImage ?? null,
+  }
+}
+
 const toDestinationSummary = (destination) => {
   const source = toPlain(destination)
 
@@ -108,13 +122,18 @@ const toDestinationSummary = (destination) => {
     description: source.description,
     featured: Boolean(source.featured),
     coverImage: selectCoverImage(source.images),
+    creator: toDestinationCreator(source.creator),
     createdAt: source.createdAt,
   }
 
   // Defensive check so a future field addition cannot silently widen the
   // public payload.
   for (const field of Object.keys(summary)) {
-    if (!PUBLIC_DESTINATION_FIELDS.includes(field) && field !== 'coverImage') {
+    if (
+      !PUBLIC_DESTINATION_FIELDS.includes(field) &&
+      field !== 'coverImage' &&
+      field !== 'creator'
+    ) {
       delete summary[field]
     }
   }
@@ -122,13 +141,17 @@ const toDestinationSummary = (destination) => {
   return summary
 }
 
-const toDestinationDetail = (destination) => {
+const toDestinationDetail = (destination, viewerUserId = null) => {
   const source = toPlain(destination)
 
   if (!source) return null
 
   return {
     ...toDestinationSummary(source),
+    isOwner:
+      viewerUserId !== null && viewerUserId !== undefined
+        ? Boolean(source.createdBy && source.createdBy === viewerUserId)
+        : false,
     images: sortedPublicImages(source.images),
   }
 }
@@ -161,19 +184,24 @@ const toCommunityDestinationImage = (image) => {
   }
 }
 
-// Personal contribution cards group the current user's images under the
-// existing destination record. Only that user's images are passed in here.
-const toContributionDestination = (destination) => {
+// Personal contribution cards cover destinations created by the current user
+// as well as destinations where they contributed photos.
+const toContributionDestination = (destination, userId = null) => {
   const source = toPlain(destination)
 
   if (!source) return null
 
   const images = sortedPublicImages(source.images)
+  const coverImage = images.find((image) => image.isCover) || images[0] || null
 
   return {
     ...toDestinationLocation(source),
+    description: source.description ?? null,
+    createdAt: source.createdAt ?? null,
+    isCreator: Boolean(userId && source.createdBy && source.createdBy === userId),
     contributedPhotoCount: images.length,
-    representativeImage: images.find((image) => image.isCover) || images[0] || null,
+    coverImage,
+    representativeImage: coverImage,
   }
 }
 
@@ -183,6 +211,7 @@ module.exports = {
   selectCoverImage,
   toCommunityDestinationImage,
   toContributionDestination,
+  toDestinationCreator,
   toDestinationDetail,
   toDestinationLocation,
   toDestinationSummary,

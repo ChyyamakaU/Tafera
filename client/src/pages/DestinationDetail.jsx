@@ -234,17 +234,60 @@ export default function DestinationDetail() {
             >
               {destination.name}
             </h1>
-            <p className="text-sm font-nav text-tafera-text-muted mb-6">
-              {destination.state
-                ? `${destination.state}, ${destination.country}`
-                : destination.country}
+            <p className="text-sm font-nav text-tafera-text-muted mb-4">
+              {destination.location
+                ? destination.location
+                : destination.state
+                  ? `${destination.state}, ${destination.country}`
+                  : destination.country}
             </p>
+            {destination.creator && (
+              <div className="mb-5 flex items-center gap-2.5 text-sm text-tafera-text-muted">
+                {destination.creator.profileImage ? (
+                  <img
+                    src={destination.creator.profileImage}
+                    alt={destination.creator.fullName || 'Contributor'}
+                    className="h-8 w-8 rounded-full border border-tafera-border object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
+                  >
+                    {(destination.creator.fullName || 'T').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <span>
+                  Contributed by{' '}
+                  {destination.creator.id ? (
+                    <Link
+                      to={`/users/${destination.creator.id}`}
+                      className="font-semibold text-tafera-text hover:text-tafera-primary"
+                    >
+                      {destination.creator.fullName}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-tafera-text">
+                      {destination.creator.fullName}
+                    </span>
+                  )}
+                </span>
+              </div>
+            )}
             <div className="mb-8 leading-relaxed text-tafera-text font-body">
               {destination.description}
             </div>
             <div className="mb-5 flex flex-wrap gap-3">
               <a href="#destination-gallery" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary">Browse traveller photos</a>
               {canContribute && <a href="#destination-photo" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-tafera-primary px-4 py-2 text-sm font-semibold text-tafera-on-primary hover:bg-tafera-primary/90">Upload photos</a>}
+              {(destination.isOwner || (user?.id && destination.creator?.id === user.id)) && (
+                <Link
+                  to={`/my-destinations/${destination.slug}`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-primary hover:bg-tafera-surface"
+                >
+                  Manage in My Destinations
+                </Link>
+              )}
             </div>
             <Link
               to="/destinations"
@@ -293,7 +336,7 @@ export default function DestinationDetail() {
                   maxLength={500}
                   value={caption}
                   onChange={(event) => setCaption(event.target.value)}
-                  placeholder="What made this moment memorable?"
+                  placeholder="e.g., Canopy walkway views at Lekki or misty sunrise over Obudu plateau"
                   className="h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
                 />
               </div>

@@ -230,7 +230,7 @@ test('destination summaries expose only public fields', () => {
 
   assert.deepEqual(
     Object.keys(summary).sort(),
-    ['coverImage', ...PUBLIC_DESTINATION_FIELDS].sort(),
+    ['coverImage', 'creator', ...PUBLIC_DESTINATION_FIELDS].sort(),
   )
   assert.equal(summary.latitude, 35.0116)
   assert.equal(summary.longitude, 135.7681)
@@ -377,6 +377,7 @@ test('destination service applies published-only filters and pagination', async 
   assert.deepEqual(options.where, { status: 'published' })
   assert.deepEqual(options.order, [
     ['featured', 'DESC'],
+    ['createdAt', 'DESC'],
     ['name', 'ASC'],
     ['id', 'ASC'],
   ])
@@ -544,4 +545,130 @@ test('empty result pages report zero pages and no previous page', async () => {
     hasNextPage: false,
     hasPreviousPage: false,
   })
+})
+
+test('destination service creates published Nigerian destination with optional cover image and enforces owner-only edit/delete', async () => {
+  const {
+    DestinationAccessDeniedError,
+  } = require('../src/utils/destinationErrors')
+  const ownerId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+  const otherId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+  const createdId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+
+  let stored = null
+  const uploadedImages = []
+  const destroyedPublicIds = []
+
+  const Destination = {
+    sequelize: {
+      async transaction(fn) {
+        return fn({ LOCK: { UPDATE: 'UPDATE' } })
+      },
+    },
+    async findOne({ where }) {
+      if (where?.slug && stored && stored.slug === where.slug) return stored
+      return null
+    },
+    async create(values) {
+      stored = {
+        id: createdId,
+        createdAt: new Date('2026-11-30T00:00:00.000Z'),
+        ...values,
+        async update(changes) {
+          Object.assign(stored, changes)
+        },
+        async destroy() {
+          stored = null
+        },
+      }
+      return stored
+    },
+    async findByPk(id) {
+      return stored && stored.id === id ? stored : null
+    },
+  }
+
+  const DestinationImage = {
+    async create(values) {
+      const img = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', ...values }
+      uploadedImages.push(img)
+      return img
+    },
+    async findAll() {
+      return uploadedImages
+    },
+    async destroy() {
+      uploadedImages.length = 0
+    },
+  }
+
+  const cloudinaryService = {
+    uploader: {
+      upload_stream(_options, cb) {
+        return {
+          end() {
+            cb(null, {
+              secure_url: 'https://res.cloudinary.com/test/obudu.jpg',
+              public_id: 'tafera/destinations/obudu',
+            })
+          },
+        }
+      },
+      async destroy(publicId) {
+        destroyedPublicIds.push(publicId)
+        return { result: 'ok' }
+      },
+    },
+  }
+
+  const service = createDestinationService({
+    Destination,
+    DestinationImage,
+    cloudinaryService,
+  })
+
+  // Create destination with cover image -> defaults to published & Nigeria
+  const created = await service.createDestination(
+    ownerId,
+    {
+      name: 'Obudu Mountain Resort',
+      country: 'Nigeria',
+      state: 'Cross River',
+      location: 'Obanliku, Cross River State',
+      description: 'Cool highland plateau with cable cars, waterfalls, and canopy trails.',
+      caption: 'Morning mist over the plateau',
+    },
+    { buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]), mimetype: 'image/jpeg' },
+  )
+
+  assert.equal(created.name, 'Obudu Mountain Resort')
+  assert.equal(created.slug, 'obudu-mountain-resort')
+  assert.equal(created.isOwner, true)
+  assert.equal(stored.status, 'published')
+  assert.equal(stored.createdBy, ownerId)
+  assert.equal(uploadedImages.length, 1)
+  assert.equal(uploadedImages[0].isCover, true)
+
+  // Non-owner cannot edit or delete
+  await assert.rejects(
+    service.updateDestination(createdId, { name: 'Hijacked' }, { userId: otherId, role: 'user' }),
+    DestinationAccessDeniedError,
+  )
+  await assert.rejects(
+    service.deleteDestination(createdId, { userId: otherId, role: 'user' }),
+    DestinationAccessDeniedError,
+  )
+
+  // Owner can edit
+  const updated = await service.updateDestination(
+    createdId,
+    { description: 'Updated Obudu Mountain Resort travel guide with dry-season tips.' },
+    { userId: ownerId, role: 'user' },
+  )
+  assert.equal(updated.description, 'Updated Obudu Mountain Resort travel guide with dry-season tips.')
+
+  // Owner can delete and Cloudinary asset is cleaned up
+  await service.deleteDestination(createdId, { userId: ownerId, role: 'user' })
+  assert.equal(stored, null)
+  assert.deepEqual(destroyedPublicIds, ['tafera/destinations/obudu'])
 })

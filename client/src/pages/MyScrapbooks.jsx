@@ -82,12 +82,14 @@ export default function MyScrapbooks() {
     [previewUrl],
   )
 
-  useEffect(() => {
-    if (!selected) return
-    setEditTitle(selected.title || '')
-    setEditDescription(selected.description || '')
-    setEditIsPublic(Boolean(selected.isPublic))
-  }, [selected])
+  const selectJournalState = useCallback((journal) => {
+    setSelected(journal)
+    if (journal) {
+      setEditTitle(journal.title || '')
+      setEditDescription(journal.description || '')
+      setEditIsPublic(Boolean(journal.isPublic))
+    }
+  }, [])
 
   const loadJournals = useCallback(async () => {
     if (!isAuthenticated) {
@@ -110,7 +112,7 @@ export default function MyScrapbooks() {
         const match = loadedJournals.find((item) => item.id === requestedJournalId)
         if (match) {
           const detail = await fetchScrapbook(match.id)
-          setSelected(detail)
+          selectJournalState(detail)
         }
       }
     } catch (err) {
@@ -118,7 +120,7 @@ export default function MyScrapbooks() {
     } finally {
       setLoading(false)
     }
-  }, [isAuthenticated, requestedJournalId])
+  }, [isAuthenticated, requestedJournalId, selectJournalState])
 
   useEffect(() => {
     if (!authLoading) loadJournals()
@@ -155,7 +157,7 @@ export default function MyScrapbooks() {
 
   const refreshSelected = async (journalId) => {
     const updated = await fetchScrapbook(journalId)
-    setSelected(updated)
+    selectJournalState(updated)
     syncJournalInList(updated)
     return updated
   }
@@ -165,7 +167,7 @@ export default function MyScrapbooks() {
     setSaving(true)
     try {
       const detail = await fetchScrapbook(journal.id)
-      setSelected(detail)
+      selectJournalState(detail)
       if (requestedJournalId) {
         setSearchParams({}, { replace: true })
       }
@@ -191,7 +193,7 @@ export default function MyScrapbooks() {
         journal,
         ...current.filter((item) => item.id !== journal.id),
       ])
-      setSelected(journal)
+      selectJournalState(journal)
       setTitle('')
       setDescription('')
       setTripId('')
@@ -215,7 +217,7 @@ export default function MyScrapbooks() {
         description: editDescription.trim() || null,
         isPublic: editIsPublic,
       })
-      setSelected(updated)
+      selectJournalState(updated)
       syncJournalInList(updated)
     } catch (err) {
       setError(getErrorMessage(err))
@@ -231,7 +233,7 @@ export default function MyScrapbooks() {
       const updated = await setScrapbookVisibility(journal.id, !journal.isPublic)
       syncJournalInList(updated)
       if (selected?.id === journal.id) {
-        setSelected(updated)
+        selectJournalState(updated)
       }
     } catch (err) {
       setError(getErrorMessage(err))

@@ -15,6 +15,28 @@ class DestinationNotFoundError extends AuthError {
   }
 }
 
+class DestinationAccessDeniedError extends AuthError {
+  constructor() {
+    super({
+      message: 'You are not allowed to modify this destination.',
+      code: 'DESTINATION_ACCESS_DENIED',
+      status: 403,
+    })
+    this.name = 'DestinationAccessDeniedError'
+  }
+}
+
+class DestinationInUseError extends AuthError {
+  constructor() {
+    super({
+      message: 'This destination is linked to active trip itineraries and cannot be deleted.',
+      code: 'DESTINATION_IN_USE',
+      status: 409,
+    })
+    this.name = 'DestinationInUseError'
+  }
+}
+
 class DestinationImageNotFoundError extends AuthError {
   constructor() {
     super({
@@ -73,8 +95,10 @@ class CloudinaryDeleteError extends AuthError {
 module.exports = {
   CloudinaryDeleteError,
   CloudinaryUploadError,
+  DestinationAccessDeniedError,
   DestinationImageLimitExceededError,
   DestinationImageNotFoundError,
+  DestinationInUseError,
   DestinationNotFoundError,
   InvalidImageFileError,
 }

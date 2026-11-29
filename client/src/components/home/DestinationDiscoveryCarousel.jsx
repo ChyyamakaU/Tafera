@@ -208,8 +208,8 @@ export default function DestinationDiscoveryCarousel() {
               So much to see. Right here at home.
             </h2>
             <p className="mt-3 text-base leading-relaxed text-tafera-text-muted sm:text-lg">
-              Hidden gems, iconic landmarks and unforgettable escapes. Find
-              somewhere worth adding to your list.
+              From Obudu Mountain Resort and Yankari Game Reserve to Lekki Conservation Centre
+              and Idanre Hills — find somewhere worth adding to your list.
             </p>
           </div>
 
@@ -294,7 +294,7 @@ export default function DestinationDiscoveryCarousel() {
           ) : filteredDestinations.length === 0 ? (
             <div className="rounded-xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-12 text-center">
               <p className="text-sm font-medium text-tafera-text">
-                No destinations are available right now.
+                No destinations are available right now — check back soon for Nigerian favourites like Zuma Rock and Erin Ijesha Waterfalls.
               </p>
               <Link
                 to="/destinations"

@@ -131,7 +131,47 @@ const destinationImageUpload = (req, res, next) => {
   })
 }
 
+// Optional single-image middleware for destination creation: accepts either
+// JSON bodies or multipart/form-data with an optional 'image' file. When a
+// file is supplied, MIME type, size and magic bytes are validated identically
+// to destinationImageUpload.
+const optionalDestinationImageUpload = (req, res, next) => {
+  if (!req.is('multipart/form-data')) {
+    next()
+    return
+  }
+
+  upload.single('image')(req, res, (error) => {
+    if (error) {
+      if (
+        error instanceof multer.MulterError &&
+        (error.code === 'LIMIT_FILE_SIZE' ||
+          error.code === 'LIMIT_FILE_COUNT' ||
+          error.code === 'LIMIT_UNEXPECTED_FILE')
+      ) {
+        next(new InvalidImageFileError())
+        return
+      }
+
+      next(error)
+      return
+    }
+
+    if (req.file) {
+      try {
+        validateImageFile(req.file)
+      } catch (validationError) {
+        next(validationError)
+        return
+      }
+    }
+
+    next()
+  })
+}
+
 module.exports = {
   destinationImageUpload,
+  optionalDestinationImageUpload,
   validateImageFile,
 }

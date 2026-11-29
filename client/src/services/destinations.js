@@ -52,6 +52,61 @@ export async function fetchMyDestination(slug) {
   return data.destination
 }
 
+export async function createDestination(input = {}) {
+  const csrfToken = await fetchCsrfToken()
+
+  if (input.file) {
+    const body = new FormData()
+    body.append('name', input.name)
+    if (input.country) body.append('country', input.country)
+    if (input.state) body.append('state', input.state)
+    if (input.location) body.append('location', input.location)
+    body.append('description', input.description)
+    if (input.caption?.trim()) body.append('caption', input.caption.trim())
+    if (input.altText?.trim()) body.append('altText', input.altText.trim())
+    body.append('image', input.file)
+
+    const { data } = await request('/api/destinations', {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken },
+      body,
+    })
+    return data.destination
+  }
+
+  const payload = {
+    name: input.name,
+    country: input.country || 'Nigeria',
+    ...(input.state ? { state: input.state } : {}),
+    ...(input.location ? { location: input.location } : {}),
+    description: input.description,
+  }
+  const { data } = await request('/api/destinations', {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify(payload),
+  })
+  return data.destination
+}
+
+export async function updateDestination(destinationId, input) {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request(`/api/destinations/${destinationId}`, {
+    method: 'PATCH',
+    headers: { 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify(input),
+  })
+  return data.destination
+}
+
+export async function deleteDestination(destinationId) {
+  const csrfToken = await fetchCsrfToken()
+  await request(`/api/destinations/${destinationId}`, {
+    method: 'DELETE',
+    headers: { 'X-CSRF-Token': csrfToken },
+  })
+}
+
 export async function uploadDestinationImage(destinationId, { file, caption }) {
   const body = new FormData()
   body.append('image', file)

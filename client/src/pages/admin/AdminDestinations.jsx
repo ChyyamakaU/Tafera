@@ -397,7 +397,7 @@ export default function AdminDestinations() {
                 className={inputClass}
                 value={form.description}
                 onChange={(e) => setForm((c) => ({ ...c, description: e.target.value }))}
-                placeholder="Describe what makes this destination worth visiting."
+                placeholder="Highlight key attractions and travel tips — e.g., Wikki Warm Springs, safari drives, local cuisine, and the best dry-season visiting months."
               />
             </label>
             <label className="text-xs font-semibold text-tafera-text">
