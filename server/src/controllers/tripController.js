@@ -55,6 +55,44 @@ const createTripController = ({ tripService }) => ({
     })
   }),
 
+  listPublicGroupTrips: asyncHandler(async (req, res) => {
+    const filters = parseTripListQuery(req.query)
+    const viewerUserId = req.auth ? req.auth.userId : null
+    const { trips, pagination } = await tripService.listPublicGroupTrips(
+      viewerUserId,
+      filters,
+    )
+
+    noStore(res).status(200).json({
+      data: { trips, pagination },
+    })
+  }),
+
+  listMyGroupTrips: asyncHandler(async (req, res) => {
+    const filters = parseTripListQuery(req.query)
+    const { trips, pagination } = await tripService.listMyGroupTrips(
+      req.auth.userId,
+      filters,
+    )
+
+    noStore(res).status(200).json({
+      data: { trips, pagination },
+    })
+  }),
+
+  createGroupTrip: asyncHandler(async (req, res) => {
+    const input = parseCreateTrip({
+      ...(req.body || {}),
+      tripType: 'group',
+      status: (req.body && req.body.status) || 'published',
+    })
+    const trip = await tripService.createTrip(req.auth.userId, input)
+
+    noStore(res).status(201).json({
+      data: { trip },
+    })
+  }),
+
   detail: asyncHandler(async (req, res) => {
     const { tripId } = parseTripId(req.params)
     const viewerUserId = req.auth ? req.auth.userId : null

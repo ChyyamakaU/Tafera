@@ -143,7 +143,7 @@ describe('SocialFeed', () => {
     expect(screen.getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
     expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(screen.getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
-    expect(screen.getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/group-travel')
+    expect(screen.getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
   })
 
   it('keeps Notifications visible below My Travels with its unread count', async () => {

@@ -15,7 +15,7 @@ const MY_TRAVELS_LINKS = [
   { label: 'My Trips', to: '/trips' },
   { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
-  { label: 'My Group Trips', to: '/group-travel' },
+  { label: 'My Group Trips', to: '/my-group-trips' },
 ]
 
 const PUBLIC_NAV = [

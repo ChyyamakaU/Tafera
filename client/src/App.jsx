@@ -5,6 +5,7 @@ import HomeRoute from './components/auth/HomeRoute'
 import Destinations from './pages/Destinations'
 import Trips from './pages/Trips'
 import GroupTravel from './pages/GroupTravel'
+import MyGroupTrips from './pages/MyGroupTrips'
 import SocialFeed from './pages/SocialFeed'
 import TripDetail from './pages/TripDetail'
 import DestinationDetail from './pages/DestinationDetail'
@@ -43,7 +44,8 @@ function App() {
         <Route path="destinations/:slug" element={<DestinationDetail />} />
         <Route path="my-destinations" element={<RequireVerifiedEmail><MyDestinations /></RequireVerifiedEmail>} />
         <Route path="my-destinations/:slug" element={<RequireVerifiedEmail><MyDestinationDetail /></RequireVerifiedEmail>} />
-        <Route path="group-travel" element={<RequireVerifiedEmail><GroupTravel /></RequireVerifiedEmail>} />
+        <Route path="group-travel" element={<GroupTravel />} />
+        <Route path="my-group-trips" element={<RequireVerifiedEmail><MyGroupTrips /></RequireVerifiedEmail>} />
         <Route path="social" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
         <Route path="scrapbooks" element={<Scrapbooks />} />
         <Route path="scrapbooks/:journalId" element={<ScrapbookDetail />} />

@@ -123,7 +123,7 @@ describe('Header authenticated state', () => {
     expect(within(desktopBar).getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
     expect(within(desktopBar).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(within(desktopBar).getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
-    expect(within(desktopBar).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/group-travel')
+    expect(within(desktopBar).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
 
     expect(screen.queryByRole('button', { name: 'Features' })).not.toBeInTheDocument()
     expect(screen.getByText('Profile')).toBeInTheDocument()
@@ -187,6 +187,8 @@ describe('Header authenticated state', () => {
     fireEvent.click(within(drawer).getByRole('button', { name: 'My Travels' }))
     expect(within(drawer).getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
     expect(within(drawer).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
+    expect(within(drawer).getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
+    expect(within(drawer).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
   })
 
   it('gives an unverified account public navigation plus verification and logout only', () => {

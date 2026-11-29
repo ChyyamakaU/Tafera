@@ -3,39 +3,45 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import GroupTravel from './GroupTravel'
-import { fetchMyParticipation, fetchMyTrips, fetchPublicTrips, leaveTrip, requestToJoinTrip } from '../services/trips'
+import { fetchPublicGroupTrips, leaveTrip, requestToJoinTrip } from '../services/trips'
 
 vi.mock('../services/trips', () => ({
-  createTrip: vi.fn(),
-  fetchMyParticipation: vi.fn(),
-  fetchMyTrips: vi.fn(),
-  fetchPublicTrips: vi.fn(),
+  fetchPublicGroupTrips: vi.fn(),
   leaveTrip: vi.fn(),
   requestToJoinTrip: vi.fn(),
 }))
 
 const group = {
   id: 'group-1',
-  title: 'Hiking the Alps',
+  title: 'Obudu Mountain Resort Weekend',
+  description: 'Cable car rides, mountain trails, and cool misty mornings in Cross River State.',
   tripType: 'group',
   status: 'published',
   startDate: '2027-08-01',
   endDate: '2027-08-10',
   maxParticipants: 8,
+  approvedCount: 5,
   spotsRemaining: 3,
-  creator: { id: 'organizer', fullName: 'Trip Host' },
+  isOrganizer: false,
+  myParticipation: null,
+  destinations: [{ id: 'dest-1', name: 'Obudu Mountain Resort' }],
+  creator: { id: 'organizer', fullName: 'Trip Host', profileImage: 'https://example.com/host.jpg' },
 }
 
 const groupPageTwo = {
   id: 'group-2',
-  title: 'Coastal Lagos Weekend',
+  title: 'Yankari Game Reserve Safari',
   tripType: 'group',
   status: 'published',
   startDate: '2027-09-04',
   endDate: '2027-09-07',
   maxParticipants: 10,
+  approvedCount: 4,
   spotsRemaining: 6,
-  creator: { id: 'organizer-2', fullName: 'Sade Ade' },
+  isOrganizer: false,
+  myParticipation: null,
+  destinations: [{ id: 'dest-2', name: 'Yankari Game Reserve' }],
+  creator: { id: 'organizer-2', fullName: 'Sade Ade', profileImage: null },
 }
 
 const renderGroupTravel = (auth = {}) => render(
@@ -52,31 +58,37 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  fetchPublicTrips.mockResolvedValue({
+  fetchPublicGroupTrips.mockResolvedValue({
     trips: [group],
     pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
   })
-  fetchMyTrips.mockResolvedValue({ trips: [], pagination: { hasNextPage: false } })
-  fetchMyParticipation.mockResolvedValue(null)
 })
 
-describe('Group travel page', () => {
-  it('discovers published group trips and shows organizer and capacity', async () => {
+describe('Group travel community discovery page', () => {
+  it('discovers published community group trips with organizer, destination tags, capacity, and My Group Trips CTA', async () => {
     renderGroupTravel()
-    expect(await screen.findByText('Hiking the Alps')).toBeInTheDocument()
-    expect(screen.getByText('Organised by Trip Host')).toBeInTheDocument()
-    expect(screen.getByText('3 places remaining')).toBeInTheDocument()
-    expect(fetchPublicTrips).toHaveBeenCalledWith({ page: 1, limit: 12 })
+    expect(await screen.findByText('Obudu Mountain Resort Weekend')).toBeInTheDocument()
+    expect(screen.getByText('Obudu Mountain Resort')).toBeInTheDocument()
+    expect(screen.getByAltText('Trip Host')).toHaveAttribute('src', 'https://example.com/host.jpg')
+    expect(screen.getByRole('link', { name: 'Trip Host' })).toHaveAttribute('href', '/users/organizer')
+    expect(screen.getByText(/3 places remaining/)).toBeInTheDocument()
+    expect(screen.getByText(/5 going/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Organise a group trip' })).toHaveAttribute('href', '/my-group-trips')
+    expect(fetchPublicGroupTrips).toHaveBeenCalledWith({ page: 1, limit: 12 })
     expect(screen.queryByRole('navigation', { name: 'Discover group trips pagination' })).not.toBeInTheDocument()
   })
 
-  it('paginates published group trips, preserves owned trips, and shows a loading skeleton during page transitions', async () => {
+  it('allows guests to browse community group trips and prompts them to sign in to join or organise', async () => {
+    renderGroupTravel({ isAuthenticated: false, isEmailVerified: false, user: null })
+    expect(await screen.findByText('Obudu Mountain Resort Weekend')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Sign in to join' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Sign in to join or organise' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument()
+  })
+
+  it('paginates published group trips and shows a loading skeleton during page transitions', async () => {
     let resolvePageTwo
-    fetchMyTrips.mockResolvedValue({
-      trips: [{ ...group, id: 'owned-1', title: 'My Organised Retreat', creator: { id: 'traveller', fullName: 'Me' } }],
-      pagination: { hasNextPage: false },
-    })
-    fetchPublicTrips
+    fetchPublicGroupTrips
       .mockResolvedValueOnce({
         trips: [group],
         pagination: { page: 1, limit: 12, total: 24, totalPages: 2, hasNextPage: true, hasPreviousPage: false },
@@ -98,8 +110,7 @@ describe('Group travel page', () => {
 
     renderGroupTravel()
 
-    expect(await screen.findByText('Hiking the Alps')).toBeInTheDocument()
-    expect(screen.getByText('My Organised Retreat')).toBeInTheDocument()
+    expect(await screen.findByText('Obudu Mountain Resort Weekend')).toBeInTheDocument()
     expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Next' })).not.toBeDisabled()
@@ -107,14 +118,12 @@ describe('Group travel page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 
-    expect(fetchPublicTrips).toHaveBeenLastCalledWith({ page: 2, limit: 12 })
+    expect(fetchPublicGroupTrips).toHaveBeenLastCalledWith({ page: 2, limit: 12 })
     expect(screen.getByLabelText('Loading group trips')).toBeInTheDocument()
-    expect(screen.getByText('My Organised Retreat')).toBeInTheDocument()
-    expect(fetchMyTrips).toHaveBeenCalledTimes(1)
 
     resolvePageTwo()
 
-    expect(await screen.findByText('Coastal Lagos Weekend')).toBeInTheDocument()
+    expect(await screen.findByText('Yankari Game Reserve Safari')).toBeInTheDocument()
     expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Previous' })).not.toBeDisabled()
@@ -122,58 +131,73 @@ describe('Group travel page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
 
-    expect(await screen.findByText('Hiking the Alps')).toBeInTheDocument()
-    expect(fetchPublicTrips).toHaveBeenLastCalledWith({ page: 1, limit: 12 })
+    expect(await screen.findByText('Obudu Mountain Resort Weekend')).toBeInTheDocument()
+    expect(fetchPublicGroupTrips).toHaveBeenLastCalledWith({ page: 1, limit: 12 })
   })
 
-  it('shows a clear empty state when no published group trips exist or when a page has none', async () => {
-    fetchPublicTrips.mockResolvedValueOnce({
+  it('shows clear empty states when no published group trips exist or when a page has none', async () => {
+    fetchPublicGroupTrips.mockResolvedValueOnce({
       trips: [],
       pagination: { page: 1, limit: 12, total: 0, totalPages: 0, hasNextPage: false, hasPreviousPage: false },
     })
 
     renderGroupTravel()
-    expect(await screen.findByText('No published group trips are available right now.')).toBeInTheDocument()
+    expect(await screen.findByText('No open group trips are available right now.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
     cleanup()
 
-    fetchPublicTrips.mockResolvedValueOnce({
-      trips: [{ ...group, id: 'personal-1', tripType: 'personal' }],
-      pagination: { page: 1, limit: 12, total: 15, totalPages: 2, hasNextPage: true, hasPreviousPage: false },
+    fetchPublicGroupTrips.mockResolvedValueOnce({
+      trips: [],
+      pagination: { page: 2, limit: 12, total: 12, totalPages: 2, hasNextPage: false, hasPreviousPage: true },
     })
 
     renderGroupTravel()
     expect(await screen.findByText('No published group trips appear on this page.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Next' })).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Previous' })).not.toBeDisabled()
   })
 
-  it('allows a verified traveler to request and then leave a place on the current page', async () => {
+  it('allows a verified traveler to request to join and then leave a community group trip', async () => {
     requestToJoinTrip.mockResolvedValue({ id: 'participation-1', status: 'pending' })
     leaveTrip.mockResolvedValue({ id: 'participation-1', status: 'cancelled' })
-    fetchMyParticipation
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 'participation-1', status: 'pending' })
-      .mockResolvedValueOnce({ id: 'participation-1', status: 'cancelled' })
+    fetchPublicGroupTrips
+      .mockResolvedValueOnce({
+        trips: [group],
+        pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+      })
+      .mockResolvedValueOnce({
+        trips: [{ ...group, myParticipation: { id: 'participation-1', status: 'pending' } }],
+        pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+      })
+      .mockResolvedValueOnce({
+        trips: [{ ...group, myParticipation: { id: 'participation-1', status: 'cancelled' } }],
+        pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+      })
+
     renderGroupTravel()
     fireEvent.click(await screen.findByRole('button', { name: 'Request to join' }))
     await waitFor(() => expect(requestToJoinTrip).toHaveBeenCalledWith(group.id))
     expect(await screen.findByText('Request pending')).toBeInTheDocument()
+
     fireEvent.click(screen.getByRole('button', { name: 'Leave trip' }))
     await waitFor(() => expect(leaveTrip).toHaveBeenCalledWith(group.id))
+    expect(await screen.findByText('You left this trip')).toBeInTheDocument()
   })
 
-  it('shows trips the authenticated user organizes with management links', async () => {
-    fetchPublicTrips.mockResolvedValue({ trips: [{ ...group, creator: { id: 'traveller', fullName: 'Me' } }] })
-    fetchMyTrips.mockResolvedValue({ trips: [{ ...group, creator: undefined }], pagination: { hasNextPage: false } })
+  it('labels trips organized by the current user and links them to My Group Trips', async () => {
+    fetchPublicGroupTrips.mockResolvedValue({
+      trips: [{ ...group, isOrganizer: true, creator: { id: 'traveller', fullName: 'Me' } }],
+      pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+    })
     renderGroupTravel()
-    expect(await screen.findByRole('link', { name: 'Manage itinerary and participants →' })).toHaveAttribute('href', `/trips/${group.id}`)
-    expect(screen.getByText('Your trip')).toBeInTheDocument()
+    expect(await screen.findByText('Your trip')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Manage in My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
+    expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument()
   })
 
-  it('does not request member-only trip endpoints for unverified users', async () => {
+  it('shows a verification banner and hides join buttons for unverified accounts', async () => {
     renderGroupTravel({ isAuthenticated: true, isEmailVerified: false })
-    expect(await screen.findByText('Hiking the Alps')).toBeInTheDocument()
-    expect(screen.getByText(/Verify your email to create or join group trips/)).toBeInTheDocument()
-    expect(fetchMyTrips).not.toHaveBeenCalled()
-    expect(fetchMyParticipation).not.toHaveBeenCalled()
+    expect(await screen.findByText('Obudu Mountain Resort Weekend')).toBeInTheDocument()
+    expect(screen.getByText(/Verify your email to request a spot or organise group trips/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument()
   })
 })

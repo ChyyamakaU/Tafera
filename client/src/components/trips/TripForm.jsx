@@ -38,11 +38,35 @@ export default function TripForm({
     <form onSubmit={submit} className="space-y-4">
       <div>
         <label htmlFor="trip-title" className="mb-1 block text-sm font-medium text-tafera-text">Trip title</label>
-        <input id="trip-title" className={fieldClass} value={values.title} onChange={update('title')} maxLength="150" required />
+        <input
+          id="trip-title"
+          className={fieldClass}
+          value={values.title}
+          onChange={update('title')}
+          maxLength="150"
+          placeholder={
+            tripType === 'group'
+              ? 'e.g., Obudu Mountain Resort Weekend or Yankari Game Reserve Safari'
+              : 'e.g., Lagos to Erin Ijesha Waterfalls Road Trip'
+          }
+          required
+        />
       </div>
       <div>
         <label htmlFor="trip-description" className="mb-1 block text-sm font-medium text-tafera-text">Description</label>
-        <textarea id="trip-description" className={fieldClass} rows="3" value={values.description} onChange={update('description')} maxLength="2000" />
+        <textarea
+          id="trip-description"
+          className={fieldClass}
+          rows="3"
+          value={values.description}
+          onChange={update('description')}
+          maxLength="2000"
+          placeholder={
+            tripType === 'group'
+              ? 'Share highlights, meeting point, and tips — e.g., cable car views at Obudu Mountain Resort, Wikki Warm Springs at Yankari, or hiking Erin Ijesha Waterfalls.'
+              : 'Notes, packing reminders, or highlights for your journey…'
+          }
+        />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>

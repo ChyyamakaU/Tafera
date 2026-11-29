@@ -16,6 +16,8 @@ const {
   toTripDetail,
   toTripSummary,
 } = require('../utils/safeTrip')
+const { toTripParticipant } = require('../utils/safeTripParticipant')
+const { PUBLIC_PROFILE_FIELDS } = require('../utils/safeUser')
 const {
   TripActivityNotFoundError,
   TripDatesConflictError,
@@ -101,6 +103,7 @@ const createTripService = ({
   TripParticipant,
   Destination,
   DestinationImage,
+  User,
   sequelize,
 } = {}) => {
   const tripModel = Trip || require('../models').Trip
@@ -114,6 +117,10 @@ const createTripService = ({
     Destination || require('../models').Destination
   const imageModel =
     DestinationImage || require('../models').DestinationImage
+  const userModel =
+    User ||
+    tripModel.associations?.creator?.target ||
+    (Trip ? null : require('../models').User)
   const database = sequelize || require('../models').sequelize
 
   const destinationImagesInclude = {
@@ -219,6 +226,10 @@ const createTripService = ({
       where.status = filters.status
     }
 
+    if (filters.tripType) {
+      where.tripType = filters.tripType
+    }
+
     const { count, rows } = await tripModel.findAndCountAll({
       where,
       attributes: [...PUBLIC_TRIP_FIELDS],
@@ -240,9 +251,257 @@ const createTripService = ({
     }
   }
 
+  const extractSafeDestinations = (plainTrip) => {
+    const stops = plainTrip?.destinations || []
+    if (!Array.isArray(stops)) return []
+    return stops
+      .map((stop) => {
+        const dest = stop?.destination || stop
+        if (!dest || !dest.name) return null
+        if (dest.status && dest.status !== 'published') return null
+        return {
+          id: dest.id,
+          name: dest.name,
+          slug: dest.slug ?? null,
+          state: dest.state ?? null,
+          country: dest.country ?? null,
+          location: dest.location ?? null,
+        }
+      })
+      .filter(Boolean)
+  }
+
+  const buildGroupTripDestinationInclude = () => {
+    if (!tripModel.associations?.destinations || !stopModel || !destinationModel) {
+      return null
+    }
+    return {
+      model: stopModel,
+      as: 'destinations',
+      attributes: ['id', 'stopOrder'],
+      required: false,
+      include: [
+        {
+          model: destinationModel,
+          as: 'destination',
+          attributes: ['id', 'name', 'slug', 'state', 'country', 'location', 'status'],
+          required: false,
+        },
+      ],
+    }
+  }
+
+  const listPublicGroupTrips = async (viewerUserId = null, filters = {}) => {
+    const page = filters.page || 1
+    const limit = filters.limit || 20
+
+    const where = {
+      tripType: 'group',
+      status: 'published',
+    }
+
+    const includes = []
+    if (userModel && tripModel.associations?.creator) {
+      includes.push({
+        model: userModel,
+        as: 'creator',
+        attributes: [
+          'id',
+          'fullName',
+          'username',
+          'profileImage',
+          'bio',
+          'emailVerifiedAt',
+          'status',
+        ],
+        where: { status: 'active' },
+        required: true,
+      })
+    }
+    const destInclude = buildGroupTripDestinationInclude()
+    if (destInclude) includes.push(destInclude)
+
+    const { count, rows } = await tripModel.findAndCountAll({
+      where,
+      attributes: [...PUBLIC_TRIP_FIELDS, 'userId'],
+      include: includes,
+      order: [
+        ['startDate', 'ASC'],
+        ['createdAt', 'DESC'],
+        ['id', 'ASC'],
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true,
+    })
+
+    const trips = await Promise.all(
+      rows.map(async (trip) => {
+        const plain =
+          typeof trip.get === 'function' ? trip.get({ plain: true }) : trip
+        const approvedCount = Number(
+          await participantModel.count({
+            where: { tripId: plain.id, status: 'approved' },
+          }),
+        ) || 0
+        const spotsRemaining =
+          plain.maxParticipants !== null && plain.maxParticipants !== undefined
+            ? Math.max(0, Number(plain.maxParticipants) - approvedCount)
+            : null
+
+        const isOrganizer = Boolean(viewerUserId && plain.userId === viewerUserId)
+        let myParticipation = null
+        if (viewerUserId && !isOrganizer && typeof participantModel.findOne === 'function') {
+          const ownRecord = await participantModel.findOne({
+            where: { tripId: plain.id, userId: viewerUserId },
+          })
+          if (ownRecord) {
+            const plainRecord =
+              typeof ownRecord.get === 'function'
+                ? ownRecord.get({ plain: true })
+                : ownRecord
+            myParticipation = {
+              id: plainRecord.id,
+              tripId: plainRecord.tripId,
+              status: plainRecord.status,
+              joinedAt: plainRecord.joinedAt ?? null,
+            }
+          }
+        }
+
+        const creator = plain.creator
+          ? {
+              id: plain.creator.id,
+              fullName: plain.creator.fullName,
+              username: plain.creator.username ?? null,
+              profileImage: plain.creator.profileImage ?? null,
+              bio: plain.creator.bio ?? null,
+              emailVerified: plain.creator.emailVerifiedAt !== null,
+            }
+          : null
+
+        return {
+          ...toTripSummary(plain),
+          creator,
+          destinations: extractSafeDestinations(plain),
+          approvedCount,
+          spotsRemaining,
+          isOrganizer,
+          myParticipation,
+        }
+      }),
+    )
+
+    return {
+      trips,
+      pagination: createPagination({
+        page,
+        limit,
+        total: Number(count) || 0,
+      }),
+    }
+  }
+
+  const listMyGroupTrips = async (userId, filters = {}) => {
+    const page = filters.page || 1
+    const limit = filters.limit || 20
+
+    const where = {
+      userId,
+      tripType: 'group',
+    }
+
+    if (filters.status) {
+      where.status = filters.status
+    }
+
+    const includes = []
+    const destInclude = buildGroupTripDestinationInclude()
+    if (destInclude) includes.push(destInclude)
+
+    const { count, rows } = await tripModel.findAndCountAll({
+      where,
+      attributes: [...PUBLIC_TRIP_FIELDS, 'userId'],
+      include: includes,
+      order: [
+        ['createdAt', 'DESC'],
+        ['startDate', 'DESC'],
+        ['id', 'ASC'],
+      ],
+      limit,
+      offset: (page - 1) * limit,
+      distinct: true,
+    })
+
+    const participantInclude =
+      userModel && participantModel.associations?.participant
+        ? [
+            {
+              model: userModel,
+              as: 'participant',
+              attributes: [...PUBLIC_PROFILE_FIELDS],
+              required: false,
+            },
+          ]
+        : []
+
+    const trips = await Promise.all(
+      rows.map(async (trip) => {
+        const plain =
+          typeof trip.get === 'function' ? trip.get({ plain: true }) : trip
+        const participantRows =
+          typeof participantModel.findAll === 'function'
+            ? await participantModel.findAll({
+                where: { tripId: plain.id },
+                include: participantInclude,
+                order: [
+                  ['createdAt', 'ASC'],
+                  ['id', 'ASC'],
+                ],
+              })
+            : []
+
+        const participants = participantRows.map(toTripParticipant).filter(Boolean)
+        const pendingRequestCount = participants.filter(
+          (item) => item.status === 'pending',
+        ).length
+        const approvedCount = participants.filter(
+          (item) => item.status === 'approved',
+        ).length
+        const spotsRemaining =
+          plain.maxParticipants !== null && plain.maxParticipants !== undefined
+            ? Math.max(0, Number(plain.maxParticipants) - approvedCount)
+            : null
+
+        return {
+          ...toTripSummary(plain),
+          isOrganizer: true,
+          destinations: extractSafeDestinations(plain),
+          participants,
+          pendingRequestCount,
+          approvedCount,
+          spotsRemaining,
+        }
+      }),
+    )
+
+    return {
+      trips,
+      pagination: createPagination({
+        page,
+        limit,
+        total: Number(count) || 0,
+      }),
+    }
+  }
+
   const listPublicTrips = async (viewerUserId, filters) => {
     const where = {
       status: 'published',
+    }
+
+    if (filters.tripType) {
+      where.tripType = filters.tripType
     }
 
     const { count, rows } = await tripModel.findAndCountAll({
@@ -809,6 +1068,8 @@ const createTripService = ({
     deleteStop,
     deleteTrip,
     getTrip,
+    listMyGroupTrips,
+    listPublicGroupTrips,
     listTrips,
     listPublicTrips,
     reorderStops,

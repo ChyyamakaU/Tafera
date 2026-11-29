@@ -317,6 +317,7 @@ const limitSchema = z.preprocess(
 
 const listQuerySchema = z.object({
   status: statusSchema.optional(),
+  tripType: tripTypeSchema.optional(),
   page: pageSchema,
   limit: limitSchema,
 })

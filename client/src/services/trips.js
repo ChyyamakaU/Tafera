@@ -5,9 +5,41 @@ export async function fetchPublicTrips(params = {}) {
   const qs = new URLSearchParams()
   if (params.page) qs.set('page', params.page)
   if (params.limit) qs.set('limit', params.limit)
+  if (params.tripType) qs.set('tripType', params.tripType)
 
   const { data } = await request(`/api/trips/public?${qs}`)
   return data
+}
+
+export async function fetchPublicGroupTrips(params = {}) {
+  const qs = new URLSearchParams()
+  if (params.page) qs.set('page', params.page)
+  if (params.limit) qs.set('limit', params.limit)
+
+  const query = qs.toString()
+  const { data } = await request(`/api/group-trips${query ? `?${query}` : ''}`)
+  return data
+}
+
+export async function fetchMyGroupTrips(params = {}) {
+  const qs = new URLSearchParams()
+  if (params.status) qs.set('status', params.status)
+  if (params.page) qs.set('page', params.page)
+  if (params.limit) qs.set('limit', params.limit)
+
+  const query = qs.toString()
+  const { data } = await request(`/api/group-trips/mine${query ? `?${query}` : ''}`)
+  return data
+}
+
+export async function createGroupTrip(input) {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request('/api/group-trips', {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrfToken },
+    body: JSON.stringify({ ...input, tripType: 'group' }),
+  })
+  return data.trip
 }
 
 export async function fetchMyTrips(params = {}) {
