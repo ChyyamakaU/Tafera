@@ -38,6 +38,7 @@ function App() {
         <Route index element={<HomeRoute />} />
         <Route path="destinations" element={<Destinations />} />
         <Route path="trips" element={<RequireVerifiedEmail><Trips /></RequireVerifiedEmail>} />
+        <Route path="my-trips" element={<Navigate to="/trips" replace />} />
         <Route path="trips/:tripId" element={<RequireVerifiedEmail><TripDetail /></RequireVerifiedEmail>} />
         <Route path="destinations/:slug" element={<DestinationDetail />} />
         <Route path="my-destinations" element={<RequireVerifiedEmail><MyDestinations /></RequireVerifiedEmail>} />

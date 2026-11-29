@@ -11,7 +11,7 @@ const MOBILE_MAIN_NAV = [
   { label: 'Scrapbook', to: '/scrapbooks' },
 ]
 
-const MOBILE_TRAVEL_LINKS = [
+const MY_TRAVELS_LINKS = [
   { label: 'My Trips', to: '/trips' },
   { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
@@ -54,13 +54,10 @@ const AUTHENTICATED_NAV = [
   { label: 'Feed', to: '/social' },
   { label: 'Explore', to: '/destinations' },
   { label: 'Group Trips', to: '/group-travel' },
-  { label: 'My Trips', to: '/trips' },
   { label: 'Scrapbook', to: '/scrapbooks' },
 ]
 
-const PROFILE_MENU_ITEMS = [
-  { to: '/profile', label: 'My Profile' },
-  { to: '/my-scrapbooks', label: 'My Scrapbook' },
+const PROFILE_FOOTER_ITEMS = [
   { to: '/photos', label: 'My Photos' },
   { to: '/settings', label: 'Settings' },
   { to: null, label: 'Log out' },
@@ -75,6 +72,7 @@ export default function Header() {
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState(null)
   const [mobileOpenSection, setMobileOpenSection] = useState(null)
+  const [desktopTravelsOpen, setDesktopTravelsOpen] = useState(false)
   const [mobileTravelsOpen, setMobileTravelsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [scrolled, setScrolled] = useState(false)
@@ -95,14 +93,19 @@ export default function Header() {
   const closeMenu = () => {
     setMenuOpen(false)
     setProfileMenuOpen(false)
+    setDesktopTravelsOpen(false)
     setMobileAccountOpen(false)
   }
   const toggleProfileMenu = () => {
-    setProfileMenuOpen((prev) => !prev)
+    setProfileMenuOpen((prev) => {
+      if (prev) setDesktopTravelsOpen(false)
+      return !prev
+    })
     setResendError(null)
   }
   const closeProfileMenu = () => {
     setProfileMenuOpen(false)
+    setDesktopTravelsOpen(false)
     setMobileAccountOpen(false)
   }
   const toggleDropdown = (label) =>
@@ -153,6 +156,7 @@ export default function Header() {
         !profileDropdownRef.current?.contains(event.target)
       ) {
         setProfileMenuOpen(false)
+        setDesktopTravelsOpen(false)
       }
       if (mobileAccountOpen && !mobileAccountRef.current?.contains(event.target)) {
         setMobileAccountOpen(false)
@@ -164,6 +168,7 @@ export default function Header() {
         setMobileOpenSection(null)
         setMenuOpen(false)
         setProfileMenuOpen(false)
+        setDesktopTravelsOpen(false)
         setMobileAccountOpen(false)
       }
     }
@@ -179,6 +184,7 @@ export default function Header() {
     setOpenDropdown(null)
     setMenuOpen(false)
     setMobileOpenSection(null)
+    setDesktopTravelsOpen(false)
     setMobileTravelsOpen(false)
     setProfileMenuOpen(false)
     setMobileAccountOpen(false)
@@ -375,7 +381,54 @@ export default function Header() {
       )}
       {isEmailVerified && (
         <>
-          {PROFILE_MENU_ITEMS.map((item) =>
+          <Link
+            key="/profile"
+            to="/profile"
+            onClick={closeProfileMenu}
+            className="font-nav font-medium text-base block px-4 py-2.5 text-tafera-text hover:bg-tafera-surface hover:text-tafera-accent transition-colors"
+          >
+            My Profile
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setDesktopTravelsOpen((open) => !open)}
+            aria-expanded={desktopTravelsOpen}
+            aria-controls="desktop-profile-travels"
+            className="flex w-full items-center justify-between px-4 py-2.5 text-left font-nav text-base font-medium text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-accent"
+          >
+            <span>My Travels</span>
+            <svg
+              className="h-4 w-4 text-tafera-text-muted transition-transform duration-200"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              aria-hidden="true"
+              style={{ transform: desktopTravelsOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          {desktopTravelsOpen && (
+            <div
+              id="desktop-profile-travels"
+              className="ml-4 mb-1 space-y-0.5 border-l border-tafera-border pl-3"
+            >
+              {MY_TRAVELS_LINKS.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={closeProfileMenu}
+                  className="block rounded-md px-3 py-2 text-sm text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {PROFILE_FOOTER_ITEMS.map((item) =>
             item.to ? (
               <Link
                 key={item.to}
@@ -698,7 +751,7 @@ export default function Header() {
                 id="mobile-drawer-travels"
                 className="ml-3 mb-1 space-y-0.5 border-l border-tafera-border pl-3"
               >
-                {MOBILE_TRAVEL_LINKS.map((item) => (
+                {MY_TRAVELS_LINKS.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}

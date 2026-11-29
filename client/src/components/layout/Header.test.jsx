@@ -108,14 +108,22 @@ describe('Header authenticated state', () => {
       isLoading: false,
       user: { id: '1', email: 'test@example.com', role: 'user' },
     })
-    for (const name of ['Feed', 'Explore', 'Group Trips', 'My Trips', 'Scrapbook']) {
-      expect(screen.getAllByRole('link', { name })).not.toHaveLength(0)
-    }
     const desktopBar = screen.getByTestId('desktop-header-bar')
+    for (const name of ['Feed', 'Explore', 'Group Trips', 'Scrapbook']) {
+      expect(within(desktopBar).getByRole('link', { name })).toBeInTheDocument()
+    }
+    expect(within(desktopBar).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
     expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
 
     fireEvent.click(within(desktopBar).getByRole('button', { name: /Profile/ }))
-    expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
+    const desktopTravelsButton = within(desktopBar).getByRole('button', { name: 'My Travels' })
+    expect(desktopTravelsButton).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(desktopTravelsButton)
+    expect(desktopTravelsButton).toHaveAttribute('aria-expanded', 'true')
+    expect(within(desktopBar).getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
+    expect(within(desktopBar).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
+    expect(within(desktopBar).getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
+    expect(within(desktopBar).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/group-travel')
 
     expect(screen.queryByRole('button', { name: 'Features' })).not.toBeInTheDocument()
     expect(screen.getByText('Profile')).toBeInTheDocument()
@@ -163,6 +171,7 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/destinations')
     expect(within(drawer).getByRole('link', { name: 'Group Trips' })).toHaveAttribute('href', '/group-travel')
     expect(within(drawer).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
+    expect(within(drawer).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
     expect(within(drawer).getByText('Appearance')).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: /Theme:/i })).toBeInTheDocument()
     expect(within(drawer).getAllByRole('link', { name: 'Settings' })).toHaveLength(1)
@@ -176,6 +185,7 @@ describe('Header authenticated state', () => {
     expect(drawerText.indexOf('Settings')).toBeLessThan(drawerText.indexOf('Log out'))
 
     fireEvent.click(within(drawer).getByRole('button', { name: 'My Travels' }))
+    expect(within(drawer).getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
     expect(within(drawer).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
   })
 
