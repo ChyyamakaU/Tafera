@@ -141,7 +141,7 @@ describe('SocialFeed', () => {
     fireEvent.click(travels)
 
     expect(screen.getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
-    expect(screen.getByRole('link', { name: 'Scrapbooks' })).toHaveAttribute('href', '/scrapbooks')
+    expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(screen.getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
     expect(screen.getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/group-travel')
   })

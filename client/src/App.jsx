@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 
 import Layout from './components/layout/Layout'
 import HomeRoute from './components/auth/HomeRoute'
@@ -11,6 +11,8 @@ import DestinationDetail from './pages/DestinationDetail'
 import MyDestinations from './pages/MyDestinations'
 import MyDestinationDetail from './pages/MyDestinationDetail'
 import Scrapbooks from './pages/Scrapbooks'
+import ScrapbookDetail from './pages/ScrapbookDetail'
+import MyScrapbooks from './pages/MyScrapbooks'
 import Login from './pages/Login'
 import Registration from './pages/Registration'
 import VerifyEmail from './pages/VerifyEmail'
@@ -42,7 +44,10 @@ function App() {
         <Route path="my-destinations/:slug" element={<RequireVerifiedEmail><MyDestinationDetail /></RequireVerifiedEmail>} />
         <Route path="group-travel" element={<RequireVerifiedEmail><GroupTravel /></RequireVerifiedEmail>} />
         <Route path="social" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
-        <Route path="scrapbooks" element={<RequireVerifiedEmail><Scrapbooks /></RequireVerifiedEmail>} />
+        <Route path="scrapbooks" element={<Scrapbooks />} />
+        <Route path="scrapbooks/:journalId" element={<ScrapbookDetail />} />
+        <Route path="my-scrapbooks" element={<RequireVerifiedEmail><MyScrapbooks /></RequireVerifiedEmail>} />
+        <Route path="my-scrapbook" element={<Navigate to="/my-scrapbooks" replace />} />
         <Route path="notifications" element={<RequireVerifiedEmail><Notifications /></RequireVerifiedEmail>} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Registration />} />

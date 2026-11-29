@@ -25,6 +25,7 @@ const {
   toPublicScrapbookJournalDetail,
   toPublicScrapbookJournalSummary,
 } = require('../utils/safeScrapbook')
+const { PUBLIC_PROFILE_FIELDS } = require('../utils/safeUser')
 const { createPagination } = require('../utils/pagination')
 const { uploadBuffer } = require('../utils/cloudinaryUpload')
 
@@ -49,6 +50,7 @@ const createScrapbookService = ({
   ScrapbookJournal,
   ScrapbookImage,
   Trip,
+  User,
   cloudinaryService,
   sequelize,
 } = {}) => {
@@ -56,7 +58,12 @@ const createScrapbookService = ({
     ScrapbookJournal || require('../models').ScrapbookJournal
   const imageModel =
     ScrapbookImage || require('../models').ScrapbookImage
-  const tripModel = Trip || require('../models').Trip
+  const tripModel =
+    Trip || journalModel.associations?.trip?.target || require('../models').Trip
+  const userModel =
+    User ||
+    journalModel.associations?.user?.target ||
+    (ScrapbookJournal ? null : require('../models').User)
   const cloudinaryServiceInstance =
     cloudinaryService || require('../config/cloudinary')
   const database =
@@ -72,6 +79,69 @@ const createScrapbookService = ({
       ['displayOrder', 'ASC'],
       ['id', 'ASC'],
     ],
+  }
+
+  const publicUserInclude =
+    userModel && journalModel.associations?.user
+      ? {
+          model: userModel,
+          as: 'user',
+          attributes: [...PUBLIC_PROFILE_FIELDS, 'status'],
+          where: { status: 'active' },
+          required: true,
+        }
+      : null
+
+  const ownerUserInclude =
+    userModel && journalModel.associations?.user
+      ? {
+          model: userModel,
+          as: 'user',
+          attributes: [...PUBLIC_PROFILE_FIELDS, 'status'],
+          required: false,
+        }
+      : null
+
+  const tripDestinationAssoc = tripModel?.associations?.destinations
+  const destinationAssoc =
+    tripDestinationAssoc?.target?.associations?.destination
+
+  const tripInclude =
+    tripModel && journalModel.associations?.trip
+      ? {
+          model: tripModel,
+          as: 'trip',
+          attributes: ['id', 'title'],
+          required: false,
+          ...(tripDestinationAssoc && destinationAssoc
+            ? {
+                include: [
+                  {
+                    model: tripDestinationAssoc.target,
+                    as: 'destinations',
+                    attributes: ['id', 'stopOrder'],
+                    required: false,
+                    include: [
+                      {
+                        model: destinationAssoc.target,
+                        as: 'destination',
+                        attributes: ['id', 'name', 'slug', 'state', 'country', 'status'],
+                        required: false,
+                      },
+                    ],
+                  },
+                ],
+              }
+            : {}),
+        }
+      : null
+
+  const buildDetailIncludes = ({ requireActiveAuthor = false } = {}) => {
+    const includes = [imageInclude]
+    const authorInc = requireActiveAuthor ? publicUserInclude : ownerUserInclude
+    if (authorInc) includes.push(authorInc)
+    if (tripInclude) includes.push(tripInclude)
+    return includes
   }
 
   const createScrapbookJournal = async (
@@ -104,29 +174,37 @@ const createScrapbookService = ({
       isPublic: isPublic === true,
     })
 
-    return toPublicScrapbookJournalDetail(journal)
-  }
-
-  const listScrapbookJournals = async (userId, filters = {}) => {
-    const page = Number(filters.page) || 1
-    const limit = Number(filters.limit) || 20
-    const offset = (page - 1) * limit
-
-    const where = { userId }
-
-    if (filters.isPublic !== undefined) {
-      where.isPublic = filters.isPublic
+    if (journalModel.associations?.user || journalModel.associations?.trip) {
+      const hydrated = await journalModel.findOne({
+        where: { id: journal.id },
+        include: buildDetailIncludes(),
+      })
+      if (hydrated) {
+        return toPublicScrapbookJournalDetail(hydrated, userId)
+      }
     }
 
+    return toPublicScrapbookJournalDetail(journal, userId)
+  }
+
+  const listPublicScrapbookJournals = async (filters = {}) => {
+    const page = Math.max(1, Number(filters.page) || 1)
+    const limit = Math.min(50, Math.max(1, Number(filters.limit) || 20))
+    const offset = (page - 1) * limit
+
+    const includes = [
+      {
+        ...imageInclude,
+        attributes: [...PUBLIC_SCRAPBOOK_IMAGE_FIELDS],
+      },
+    ]
+    if (publicUserInclude) includes.push(publicUserInclude)
+    if (tripInclude) includes.push(tripInclude)
+
     const { count, rows } = await journalModel.findAndCountAll({
-      where,
+      where: { isPublic: true },
       attributes: [...PUBLIC_SCRAPBOOK_FIELDS],
-      include: [
-        {
-          ...imageInclude,
-          attributes: [...PUBLIC_SCRAPBOOK_IMAGE_FIELDS],
-        },
-      ],
+      include: includes,
       order: [
         ['createdAt', 'DESC'],
         ['id', 'ASC'],
@@ -151,38 +229,101 @@ const createScrapbookService = ({
     }
   }
 
-  const getScrapbookJournal = async (userId, journalId) => {
+  const listScrapbookJournals = async (userId, filters = {}) => {
+    const page = Math.max(1, Number(filters.page) || 1)
+    const limit = Math.min(50, Math.max(1, Number(filters.limit) || 20))
+    const offset = (page - 1) * limit
+
+    const where = { userId }
+
+    if (filters.isPublic !== undefined) {
+      where.isPublic = filters.isPublic === true || filters.isPublic === 'true'
+    }
+
+    const includes = [
+      {
+        ...imageInclude,
+        attributes: [...PUBLIC_SCRAPBOOK_IMAGE_FIELDS],
+      },
+    ]
+    if (ownerUserInclude) includes.push(ownerUserInclude)
+    if (tripInclude) includes.push(tripInclude)
+
+    const { count, rows } = await journalModel.findAndCountAll({
+      where,
+      attributes: [...PUBLIC_SCRAPBOOK_FIELDS],
+      include: includes,
+      order: [
+        ['createdAt', 'DESC'],
+        ['id', 'ASC'],
+      ],
+      limit,
+      offset,
+      distinct: true,
+    })
+
+    const total = Number(count) || 0
+
+    return {
+      journals: rows.map((journal) => {
+        const source = toPlain(journal)
+        const imageCount = source.images ? source.images.length : 0
+        return {
+          ...toPublicScrapbookJournalSummary(journal),
+          imageCount,
+        }
+      }),
+      pagination: createPagination({ page, limit, total }),
+    }
+  }
+
+  const getScrapbookJournal = async (viewerUserId, journalId) => {
     requireValidUuid(journalId, 'journalId')
+
+    const hasViewer = typeof viewerUserId === 'string' && viewerUserId.length > 0
 
     // Find the journal. For private journals, only the owner can see them.
     // For public journals, anyone can see them.
     const journal = await journalModel.findOne({
-      where: {
-        id: journalId,
-        [Op.or]: [
-          { userId },
-          { isPublic: true },
-        ],
-      },
-      include: [imageInclude],
+      where: hasViewer
+        ? {
+            id: journalId,
+            [Op.or]: [
+              { userId: viewerUserId },
+              { isPublic: true },
+            ],
+          }
+        : {
+            id: journalId,
+            isPublic: true,
+          },
+      include: buildDetailIncludes(),
     })
 
     if (!journal) {
       throw new ScrapbookNotFoundError()
     }
 
-    // If the journal is private and the user is not the owner, reject.
-    if (journal.isPublic !== true && journal.userId !== userId) {
+    const isOwner = hasViewer && journal.userId === viewerUserId
+
+    // If the journal is private and the viewer is not the owner, reject.
+    if (journal.isPublic !== true && !isOwner) {
       throw new ScrapbookNotFoundError()
     }
 
-    return toPublicScrapbookJournalDetail(journal)
+    // Defence in depth: hide public journals belonging to suspended accounts
+    // from non-owners.
+    if (!isOwner && journal.user && journal.user.status && journal.user.status !== 'active') {
+      throw new ScrapbookNotFoundError()
+    }
+
+    return toPublicScrapbookJournalDetail(journal, hasViewer ? viewerUserId : null)
   }
 
   const updateScrapbookJournal = async (
     userId,
     journalId,
-    { title, description } = {},
+    { title, description, isPublic } = {},
   ) => {
     requireValidUuid(journalId, 'journalId')
 
@@ -208,9 +349,10 @@ const createScrapbookService = ({
       updates.title = title.trim()
     }
     if (description !== undefined) updates.description = description || null
+    if (isPublic !== undefined) updates.isPublic = isPublic === true
 
     if (Object.keys(updates).length === 0) {
-      return toPublicScrapbookJournalDetail(journal)
+      return toPublicScrapbookJournalDetail(journal, userId)
     }
 
     await journal.update(updates)
@@ -218,8 +360,9 @@ const createScrapbookService = ({
     return toPublicScrapbookJournalDetail(
       await journalModel.findOne({
         where: { id: journalId },
-        include: [imageInclude],
+        include: buildDetailIncludes(),
       }),
+      userId,
     )
   }
 
@@ -252,8 +395,9 @@ const createScrapbookService = ({
     return toPublicScrapbookJournalDetail(
       await journalModel.findOne({
         where: { id: journalId },
-        include: [imageInclude],
+        include: buildDetailIncludes(),
       }),
+      userId,
     )
   }
 
@@ -276,8 +420,9 @@ const createScrapbookService = ({
     return toPublicScrapbookJournalDetail(
       await journalModel.findOne({
         where: { id: journalId },
-        include: [imageInclude],
+        include: buildDetailIncludes(),
       }),
+      userId,
     )
   }
 
@@ -300,8 +445,9 @@ const createScrapbookService = ({
     return toPublicScrapbookJournalDetail(
       await journalModel.findOne({
         where: { id: journalId },
-        include: [imageInclude],
+        include: buildDetailIncludes(),
       }),
+      userId,
     )
   }
 
@@ -476,25 +622,39 @@ const createScrapbookService = ({
     return toPublicScrapbookImage(createdImage)
   }
 
-  const listScrapbookImages = async (userId, journalId) => {
+  const listScrapbookImages = async (viewerUserId, journalId) => {
+    const hasViewer = typeof viewerUserId === 'string' && viewerUserId.length > 0
+
     // Find the journal. For private journals, only the owner can list images.
-    // For public journals, any authenticated user can list images.
+    // For public journals, anyone can list images.
     const journal = await journalModel.findOne({
-      where: {
-        id: journalId,
-        [Op.or]: [
-          { userId },
-          { isPublic: true },
-        ],
-      },
+      where: hasViewer
+        ? {
+            id: journalId,
+            [Op.or]: [
+              { userId: viewerUserId },
+              { isPublic: true },
+            ],
+          }
+        : {
+            id: journalId,
+            isPublic: true,
+          },
+      ...(ownerUserInclude ? { include: [ownerUserInclude] } : {}),
     })
 
     if (!journal) {
       throw new ScrapbookNotFoundError()
     }
 
-    // If the journal is private and the user is not the owner, reject.
-    if (journal.isPublic !== true && journal.userId !== userId) {
+    const isOwner = hasViewer && journal.userId === viewerUserId
+
+    // If the journal is private and the viewer is not the owner, reject.
+    if (journal.isPublic !== true && !isOwner) {
+      throw new ScrapbookNotFoundError()
+    }
+
+    if (!isOwner && journal.user && journal.user.status && journal.user.status !== 'active') {
       throw new ScrapbookNotFoundError()
     }
 
@@ -710,6 +870,7 @@ const createScrapbookService = ({
 
   return {
     createScrapbookJournal,
+    listPublicScrapbookJournals,
     listScrapbookJournals,
     getScrapbookJournal,
     updateScrapbookJournal,

@@ -143,14 +143,52 @@ const updateScrapbookJournalSchema = z.object({
     .max(1000, 'Description must be at most 1000 characters long.')
     .optional()
     .nullable(),
+  isPublic: z
+    .preprocess(booleanFromForm, z.boolean({ message: 'isPublic must be true or false.' }))
+    .optional(),
 }).superRefine((data, ctx) => {
-  if (data.title === undefined && data.description === undefined) {
+  if (
+    data.title === undefined &&
+    data.description === undefined &&
+    data.isPublic === undefined
+  ) {
     ctx.addIssue({
       code: 'custom',
-      message: 'At least one of title or description is required.',
+      message: 'At least one of title, description or isPublic is required.',
       path: ['title'],
     })
   }
+})
+
+const positiveIntFromQuery = (value) => {
+  if (value === undefined || value === null || value === '') return undefined
+  const num = Number(value)
+  return Number.isNaN(num) ? value : num
+}
+
+const scrapbookListQuerySchema = z.object({
+  page: z
+    .preprocess(
+      positiveIntFromQuery,
+      z
+        .number({ message: 'Page must be a positive integer.' })
+        .int('Page must be a positive integer.')
+        .min(1, 'Page must be at least 1.'),
+    )
+    .optional(),
+  limit: z
+    .preprocess(
+      positiveIntFromQuery,
+      z
+        .number({ message: 'Limit must be between 1 and 50.' })
+        .int('Limit must be between 1 and 50.')
+        .min(1, 'Limit must be at least 1.')
+        .max(50, 'Limit must be at most 50.'),
+    )
+    .optional(),
+  isPublic: z
+    .preprocess(booleanFromForm, z.boolean({ message: 'isPublic must be true or false.' }))
+    .optional(),
 })
 
 const setJournalVisibilitySchema = z.object({
@@ -182,6 +220,8 @@ const parseUpdateScrapbookJournal = (input) =>
 const parseSetJournalVisibility = (input) =>
   parseWith(setJournalVisibilitySchema, input)
 const parseLinkTrip = (input) => parseWith(linkTripSchema, input)
+const parseScrapbookListQuery = (input) =>
+  parseWith(scrapbookListQuerySchema, input || {})
 
 const isJournalId = (value) => isUuid(value)
 
@@ -202,6 +242,7 @@ module.exports = {
   updateScrapbookJournalSchema,
   setJournalVisibilitySchema,
   linkTripSchema,
+  scrapbookListQuerySchema,
   parseWith,
   parseJournalId,
   parseImageId,
@@ -212,4 +253,5 @@ module.exports = {
   parseUpdateScrapbookJournal,
   parseSetJournalVisibility,
   parseLinkTrip,
+  parseScrapbookListQuery,
 }

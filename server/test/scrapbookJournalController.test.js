@@ -65,6 +65,26 @@ const createService = (overrides = {}) => {
       description: input.description || null,
       isPublic: input.isPublic === true,
     }),
+    listPublicScrapbookJournals: async (filters) => ({
+      journals: [
+        {
+          id: JOURNAL_ID,
+          title: 'Public Test Journal',
+          description: 'Shared with Tafera',
+          isPublic: true,
+          tripId: null,
+          author: {
+            id: USER_ID,
+            fullName: 'Ada Lovelace',
+            profileImage: 'https://example.com/ada.jpg',
+          },
+          imageCount: 1,
+          coverImage: null,
+          createdAt: new Date(),
+        },
+      ],
+      pagination: { page: filters.page || 1, limit: filters.limit || 20, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+    }),
     listScrapbookJournals: async (userId, filters) => ({
       journals: [
         {
@@ -149,6 +169,7 @@ const createService = (overrides = {}) => {
   const service = { ...defaults, ...overrides }
   const calls = {
     createScrapbookJournal: [],
+    listPublicScrapbookJournals: [],
     listScrapbookJournals: [],
     getScrapbookJournal: [],
     updateScrapbookJournal: [],
@@ -281,6 +302,89 @@ test('create handler propagates validation error', async () => {
 
   const error = getError()
   assert.ok(error instanceof ValidationError)
+})
+
+test('listPublic handler returns public journals without requiring auth', async () => {
+  const { service, calls } = createService()
+  const controller = createScrapbookJournalController({
+    scrapbookJournalService: service,
+  })
+  const { next, getError } = createNext()
+
+  const req = {
+    query: { page: '2', limit: '12' },
+  }
+  const res = createResponse()
+
+  controller.listPublic(req, res, next)
+  await flushHandler()
+
+  assert.equal(getError(), null)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.headers['Cache-Control'], 'no-store')
+  assert.equal(res.body.data.journals.length, 1)
+  assert.equal(res.body.data.journals[0].isPublic, true)
+  assert.equal(calls.listPublicScrapbookJournals.length, 1)
+  assert.deepEqual(calls.listPublicScrapbookJournals[0][0], { page: 2, limit: 12 })
+})
+
+test('get handler allows anonymous viewer when req.auth is absent', async () => {
+  const { service, calls } = createService({
+    getScrapbookJournal: async (viewerUserId, journalId) => ({
+      id: journalId,
+      title: 'Public Journal',
+      isPublic: true,
+      isOwner: Boolean(viewerUserId),
+      images: [],
+    }),
+  })
+  const controller = createScrapbookJournalController({
+    scrapbookJournalService: service,
+  })
+  const { next, getError } = createNext()
+
+  const req = {
+    params: { journalId: JOURNAL_ID },
+  }
+  const res = createResponse()
+
+  controller.get(req, res, next)
+  await flushHandler()
+
+  assert.equal(getError(), null)
+  assert.equal(res.statusCode, 200)
+  assert.equal(calls.getScrapbookJournal[0][0], null)
+  assert.equal(calls.getScrapbookJournal[0][1], JOURNAL_ID)
+})
+
+test('update handler allows updating isPublic visibility', async () => {
+  const { service, calls } = createService({
+    updateScrapbookJournal: async (userId, journalId, input) => ({
+      id: journalId,
+      title: 'Test Journal',
+      isPublic: input.isPublic === true,
+      images: [],
+    }),
+  })
+  const controller = createScrapbookJournalController({
+    scrapbookJournalService: service,
+  })
+  const { next, getError } = createNext()
+
+  const req = {
+    auth: { userId: USER_ID },
+    params: { journalId: JOURNAL_ID },
+    body: { isPublic: true },
+  }
+  const res = createResponse()
+
+  controller.update(req, res, next)
+  await flushHandler()
+
+  assert.equal(getError(), null)
+  assert.equal(res.statusCode, 200)
+  assert.equal(res.body.data.journal.isPublic, true)
+  assert.equal(calls.updateScrapbookJournal[0][2].isPublic, true)
 })
 
 test('list handler returns user journals', async () => {

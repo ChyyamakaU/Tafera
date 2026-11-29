@@ -16,9 +16,15 @@ const {
   createAuthenticate,
 } = require('../middlewares/authenticate')
 const {
+  createOptionalAuthenticate,
+} = require('../middlewares/optionalAuthenticate')
+const {
   createCsrfProtection,
 } = require('../middlewares/csrfProtection')
-const { createRequireVerifiedEmail } = require('../middlewares/requireVerifiedEmail')
+const {
+  createRequireVerifiedEmail,
+  createOptionalVerifiedSession,
+} = require('../middlewares/requireVerifiedEmail')
 const {
   scrapbookImageUpload,
 } = require('../middlewares/scrapbookImageUpload')
@@ -37,8 +43,14 @@ const createScrapbooksRouter = ({
     scrapbookJournalService: service,
   })
   const authenticate = createAuthenticate({ User, sessions, nodeEnv })
+  const optionalAuthenticate = createOptionalAuthenticate({
+    User,
+    sessions,
+    nodeEnv,
+  })
   const csrfProtection = createCsrfProtection()
   const requireVerifiedEmail = createRequireVerifiedEmail({ User })
+  const optionalVerifiedSession = createOptionalVerifiedSession({ User })
 
   // Private scrapbook reads and writes require a verified account.
   const protectScrapbookWrite = [
@@ -49,12 +61,26 @@ const createScrapbooksRouter = ({
 
   const router = express.Router()
 
-  // Journal-level routes
+  // Public platform scrapbook feed: readable by anyone, returns only public
+  // scrapbooks across all active users, ordered newest first.
+  router.get('/public', journalController.listPublic)
+
+  // Authenticated user's own scrapbooks (both private and public).
+  router.get('/mine', authenticate, requireVerifiedEmail, journalController.list)
+
+  // Backwards-compatible owner listing route.
   router.get('/', authenticate, requireVerifiedEmail, journalController.list)
 
   router.post('/', ...protectScrapbookWrite, journalController.create)
 
-  router.get('/:journalId', authenticate, requireVerifiedEmail, journalController.get)
+  // Public scrapbooks can be viewed by anyone; private scrapbooks can only be
+  // viewed by their verified owner.
+  router.get(
+    '/:journalId',
+    optionalAuthenticate,
+    optionalVerifiedSession,
+    journalController.get,
+  )
 
   router.patch(
     '/:journalId',
@@ -86,12 +112,12 @@ const createScrapbooksRouter = ({
     journalController.unlinkTrip,
   )
 
-  // Listing a journal's images requires ownership of the journal, or the
-  // journal being public. It is authenticated but not publicly readable.
+  // Listing a journal's images is open for public scrapbooks and restricted to
+  // the verified owner for private scrapbooks.
   router.get(
     '/:journalId/images',
-    authenticate,
-    requireVerifiedEmail,
+    optionalAuthenticate,
+    optionalVerifiedSession,
     imageController.list,
   )
 

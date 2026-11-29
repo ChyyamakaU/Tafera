@@ -3,12 +3,31 @@ import { fetchCsrfToken } from './auth'
 
 const csrfHeaders = async () => ({ 'X-CSRF-Token': await fetchCsrfToken() })
 
-export async function fetchScrapbooks(params = {}) {
+const buildListQuery = (params = {}) => {
   const query = new URLSearchParams()
   if (params.page) query.set('page', params.page)
   if (params.limit) query.set('limit', params.limit)
   if (params.isPublic !== undefined) query.set('isPublic', params.isPublic)
-  const { data } = await request(`/api/scrapbooks?${query}`)
+  const qs = query.toString()
+  return qs ? `?${qs}` : ''
+}
+
+export async function fetchPublicScrapbooks(params = {}) {
+  const query = new URLSearchParams()
+  if (params.page) query.set('page', params.page)
+  if (params.limit) query.set('limit', params.limit)
+  const qs = query.toString()
+  const { data } = await request(`/api/scrapbooks/public${qs ? `?${qs}` : ''}`)
+  return data
+}
+
+export async function fetchMyScrapbooks(params = {}) {
+  const { data } = await request(`/api/scrapbooks/mine${buildListQuery(params)}`)
+  return data
+}
+
+export async function fetchScrapbooks(params = {}) {
+  const { data } = await request(`/api/scrapbooks${buildListQuery(params)}`)
   return data
 }
 

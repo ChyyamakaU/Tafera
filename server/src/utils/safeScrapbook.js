@@ -1,5 +1,7 @@
 'use strict'
 
+const { toPublicProfile } = require('./safeUser')
+
 // Public scrapbook journal responses use explicit allowlists. Internal
 // ownership, publication state, activity timestamps and Cloudinary
 // identifiers are never serialized, even when the model instance contains
@@ -23,12 +25,57 @@ const PUBLIC_SCRAPBOOK_IMAGE_FIELDS = Object.freeze([
   'isCover',
 ])
 
+const ALLOWED_SUMMARY_EXTRA_FIELDS = new Set([
+  'coverImage',
+  'imageCount',
+  'author',
+  'trip',
+])
+
 const toPlain = (value) => {
   if (!value || typeof value !== 'object') return null
 
   return typeof value.get === 'function'
     ? value.get({ plain: true })
     : value
+}
+
+const toScrapbookAuthor = (user) => {
+  const source = toPlain(user)
+
+  if (!source) return null
+  if (source.status && source.status !== 'active') return null
+
+  return toPublicProfile(source)
+}
+
+const toScrapbookTrip = (trip) => {
+  const source = toPlain(trip)
+
+  if (!source) return null
+
+  const destinations = Array.isArray(source.destinations)
+    ? source.destinations
+        .map((stop) => {
+          const dest = toPlain(stop?.destination || stop)
+          if (!dest || !dest.name) return null
+          if (dest.status && dest.status !== 'published') return null
+          return {
+            id: dest.id,
+            name: dest.name,
+            slug: dest.slug ?? null,
+            state: dest.state ?? null,
+            country: dest.country ?? null,
+          }
+        })
+        .filter(Boolean)
+    : []
+
+  return {
+    id: source.id,
+    title: source.title,
+    ...(destinations.length > 0 ? { destinations } : {}),
+  }
 }
 
 const toPublicScrapbookImage = (image) => {
@@ -75,13 +122,23 @@ const toPublicScrapbookJournalSummary = (journal) => {
 
   if (!source) return null
 
+  const rawAuthor = source.user || source.author || null
+  const imageCount =
+    source.imageCount !== undefined
+      ? Number(source.imageCount) || 0
+      : Array.isArray(source.images)
+        ? source.images.length
+        : 0
+
   const summary = {
     id: source.id,
     title: source.title,
     description: source.description ?? null,
     isPublic: Boolean(source.isPublic),
     tripId: source.tripId ?? null,
-    imageCount: source.imageCount ?? 0,
+    trip: toScrapbookTrip(source.trip),
+    author: toScrapbookAuthor(rawAuthor),
+    imageCount,
     coverImage: selectCoverImage(source.images),
     createdAt: source.createdAt,
   }
@@ -89,7 +146,10 @@ const toPublicScrapbookJournalSummary = (journal) => {
   // Defensive check so a future field addition cannot silently widen the
   // public payload.
   for (const field of Object.keys(summary)) {
-    if (!PUBLIC_SCRAPBOOK_FIELDS.includes(field) && field !== 'coverImage' && field !== 'imageCount') {
+    if (
+      !PUBLIC_SCRAPBOOK_FIELDS.includes(field) &&
+      !ALLOWED_SUMMARY_EXTRA_FIELDS.has(field)
+    ) {
       delete summary[field]
     }
   }
@@ -97,13 +157,17 @@ const toPublicScrapbookJournalSummary = (journal) => {
   return summary
 }
 
-const toPublicScrapbookJournalDetail = (journal) => {
+const toPublicScrapbookJournalDetail = (journal, viewerUserId = null) => {
   const source = toPlain(journal)
 
   if (!source) return null
 
   return {
     ...toPublicScrapbookJournalSummary(source),
+    isOwner:
+      viewerUserId !== null && viewerUserId !== undefined
+        ? Boolean(source.userId && source.userId === viewerUserId)
+        : false,
     images: sortedScrapbookImages(source.images),
   }
 }
@@ -117,4 +181,6 @@ module.exports = {
   toPublicScrapbookImage,
   toPublicScrapbookJournalDetail,
   toPublicScrapbookJournalSummary,
+  toScrapbookAuthor,
+  toScrapbookTrip,
 }

@@ -1,55 +1,86 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import Scrapbooks from './Scrapbooks'
-import { createScrapbook, fetchScrapbook, fetchScrapbooks, uploadScrapbookImage } from '../services/scrapbooks'
-import { fetchMyTrips } from '../services/trips'
+import { fetchPublicScrapbooks } from '../services/scrapbooks'
 
 vi.mock('../services/scrapbooks', () => ({
-  createScrapbook: vi.fn(), deleteScrapbook: vi.fn(), deleteScrapbookImage: vi.fn(),
-  fetchScrapbook: vi.fn(), fetchScrapbooks: vi.fn(), linkScrapbookTrip: vi.fn(),
-  reorderScrapbookImages: vi.fn(), setScrapbookVisibility: vi.fn(), unlinkScrapbookTrip: vi.fn(),
-  updateScrapbook: vi.fn(), updateScrapbookImage: vi.fn(), uploadScrapbookImage: vi.fn(),
+  fetchPublicScrapbooks: vi.fn(),
 }))
-vi.mock('../services/trips', () => ({ fetchMyTrips: vi.fn() }))
 
-const album = { id: 'journal-1', title: 'Lagos weekend', description: 'A few memories', isPublic: false, tripId: null, imageCount: 0, images: [] }
+const publicAlbums = [
+  {
+    id: 'journal-public-1',
+    title: 'Sunset in Calabar',
+    description: 'Golden hour along the river and local street food.',
+    isPublic: true,
+    imageCount: 6,
+    coverImage: {
+      id: 'img-1',
+      imageUrl: 'https://res.cloudinary.com/test/calabar.jpg',
+      altText: 'Calabar river sunset',
+    },
+    author: {
+      id: 'user-1',
+      fullName: 'Ada Traveller',
+      profileImage: 'https://res.cloudinary.com/test/ada.jpg',
+    },
+    trip: {
+      id: 'trip-1',
+      title: 'Cross River Adventure',
+      destinations: [{ id: 'dest-1', name: 'Calabar' }],
+    },
+    createdAt: '2026-11-20T10:00:00Z',
+  },
+]
 
-const renderPage = () => render(<MemoryRouter><AuthContext.Provider value={{ isAuthenticated: true, isLoading: false }}><Scrapbooks /></AuthContext.Provider></MemoryRouter>)
+const renderPage = (auth = { isAuthenticated: true, isEmailVerified: true, isLoading: false }) =>
+  render(
+    <MemoryRouter>
+      <AuthContext.Provider value={auth}>
+        <Scrapbooks />
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  )
 
 beforeEach(() => {
   vi.resetAllMocks()
-  fetchScrapbooks.mockResolvedValue({ journals: [album], pagination: { hasNextPage: false } })
-  fetchMyTrips.mockResolvedValue({ trips: [] })
-  fetchScrapbook.mockResolvedValue(album)
+  fetchPublicScrapbooks.mockResolvedValue({
+    journals: publicAlbums,
+    pagination: { page: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+  })
 })
 
-describe('Scrapbooks', () => {
-  it('creates private albums using the scrapbook API and lets the owner open them', async () => {
-    createScrapbook.mockResolvedValue(album)
+describe('Public Scrapbook page', () => {
+  it('renders public scrapbooks with creator avatar/name, cover image, title, trip tag, and detail link', async () => {
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Create scrapbook' }))
-    fireEvent.change(screen.getByLabelText('Album title'), { target: { value: 'Lagos weekend' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create scrapbook', exact: true }))
-    await waitFor(() => expect(createScrapbook).toHaveBeenCalledWith(expect.objectContaining({ title: 'Lagos weekend', isPublic: false })))
-    expect((await screen.findAllByText('Lagos weekend')).length).toBeGreaterThan(0)
+
+    expect(await screen.findByText('Sunset in Calabar')).toBeInTheDocument()
+    expect(screen.getByText('Ada Traveller')).toBeInTheDocument()
+    expect(screen.getByAltText('Ada Traveller')).toHaveAttribute(
+      'src',
+      'https://res.cloudinary.com/test/ada.jpg',
+    )
+    expect(screen.getByAltText('Calabar river sunset')).toHaveAttribute(
+      'src',
+      'https://res.cloudinary.com/test/calabar.jpg',
+    )
+    expect(screen.getByText('Calabar')).toBeInTheDocument()
+    expect(screen.getByText('6 photos')).toBeInTheDocument()
+
+    const cardLink = screen.getByRole('link', { name: /Sunset in Calabar/i })
+    expect(cardLink).toHaveAttribute('href', '/scrapbooks/journal-public-1')
+
+    const manageLink = screen.getByRole('link', { name: /Create \/ Manage My Scrapbook/i })
+    expect(manageLink).toHaveAttribute('href', '/my-scrapbooks')
   })
 
-  it('offers photo upload with caption, date, file preview and MIME/size validation', async () => {
-    const detail = { ...album, images: [] }
-    fetchScrapbook.mockResolvedValue(detail)
-    renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: /Lagos weekend/ }))
-    const file = new File(['photo-bytes'], 'lagos.png', { type: 'image/png' })
-    fireEvent.change(await screen.findByLabelText(/Photo \(JPEG/), { target: { files: [file] } })
-    expect(await screen.findByAltText('Selected photo preview')).toBeInTheDocument()
-    expect(screen.getByLabelText('Caption')).toBeInTheDocument()
-    expect(screen.getByLabelText('Date taken')).toBeInTheDocument()
-    uploadScrapbookImage.mockResolvedValue({ id: 'image-1' })
-    fireEvent.change(screen.getByLabelText('Caption'), { target: { value: 'Sunset by the water' } })
-    fireEvent.change(screen.getByLabelText('Date taken'), { target: { value: '2026-11-20' } })
-    fireEvent.submit(screen.getByRole('button', { name: 'Upload photo' }).closest('form'))
-    await waitFor(() => expect(uploadScrapbookImage).toHaveBeenCalledWith('journal-1', expect.objectContaining({ file, caption: 'Sunset by the water', takenAt: '2026-11-20' })))
+  it('shows sign-in CTA for guests while still displaying public scrapbooks', async () => {
+    renderPage({ isAuthenticated: false, isEmailVerified: false, isLoading: false })
+
+    expect(await screen.findByText('Sunset in Calabar')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Create \/ Manage My Scrapbook/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Sign in to create yours/i })).toHaveAttribute('href', '/login')
   })
 })

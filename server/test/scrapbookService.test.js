@@ -440,6 +440,130 @@ test('listScrapbookJournals supports pagination', async () => {
   assert.equal(result.pagination.hasPreviousPage, false)
 })
 
+test('listPublicScrapbookJournals returns only public journals across users with safe creator and trip metadata', async () => {
+  const publicOne = buildJournal({
+    id: '33333333-3333-4333-8333-333333333333',
+    userId: USER_ID,
+    title: 'Lagos Coastline',
+    isPublic: true,
+    user: {
+      id: USER_ID,
+      fullName: 'Ada Traveller',
+      username: 'ada',
+      profileImage: 'https://res.cloudinary.com/test/ada.jpg',
+      email: 'ada@secret.example',
+      passwordHash: 'secret-hash',
+      status: 'active',
+    },
+    trip: {
+      id: TRIP_ID,
+      title: 'Lagos Weekend',
+      destinations: [
+        {
+          destination: {
+            id: '88888888-8888-4888-8888-888888888888',
+            name: 'Tarkwa Bay',
+            slug: 'tarkwa-bay',
+            state: 'Lagos',
+            country: 'Nigeria',
+            status: 'published',
+          },
+        },
+      ],
+    },
+  })
+  const privateOne = buildJournal({
+    id: '44444444-4444-4444-8444-444444444444',
+    userId: OTHER_USER_ID,
+    title: 'Private Notes',
+    isPublic: false,
+  })
+  const publicTwo = buildJournal({
+    id: '55555555-5555-4555-8555-555555555555',
+    userId: OTHER_USER_ID,
+    title: 'Abuja Hills',
+    isPublic: true,
+    user: {
+      id: OTHER_USER_ID,
+      fullName: 'Chidi Explorer',
+      profileImage: null,
+      status: 'active',
+    },
+  })
+
+  const { service, calls } = createService({
+    journals: [publicOne, privateOne, publicTwo],
+  })
+
+  const result = await service.listPublicScrapbookJournals({ page: 1, limit: 10 })
+
+  assert.equal(result.journals.length, 2)
+  assert.equal(result.pagination.total, 2)
+  assert.equal(result.journals[0].id, publicOne.id)
+  assert.equal(result.journals[0].author.fullName, 'Ada Traveller')
+  assert.equal(result.journals[0].author.profileImage, 'https://res.cloudinary.com/test/ada.jpg')
+  assert.equal(result.journals[0].author.email, undefined)
+  assert.equal(result.journals[0].author.passwordHash, undefined)
+  assert.equal(result.journals[0].userId, undefined)
+  assert.equal(result.journals[0].trip.title, 'Lagos Weekend')
+  assert.equal(result.journals[0].trip.destinations[0].name, 'Tarkwa Bay')
+  assert.equal(result.journals[1].id, publicTwo.id)
+  assert.equal(result.journals[1].author.fullName, 'Chidi Explorer')
+  assert.deepEqual(calls.journalFindAll[0].order, [
+    ['createdAt', 'DESC'],
+    ['id', 'ASC'],
+  ])
+})
+
+test('getScrapbookJournal allows anonymous viewer for public journal and denies private journal', async () => {
+  const publicJournal = buildJournal({
+    id: JOURNAL_ID,
+    userId: OTHER_USER_ID,
+    isPublic: true,
+    user: { id: OTHER_USER_ID, fullName: 'Public Creator', status: 'active' },
+  })
+  const { service: publicService } = createService({
+    journalFindOneResults: [publicJournal],
+  })
+
+  const result = await publicService.getScrapbookJournal(null, JOURNAL_ID)
+  assert.equal(result.id, JOURNAL_ID)
+  assert.equal(result.isOwner, false)
+  assert.equal(result.author.fullName, 'Public Creator')
+
+  const privateJournal = buildJournal({
+    id: JOURNAL_ID,
+    userId: OTHER_USER_ID,
+    isPublic: false,
+  })
+  const { service: privateService } = createService({
+    journalFindOneResults: [privateJournal],
+  })
+
+  await rejectsWith(
+    privateService.getScrapbookJournal(null, JOURNAL_ID),
+    ScrapbookNotFoundError,
+  )
+})
+
+test('updateScrapbookJournal allows toggling isPublic during edit', async () => {
+  const journal = buildJournal({ isPublic: false })
+  const { service, calls } = createService({
+    journalFindOneResults: [journal, journal],
+    journals: [journal],
+  })
+
+  const result = await service.updateScrapbookJournal(USER_ID, JOURNAL_ID, {
+    title: 'Shared Album',
+    isPublic: true,
+  })
+
+  assert.equal(result.title, 'Shared Album')
+  assert.equal(result.isPublic, true)
+  assert.equal(result.isOwner, true)
+  assert.deepEqual(calls.journalUpdate[0], { title: 'Shared Album', isPublic: true })
+})
+
 test('getScrapbookJournal returns own journal', async () => {
   const journal = buildJournal()
   const { service } = createService({

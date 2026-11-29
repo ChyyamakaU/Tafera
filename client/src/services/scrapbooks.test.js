@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createScrapbook, fetchScrapbooks, uploadScrapbookImage } from './scrapbooks'
+import {
+  createScrapbook,
+  fetchMyScrapbooks,
+  fetchPublicScrapbooks,
+  fetchScrapbooks,
+  uploadScrapbookImage,
+} from './scrapbooks'
 import { request } from './api'
 import { fetchCsrfToken } from './auth'
 
@@ -12,9 +18,30 @@ beforeEach(() => {
 })
 
 describe('scrapbook API service', () => {
+  it('lists public platform scrapbooks from the public endpoint', async () => {
+    request.mockResolvedValue({ data: { journals: [], pagination: { total: 0 } } })
+    await expect(fetchPublicScrapbooks({ page: 1, limit: 12 })).resolves.toEqual({
+      journals: [],
+      pagination: { total: 0 },
+    })
+    expect(request).toHaveBeenCalledWith('/api/scrapbooks/public?page=1&limit=12')
+  })
+
+  it('lists the signed-in user’s scrapbooks from the mine endpoint', async () => {
+    request.mockResolvedValue({ data: { journals: [], pagination: { total: 0 } } })
+    await expect(fetchMyScrapbooks({ page: 1, limit: 50, isPublic: true })).resolves.toEqual({
+      journals: [],
+      pagination: { total: 0 },
+    })
+    expect(request).toHaveBeenCalledWith('/api/scrapbooks/mine?page=1&limit=50&isPublic=true')
+  })
+
   it('lists the signed-in user’s journals using the existing scrapbook endpoint', async () => {
     request.mockResolvedValue({ data: { journals: [], pagination: { total: 0 } } })
-    await expect(fetchScrapbooks({ page: 2, limit: 10, isPublic: false })).resolves.toEqual({ journals: [], pagination: { total: 0 } })
+    await expect(fetchScrapbooks({ page: 2, limit: 10, isPublic: false })).resolves.toEqual({
+      journals: [],
+      pagination: { total: 0 },
+    })
     expect(request).toHaveBeenCalledWith('/api/scrapbooks?page=2&limit=10&isPublic=false')
   })
 

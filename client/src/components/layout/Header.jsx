@@ -13,7 +13,7 @@ const MOBILE_MAIN_NAV = [
 
 const MOBILE_TRAVEL_LINKS = [
   { label: 'My Trips', to: '/trips' },
-  { label: 'Scrapbooks', to: '/scrapbooks' },
+  { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
   { label: 'My Group Trips', to: '/group-travel' },
 ]
@@ -23,6 +23,7 @@ const PUBLIC_NAV = [
     label: 'Discover',
     items: [
       { label: 'Destinations', to: '/destinations' },
+      { label: 'Scrapbook', to: '/scrapbooks' },
       { label: 'Travel Stories', to: '/social' },
       { label: 'Community', to: '/social' },
     ],
@@ -54,12 +55,12 @@ const AUTHENTICATED_NAV = [
   { label: 'Explore', to: '/destinations' },
   { label: 'Group Trips', to: '/group-travel' },
   { label: 'My Trips', to: '/trips' },
-  { label: 'Scrapbooks', to: '/scrapbooks' },
+  { label: 'Scrapbook', to: '/scrapbooks' },
 ]
 
 const PROFILE_MENU_ITEMS = [
   { to: '/profile', label: 'My Profile' },
-  { to: '/scrapbooks', label: 'My Scrapbooks' },
+  { to: '/my-scrapbooks', label: 'My Scrapbook' },
   { to: '/photos', label: 'My Photos' },
   { to: '/settings', label: 'Settings' },
   { to: null, label: 'Log out' },
@@ -86,7 +87,9 @@ export default function Header() {
   const mobileAccountRef = useRef(null)
   const platformAuthenticated = isAuthenticated && isEmailVerified
 
-  const isActive = (to) => location.pathname === to
+  const isActive = (to) =>
+    location.pathname === to ||
+    (to === '/scrapbooks' && location.pathname.startsWith('/scrapbooks/'))
 
   const toggleMenu = () => setMenuOpen((prev) => !prev)
   const closeMenu = () => {

@@ -6,6 +6,7 @@ const {
   parseSetJournalVisibility,
   parseLinkTrip,
   parseJournalId,
+  parseScrapbookListQuery,
 } = require('../validators/scrapbook')
 
 const asyncHandler = (handler) => (req, res, next) => {
@@ -29,9 +30,22 @@ const createScrapbookJournalController = ({ scrapbookJournalService }) => {
     })
   })
 
+  const listPublic = asyncHandler(async (req, res) => {
+    const { page, limit } = parseScrapbookListQuery(req.query || {})
+
+    const journals = await scrapbookJournalService.listPublicScrapbookJournals({
+      page,
+      limit,
+    })
+
+    noStore(res).status(200).json({
+      data: journals,
+    })
+  })
+
   const list = asyncHandler(async (req, res) => {
     const userId = req.auth.userId
-    const { page, limit, isPublic } = req.query || {}
+    const { page, limit, isPublic } = parseScrapbookListQuery(req.query || {})
 
     const journals = await scrapbookJournalService.listScrapbookJournals(
       userId,
@@ -45,10 +59,10 @@ const createScrapbookJournalController = ({ scrapbookJournalService }) => {
 
   const get = asyncHandler(async (req, res) => {
     const { journalId } = parseJournalId(req.params)
-    const userId = req.auth.userId
+    const viewerUserId = req.auth ? req.auth.userId : null
 
     const journal = await scrapbookJournalService.getScrapbookJournal(
-      userId,
+      viewerUserId,
       journalId,
     )
 
@@ -130,6 +144,7 @@ const createScrapbookJournalController = ({ scrapbookJournalService }) => {
 
   return {
     create,
+    listPublic,
     list,
     get,
     update,

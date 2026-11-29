@@ -34,10 +34,10 @@ const createScrapbookImageController = ({ scrapbookImageService }) => {
 
   const list = asyncHandler(async (req, res) => {
     const { journalId } = parseJournalId(req.params)
-    const userId = req.auth.userId
+    const viewerUserId = req.auth ? req.auth.userId : null
 
     const images = await scrapbookImageService.listScrapbookImages(
-      userId,
+      viewerUserId,
       journalId,
     )
 

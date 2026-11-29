@@ -5,7 +5,7 @@ import { fetchUnreadCount } from '../../services/notifications'
 
 const travelLinks = [
   { label: 'My Trips', to: '/trips' },
-  { label: 'Scrapbooks', to: '/scrapbooks' },
+  { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
   { label: 'My Group Trips', to: '/group-travel' },
 ]

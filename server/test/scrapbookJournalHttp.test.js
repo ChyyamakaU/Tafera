@@ -1295,25 +1295,128 @@ test('journal deletion cleans up associated images', async (t) => {
   }
 })
 
-test('no public scrapbook directory exists', async (t) => {
+test('public scrapbook feed returns only public journals across active users newest first', async (t) => {
+  if (skip(t)) return
+  const harness = await createHarness()
+
+  try {
+    const ownerOne = await createUser({
+      fullName: 'Ada Lovelace',
+      profileImage: 'https://res.cloudinary.com/test/ada.jpg',
+    })
+    const ownerTwo = await createUser({
+      fullName: 'Chidi Explorer',
+      email: `chidi-${crypto.randomUUID()}@example.com`,
+      profileImage: 'https://res.cloudinary.com/test/chidi.jpg',
+    })
+    const suspendedOwner = await createUser({
+      fullName: 'Suspended User',
+      email: `suspended-${crypto.randomUUID()}@example.com`,
+      status: 'suspended',
+    })
+
+    const trip = await createTrip(ownerOne.id, { title: 'Lagos Getaway' })
+    const olderPublic = await createJournal(ownerOne.id, {
+      title: 'Older Public Album',
+      isPublic: true,
+      tripId: trip.id,
+      createdAt: new Date('2026-10-01T10:00:00Z'),
+    })
+    await createJournal(ownerOne.id, {
+      title: 'Private Album',
+      isPublic: false,
+      createdAt: new Date('2026-10-02T10:00:00Z'),
+    })
+    const newerPublic = await createJournal(ownerTwo.id, {
+      title: 'Newer Public Album',
+      isPublic: true,
+      createdAt: new Date('2026-10-03T10:00:00Z'),
+    })
+    await createJournal(suspendedOwner.id, {
+      title: 'Suspended Public Album',
+      isPublic: true,
+      createdAt: new Date('2026-10-04T10:00:00Z'),
+    })
+
+    // Unauthenticated guest can read GET /api/scrapbooks/public
+    const guestClient = harness.client()
+    const response = await guestClient.get('/api/scrapbooks/public')
+
+    assert.equal(response.status, 200)
+    assert.equal(response.body.data.journals.length, 2)
+    assert.equal(response.body.data.pagination.total, 2)
+    assert.equal(response.body.data.journals[0].id, newerPublic.id)
+    assert.equal(response.body.data.journals[0].author.fullName, 'Chidi Explorer')
+    assert.equal(response.body.data.journals[0].author.profileImage, 'https://res.cloudinary.com/test/chidi.jpg')
+    assert.equal(response.body.data.journals[0].author.email, undefined)
+    assert.equal(response.body.data.journals[1].id, olderPublic.id)
+    assert.equal(response.body.data.journals[1].author.fullName, 'Ada Lovelace')
+    assert.equal(response.body.data.journals[1].trip.title, 'Lagos Getaway')
+
+    // Guest can also open a public scrapbook detail page, but not a private one
+    const publicDetail = await guestClient.get(`/api/scrapbooks/${olderPublic.id}`)
+    assert.equal(publicDetail.status, 200)
+    assert.equal(publicDetail.body.data.journal.id, olderPublic.id)
+    assert.equal(publicDetail.body.data.journal.isOwner, false)
+
+    const privateJournal = await ScrapbookJournal.findOne({ where: { title: 'Private Album' } })
+    const privateDetail = await guestClient.get(`/api/scrapbooks/${privateJournal.id}`)
+    assert.equal(privateDetail.status, 404)
+  } finally {
+    await harness.close()
+  }
+})
+
+test('mine endpoint requires auth and returns owner private and public journals', async (t) => {
+  if (skip(t)) return
+  const harness = await createHarness()
+
+  try {
+    const owner = await createUser()
+    const other = await createUser({
+      email: `other-${crypto.randomUUID()}@example.com`,
+    })
+    await createJournal(owner.id, { title: 'My Private', isPublic: false })
+    await createJournal(owner.id, { title: 'My Public', isPublic: true })
+    await createJournal(other.id, { title: 'Other Public', isPublic: true })
+
+    const guestClient = harness.client()
+    const unauth = await guestClient.get('/api/scrapbooks/mine')
+    assert.equal(unauth.status, 401)
+
+    const ownerClient = harness.client()
+    await loginUser(ownerClient, owner.email)
+
+    const allMine = await ownerClient.get('/api/scrapbooks/mine')
+    assert.equal(allMine.status, 200)
+    assert.equal(allMine.body.data.journals.length, 2)
+
+    const onlyPublic = await ownerClient.get('/api/scrapbooks/mine?isPublic=true')
+    assert.equal(onlyPublic.status, 200)
+    assert.equal(onlyPublic.body.data.journals.length, 1)
+    assert.equal(onlyPublic.body.data.journals[0].title, 'My Public')
+  } finally {
+    await harness.close()
+  }
+})
+
+test('owner can toggle visibility via PATCH /api/scrapbooks/:journalId', async (t) => {
   if (skip(t)) return
   const harness = await createHarness()
 
   try {
     const user = await createUser()
+    const journal = await createJournal(user.id, { isPublic: false })
+
     const client = harness.client()
     await loginUser(client, user.email)
 
-    // GET /api/scrapbooks (without journalId) lists the owner's journals only,
-    // it is not a public directory. There is no endpoint to list all public
-    // journals across users.
-    const response = await client.get('/api/scrapbooks')
+    const response = await client.patch(`/api/scrapbooks/${journal.id}`, {
+      isPublic: true,
+    })
 
     assert.equal(response.status, 200)
-    assert.equal(response.body.data.journals.length, 0)
-
-    // Verify there is no public listing by checking no public directory route
-    // exists - the list endpoint is scoped to the authenticated user.
+    assert.equal(response.body.data.journal.isPublic, true)
   } finally {
     await harness.close()
   }

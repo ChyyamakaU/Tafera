@@ -108,9 +108,15 @@ describe('Header authenticated state', () => {
       isLoading: false,
       user: { id: '1', email: 'test@example.com', role: 'user' },
     })
-    for (const name of ['Feed', 'Explore', 'Group Trips', 'My Trips', 'Scrapbooks']) {
+    for (const name of ['Feed', 'Explore', 'Group Trips', 'My Trips', 'Scrapbook']) {
       expect(screen.getAllByRole('link', { name })).not.toHaveLength(0)
     }
+    const desktopBar = screen.getByTestId('desktop-header-bar')
+    expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
+
+    fireEvent.click(within(desktopBar).getByRole('button', { name: /Profile/ }))
+    expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
+
     expect(screen.queryByRole('button', { name: 'Features' })).not.toBeInTheDocument()
     expect(screen.getByText('Profile')).toBeInTheDocument()
   })
@@ -168,6 +174,9 @@ describe('Header authenticated state', () => {
     expect(drawerText.indexOf('Scrapbook')).toBeLessThan(drawerText.indexOf('Appearance'))
     expect(drawerText.indexOf('Appearance')).toBeLessThan(drawerText.indexOf('Settings'))
     expect(drawerText.indexOf('Settings')).toBeLessThan(drawerText.indexOf('Log out'))
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'My Travels' }))
+    expect(within(drawer).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
   })
 
   it('gives an unverified account public navigation plus verification and logout only', () => {
