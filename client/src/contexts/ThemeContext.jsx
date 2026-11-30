@@ -2,21 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 export const THEME_STORAGE_KEY = 'tafera-theme'
 
-export function resolveInitialTheme() {
-  if (typeof document !== 'undefined') {
-    const attr = document.documentElement.getAttribute('data-theme')
-    if (attr === 'dark' || attr === 'light') return attr
-  }
-
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem(THEME_STORAGE_KEY)
-      if (stored === 'dark' || stored === 'light') return stored
-    }
-  } catch {
-    // Ignore storage restrictions.
-  }
-
+const getSystemTheme = () => {
   if (
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
@@ -24,46 +10,111 @@ export function resolveInitialTheme() {
   ) {
     return 'dark'
   }
-
   return 'light'
 }
 
-export function applyTheme(theme) {
-  if (typeof document !== 'undefined') {
-    document.documentElement.setAttribute('data-theme', theme)
-    document.documentElement.style.colorScheme = theme
-  }
+export function resolveInitialThemeMode() {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(THEME_STORAGE_KEY, theme)
+      const stored = localStorage.getItem(THEME_STORAGE_KEY)
+      if (stored === 'dark' || stored === 'light' || stored === 'system') {
+        return stored
+      }
     }
   } catch {
     // Ignore storage restrictions.
   }
+
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.getAttribute('data-theme')
+    if (attr === 'dark' || attr === 'light') return attr
+  }
+
+  return 'light'
+}
+
+export function resolveInitialTheme() {
+  const mode = resolveInitialThemeMode()
+  if (mode === 'system') return getSystemTheme()
+  return mode
+}
+
+export function applyTheme(themeOrMode) {
+  const mode =
+    themeOrMode === 'dark' || themeOrMode === 'light' || themeOrMode === 'system'
+      ? themeOrMode
+      : 'light'
+  const effectiveTheme = mode === 'system' ? getSystemTheme() : mode
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.setAttribute('data-theme', effectiveTheme)
+    document.documentElement.style.colorScheme = effectiveTheme
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(THEME_STORAGE_KEY, mode)
+    }
+  } catch {
+    // Ignore storage restrictions.
+  }
+  return effectiveTheme
 }
 
 export const ThemeContext = createContext(null)
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(resolveInitialTheme)
+  const [themeMode, setThemeModeState] = useState(resolveInitialThemeMode)
+  const [theme, setThemeState] = useState(() =>
+    themeMode === 'system' ? getSystemTheme() : themeMode,
+  )
 
   useEffect(() => {
+    const effective = themeMode === 'system' ? getSystemTheme() : themeMode
+    setThemeState(effective)
     if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', theme)
-      document.documentElement.style.colorScheme = theme
+      document.documentElement.setAttribute('data-theme', effective)
+      document.documentElement.style.colorScheme = effective
     }
-  }, [theme])
+
+    if (
+      themeMode !== 'system' ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return undefined
+    }
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = (event) => {
+      const next = event.matches ? 'dark' : 'light'
+      setThemeState(next)
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('data-theme', next)
+        document.documentElement.style.colorScheme = next
+      }
+    }
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', handleChange)
+      return () => media.removeEventListener('change', handleChange)
+    }
+    return undefined
+  }, [themeMode])
 
   const setTheme = useCallback((nextTheme) => {
-    const normalized = nextTheme === 'dark' ? 'dark' : 'light'
-    applyTheme(normalized)
-    setThemeState(normalized)
+    const mode =
+      nextTheme === 'dark' || nextTheme === 'light' || nextTheme === 'system'
+        ? nextTheme
+        : 'light'
+    const effective = applyTheme(mode)
+    setThemeModeState(mode)
+    setThemeState(effective)
   }, [])
 
   const toggleTheme = useCallback(() => {
     setThemeState((current) => {
       const next = current === 'dark' ? 'light' : 'dark'
       applyTheme(next)
+      setThemeModeState(next)
       return next
     })
   }, [])
@@ -72,6 +123,7 @@ export function ThemeProvider({ children }) {
     <ThemeContext.Provider
       value={{
         theme,
+        themeMode,
         isDark: theme === 'dark',
         setTheme,
         toggleTheme,
@@ -84,11 +136,13 @@ export function ThemeProvider({ children }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext)
-  const [fallbackTheme, setFallbackTheme] = useState(resolveInitialTheme)
+  const [fallbackMode, setFallbackMode] = useState(resolveInitialThemeMode)
+  const fallbackTheme = fallbackMode === 'system' ? getSystemTheme() : fallbackMode
 
   const fallbackToggle = useCallback(() => {
-    setFallbackTheme((current) => {
-      const next = current === 'dark' ? 'light' : 'dark'
+    setFallbackMode((current) => {
+      const effective = current === 'system' ? getSystemTheme() : current
+      const next = effective === 'dark' ? 'light' : 'dark'
       applyTheme(next)
       return next
     })
@@ -98,11 +152,15 @@ export function useTheme() {
 
   return {
     theme: fallbackTheme,
+    themeMode: fallbackMode,
     isDark: fallbackTheme === 'dark',
     setTheme: (nextTheme) => {
-      const normalized = nextTheme === 'dark' ? 'dark' : 'light'
-      applyTheme(normalized)
-      setFallbackTheme(normalized)
+      const mode =
+        nextTheme === 'dark' || nextTheme === 'light' || nextTheme === 'system'
+          ? nextTheme
+          : 'light'
+      applyTheme(mode)
+      setFallbackMode(mode)
     },
     toggleTheme: fallbackToggle,
   }
