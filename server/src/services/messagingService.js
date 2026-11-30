@@ -18,12 +18,18 @@ const {
   canonicalParticipants,
 } = require('./welcomeMessageService')
 const {
+  MessageValidationError,
   CannotMessageSelfError,
   ConversationNotFoundError,
   RecipientNotFoundError,
   ConversationForbiddenError,
   SystemConversationReadOnlyError,
   VerifiedMembersOnlyError,
+  PrivateMessagesDisabledError,
+  ChatRequestPendingError,
+  ChatRequestDeclinedError,
+  ChatRequestActionForbiddenError,
+  ChatRequestNotPendingError,
 } = require('../utils/messageErrors')
 
 const isOfficialSystemUser = (user) => {
@@ -32,6 +38,12 @@ const isOfficialSystemUser = (user) => {
     user.username === OFFICIAL_SYSTEM_USERNAME ||
     user.email === SYSTEM_USER_EMAIL
   )
+}
+
+const getConversationStatus = (conversation) => {
+  if (!conversation) return 'accepted'
+  if (conversation.isSystemConversation) return 'accepted'
+  return conversation.status || 'accepted'
 }
 
 const createMessagingService = ({
@@ -111,6 +123,9 @@ const createMessagingService = ({
       throw new SystemConversationReadOnlyError()
     }
     const prefs = normalizeUserPreferences(recipient?.preferences)
+    if (prefs.allowPrivateMessages === false) {
+      throw new PrivateMessagesDisabledError()
+    }
     if (prefs.allowRequestsFromVerifiedOnly && !resolveIsIdentityVerified(sender)) {
       throw new VerifiedMembersOnlyError()
     }
@@ -144,19 +159,52 @@ const createMessagingService = ({
       ],
     })
 
-    const conversationIds = rows.map((row) => row.id)
-    const unreadMap = await countUnreadByConversation(models, conversationIds, userId)
+    const acceptedRows = []
+    const incomingRequestRows = []
+    const outgoingRequestRows = []
 
-    let totalUnreadCount = 0
-    const conversations = rows.map((row) => {
-      const unreadCount = unreadMap.get(row.id) || 0
-      totalUnreadCount += unreadCount
-      return toSafeConversation(row, { viewerUserId: userId, unreadCount })
+    for (const row of rows) {
+      const status = getConversationStatus(row)
+      if (row.isSystemConversation || status === 'accepted') {
+        acceptedRows.push(row)
+      } else if (status === 'pending') {
+        if (row.requestedById === userId) {
+          outgoingRequestRows.push(row)
+        } else {
+          incomingRequestRows.push(row)
+        }
+      }
+    }
+
+    const acceptedIds = acceptedRows.map((row) => row.id)
+    const unreadMap = await countUnreadByConversation(models, acceptedIds, userId)
+
+    let unreadCount = 0
+    const conversations = acceptedRows.map((row) => {
+      const threadUnread = unreadMap.get(row.id) || 0
+      unreadCount += threadUnread
+      return toSafeConversation(row, {
+        viewerUserId: userId,
+        unreadCount: threadUnread,
+      })
     })
+
+    const incomingRequests = incomingRequestRows.map((row) =>
+      toSafeConversation(row, { viewerUserId: userId, unreadCount: 1 }),
+    )
+    const outgoingRequests = outgoingRequestRows.map((row) =>
+      toSafeConversation(row, { viewerUserId: userId, unreadCount: 0 }),
+    )
+
+    const pendingRequestCount = incomingRequests.length
 
     return {
       conversations,
-      totalUnreadCount,
+      incomingRequests,
+      outgoingRequests,
+      unreadCount,
+      pendingRequestCount,
+      totalUnreadCount: unreadCount + pendingRequestCount,
     }
   }
 
@@ -169,23 +217,48 @@ const createMessagingService = ({
           { participantTwoId: userId },
         ],
       },
-      attributes: ['id'],
+      attributes: ['id', 'isSystemConversation', 'status', 'requestedById'],
     })
 
     if (!userConversations.length) {
-      return { unreadCount: 0 }
+      return {
+        unreadCount: 0,
+        unreadMessageCount: 0,
+        pendingRequestCount: 0,
+      }
     }
 
-    const conversationIds = userConversations.map((c) => c.id)
-    const unreadCount = await models.DirectMessage.count({
-      where: {
-        conversationId: { [Op.in]: conversationIds },
-        senderId: { [Op.ne]: userId },
-        readAt: { [Op.is]: null },
-      },
-    })
+    const acceptedIds = []
+    let pendingRequestCount = 0
 
-    return { unreadCount: Number(unreadCount) || 0 }
+    for (const conv of userConversations) {
+      const status = getConversationStatus(conv)
+      if (conv.isSystemConversation || status === 'accepted') {
+        acceptedIds.push(conv.id)
+      } else if (status === 'pending' && conv.requestedById !== userId) {
+        pendingRequestCount += 1
+      }
+    }
+
+    let unreadMessageCount = 0
+    if (acceptedIds.length > 0) {
+      unreadMessageCount =
+        Number(
+          await models.DirectMessage.count({
+            where: {
+              conversationId: { [Op.in]: acceptedIds },
+              senderId: { [Op.ne]: userId },
+              readAt: { [Op.is]: null },
+            },
+          }),
+        ) || 0
+    }
+
+    return {
+      unreadCount: unreadMessageCount + pendingRequestCount,
+      unreadMessageCount,
+      pendingRequestCount,
+    }
   }
 
   const markConversationRead = async (userId, conversationId) => {
@@ -241,18 +314,21 @@ const createMessagingService = ({
       throw new ConversationForbiddenError()
     }
 
-    // Mark unread incoming messages in this thread as read upon opening.
-    const timestamp = now()
-    await models.DirectMessage.update(
-      { readAt: timestamp },
-      {
-        where: {
-          conversationId,
-          senderId: { [Op.ne]: userId },
-          readAt: { [Op.is]: null },
+    const status = getConversationStatus(conversation)
+    // Mark incoming messages read automatically for accepted / system threads.
+    if (conversation.isSystemConversation || status === 'accepted') {
+      const timestamp = now()
+      await models.DirectMessage.update(
+        { readAt: timestamp },
+        {
+          where: {
+            conversationId,
+            senderId: { [Op.ne]: userId },
+            readAt: { [Op.is]: null },
+          },
         },
-      },
-    )
+      )
+    }
 
     const offset = (page - 1) * limit
     const { rows, count } = await models.DirectMessage.findAndCountAll({
@@ -263,15 +339,19 @@ const createMessagingService = ({
       offset,
     })
 
-    // Return messages in chronological ascending order for chat display.
     const chronological = [...rows].reverse()
     const total = Number(count) || 0
     const totalPages = Math.max(1, Math.ceil(total / limit))
 
+    const isPendingIncoming =
+      !conversation.isSystemConversation &&
+      status === 'pending' &&
+      conversation.requestedById !== userId
+
     return {
       conversation: toSafeConversation(conversation, {
         viewerUserId: userId,
-        unreadCount: 0,
+        unreadCount: isPendingIncoming ? 1 : 0,
       }),
       messages: chronological.map((msg) =>
         toSafeDirectMessage(msg, { viewerUserId: userId }),
@@ -313,8 +393,6 @@ const createMessagingService = ({
     }
 
     if (isOfficialSystemUser(recipient)) {
-      // Allow opening existing read-only system thread without body,
-      // but block initiating or sending a message to the official account.
       if (body) {
         throw new SystemConversationReadOnlyError()
       }
@@ -330,9 +408,14 @@ const createMessagingService = ({
     })
 
     if (!conversation) {
-      // Enforce recipient privacy preference and system account restrictions
-      // before creating a brand-new thread.
+      // Enforce recipient privacy settings before creating a brand-new request.
       assertMessagingAllowed({ sender, recipient, conversation: null })
+
+      if (!body || !String(body).trim()) {
+        throw new MessageValidationError(
+          'Please write an introductory message to send a chat request.',
+        )
+      }
 
       const timestamp = now()
       try {
@@ -340,8 +423,11 @@ const createMessagingService = ({
           participantOneId,
           participantTwoId,
           isSystemConversation: false,
-          lastMessageAt: body ? timestamp : null,
-          lastMessagePreview: body ? buildMessagePreview(body) : null,
+          status: 'pending',
+          requestedById: senderId,
+          respondedAt: null,
+          lastMessageAt: timestamp,
+          lastMessagePreview: buildMessagePreview(body),
         })
       } catch (err) {
         if (err && err.name === 'SequelizeUniqueConstraintError') {
@@ -352,12 +438,50 @@ const createMessagingService = ({
           throw err
         }
       }
-    } else if (body) {
-      assertMessagingAllowed({ sender, recipient, conversation })
+
+      const msg = await models.DirectMessage.create({
+        conversationId: conversation.id,
+        senderId,
+        body,
+        readAt: null,
+      })
+
+      const hydrated =
+        (await loadConversationWithParticipants(models, conversation.id)) ||
+        conversation
+
+      const plainMsg =
+        typeof msg.get === 'function' ? msg.get({ plain: true }) : { ...msg }
+
+      return {
+        conversation: toSafeConversation(hydrated, {
+          viewerUserId: senderId,
+          unreadCount: 0,
+        }),
+        message: toSafeDirectMessage(
+          { ...plainMsg, sender },
+          { viewerUserId: senderId },
+        ),
+      }
     }
 
+    // Existing conversation found
+    const status = getConversationStatus(conversation)
     let createdMessage = null
+
     if (body) {
+      if (conversation.isSystemConversation) {
+        throw new SystemConversationReadOnlyError()
+      }
+      if (status === 'pending') {
+        throw new ChatRequestPendingError()
+      }
+      if (status === 'declined') {
+        throw new ChatRequestDeclinedError()
+      }
+
+      assertMessagingAllowed({ sender, recipient, conversation })
+
       const timestamp = now()
       const msg = await models.DirectMessage.create({
         conversationId: conversation.id,
@@ -416,6 +540,14 @@ const createMessagingService = ({
       throw new SystemConversationReadOnlyError()
     }
 
+    const status = getConversationStatus(conversation)
+    if (status === 'pending') {
+      throw new ChatRequestPendingError()
+    }
+    if (status === 'declined') {
+      throw new ChatRequestDeclinedError()
+    }
+
     const recipientId =
       conversation.participantOneId === senderId
         ? conversation.participantTwoId
@@ -465,6 +597,70 @@ const createMessagingService = ({
     }
   }
 
+  const respondToRequest = async (userId, conversationId, nextStatus) => {
+    const models = getModels()
+    const conversation = await models.Conversation.findByPk(conversationId)
+
+    if (!conversation) {
+      throw new ConversationNotFoundError()
+    }
+    if (
+      conversation.participantOneId !== userId &&
+      conversation.participantTwoId !== userId
+    ) {
+      throw new ConversationForbiddenError()
+    }
+    if (conversation.isSystemConversation) {
+      throw new SystemConversationReadOnlyError()
+    }
+
+    const currentStatus = getConversationStatus(conversation)
+    if (currentStatus !== 'pending') {
+      throw new ChatRequestNotPendingError()
+    }
+    if (conversation.requestedById === userId) {
+      throw new ChatRequestActionForbiddenError()
+    }
+
+    const timestamp = now()
+    conversation.status = nextStatus
+    conversation.respondedAt = timestamp
+    if (typeof conversation.save === 'function') {
+      await conversation.save()
+    }
+
+    if (nextStatus === 'accepted') {
+      // Mark the initial intro message as read when the recipient accepts.
+      await models.DirectMessage.update(
+        { readAt: timestamp },
+        {
+          where: {
+            conversationId,
+            senderId: { [Op.ne]: userId },
+            readAt: { [Op.is]: null },
+          },
+        },
+      )
+    }
+
+    const hydrated =
+      (await loadConversationWithParticipants(models, conversation.id)) ||
+      conversation
+
+    return {
+      conversation: toSafeConversation(hydrated, {
+        viewerUserId: userId,
+        unreadCount: 0,
+      }),
+    }
+  }
+
+  const acceptRequest = (userId, conversationId) =>
+    respondToRequest(userId, conversationId, 'accepted')
+
+  const declineRequest = (userId, conversationId) =>
+    respondToRequest(userId, conversationId, 'declined')
+
   const searchRecipients = async (viewerUserId, { search = '', limit = 15 } = {}) => {
     const models = getModels()
     const where = {
@@ -501,7 +697,7 @@ const createMessagingService = ({
 
     const users = await models.User.findAll({
       where,
-      attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES, 'preferences'],
+      attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES],
       include,
       order: [['createdAt', 'DESC']],
       limit,
@@ -514,6 +710,7 @@ const createMessagingService = ({
           const prefs = normalizeUserPreferences(u.preferences)
           return {
             ...toPublicProfile(u),
+            allowPrivateMessages: prefs.allowPrivateMessages,
             allowRequestsFromVerifiedOnly: prefs.allowRequestsFromVerifiedOnly,
           }
         }),
@@ -526,6 +723,8 @@ const createMessagingService = ({
     getConversationMessages,
     startOrGetConversation,
     sendMessage,
+    acceptRequest,
+    declineRequest,
     markConversationRead,
     searchRecipients,
   }

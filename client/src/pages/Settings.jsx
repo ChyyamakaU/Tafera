@@ -86,6 +86,7 @@ export default function Settings() {
   const [privacyForm, setPrivacyForm] = useState({
     profileVisibility: 'public',
     defaultAnonymousSafetyAlerts: false,
+    allowPrivateMessages: true,
     allowRequestsFromVerifiedOnly: false,
   })
   const [notificationsForm, setNotificationsForm] = useState({
@@ -124,6 +125,8 @@ export default function Settings() {
     setPrivacyForm({
       profileVisibility: prefs.profileVisibility || 'public',
       defaultAnonymousSafetyAlerts: Boolean(prefs.defaultAnonymousSafetyAlerts),
+      allowPrivateMessages:
+        typeof prefs.allowPrivateMessages === 'boolean' ? prefs.allowPrivateMessages : true,
       allowRequestsFromVerifiedOnly: Boolean(prefs.allowRequestsFromVerifiedOnly),
     })
     setNotificationsForm({
@@ -660,6 +663,29 @@ export default function Settings() {
                       <span className="block text-xs text-tafera-text-muted">
                         Hide your name and avatar on new safety reports by default while keeping
                         your Verified Member Report badge.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label className="flex items-start gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={privacyForm.allowPrivateMessages}
+                      onChange={(e) =>
+                        setPrivacyForm((f) => ({
+                          ...f,
+                          allowPrivateMessages: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-4 w-4 accent-tafera-primary"
+                    />
+                    <span>
+                      <span className="font-semibold text-tafera-text">
+                        Allow private messages
+                      </span>
+                      <span className="block text-xs text-tafera-text-muted">
+                        Turn off to pause all incoming private messages and new chat requests.
+                        Existing chat history remains readable.
                       </span>
                     </span>
                   </label>

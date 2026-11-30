@@ -30,14 +30,36 @@ const toSafeConversation = (
   const isOne = viewerUserId && source.participantOneId === viewerUserId
   const rawOther = isOne ? source.participantTwo : source.participantOne
   const isSystem = Boolean(source.isSystemConversation)
+  const otherParticipant = toSafeParticipant(rawOther, isSystem)
+  const status = isSystem ? 'accepted' : source.status || 'accepted'
+  const requestedById = source.requestedById ?? null
 
   return {
     id: source.id,
     isSystemConversation: isSystem,
+    status,
+    requestedById,
+    respondedAt: source.respondedAt ?? null,
+    isIncomingRequest: Boolean(
+      !isSystem &&
+        status === 'pending' &&
+        viewerUserId &&
+        requestedById &&
+        requestedById !== viewerUserId,
+    ),
+    isOutgoingRequest: Boolean(
+      !isSystem &&
+        status === 'pending' &&
+        viewerUserId &&
+        requestedById === viewerUserId,
+    ),
+    recipientAcceptsPrivateMessages: isSystem
+      ? false
+      : otherParticipant?.allowPrivateMessages !== false,
     lastMessageAt: source.lastMessageAt ?? null,
     lastMessagePreview: source.lastMessagePreview ?? null,
     unreadCount: Number(unreadCount) || 0,
-    otherParticipant: toSafeParticipant(rawOther, isSystem),
+    otherParticipant,
     createdAt: source.createdAt ?? null,
     updatedAt: source.updatedAt ?? null,
   }

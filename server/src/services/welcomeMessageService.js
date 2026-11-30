@@ -163,6 +163,9 @@ const createWelcomeMessageService = ({
         participantOneId,
         participantTwoId,
         isSystemConversation: true,
+        status: 'accepted',
+        requestedById: null,
+        respondedAt: timestamp,
         lastMessageAt: timestamp,
         lastMessagePreview: preview,
       })

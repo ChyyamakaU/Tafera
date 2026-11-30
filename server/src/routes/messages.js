@@ -63,6 +63,20 @@ const createMessagesRouter = ({
     csrfProtection,
     controller.sendMessage,
   )
+  router.post(
+    '/conversations/:conversationId/accept',
+    authenticate,
+    requireVerifiedEmail,
+    csrfProtection,
+    controller.acceptRequest,
+  )
+  router.post(
+    '/conversations/:conversationId/decline',
+    authenticate,
+    requireVerifiedEmail,
+    csrfProtection,
+    controller.declineRequest,
+  )
   router.patch(
     '/conversations/:conversationId/read',
     authenticate,

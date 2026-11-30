@@ -340,4 +340,23 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
     const messageLink = await screen.findByRole('link', { name: 'Message' })
     expect(messageLink).toHaveAttribute('href', '/inbox?user=user-1')
   })
+
+  it('hides the Message link and shows a paused label when the member has allowPrivateMessages disabled', async () => {
+    mockCheckAuth.mockResolvedValue({
+      isAuthenticated: true,
+      user: { id: 'viewer-99', fullName: 'Viewer User', emailVerified: true },
+    })
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+      allowPrivateMessages: false,
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 0 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 0 } })
+
+    renderPublicProfile('user-1')
+    expect(await screen.findByText('Private messages paused')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument()
+  })
 })

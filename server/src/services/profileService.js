@@ -25,7 +25,7 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
     // used to enumerate moderation state.
     const user = await userModel.findOne({
       where: { id: userId, status: 'active' },
-      attributes: [...PUBLIC_PROFILE_FIELDS],
+      attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES],
     })
 
     if (!user) {

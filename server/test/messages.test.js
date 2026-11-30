@@ -46,6 +46,9 @@ const createInMemoryStore = (initialUsers = []) => {
       }
     },
     async save() {
+      record.status = this.status
+      record.requestedById = this.requestedById
+      record.respondedAt = this.respondedAt
       record.lastMessageAt = this.lastMessageAt
       record.lastMessagePreview = this.lastMessagePreview
       record.updatedAt = new Date()
@@ -158,6 +161,9 @@ const createInMemoryStore = (initialUsers = []) => {
         participantOneId: payload.participantOneId,
         participantTwoId: payload.participantTwoId,
         isSystemConversation: Boolean(payload.isSystemConversation),
+        status: payload.status || 'accepted',
+        requestedById: payload.requestedById ?? null,
+        respondedAt: payload.respondedAt ?? null,
         lastMessageAt: payload.lastMessageAt ?? null,
         lastMessagePreview: payload.lastMessagePreview ?? null,
         createdAt: new Date(),
@@ -602,24 +608,86 @@ describe('Direct Messages API (/api/messages)', () => {
         'This member only accepts messages from identity-verified members.',
       )
 
-      // 6. Verified User C CAN message User B
+      // 6. Verified User C sends an intro chat request to User B -> starts as pending
       activeUserIdRef.current = USER_C_ID
+      const missingIntro = await sendRequest(server, 'POST', '/api/messages/conversations', {
+        body: { recipientId: USER_B_ID },
+        csrfToken,
+      })
+      assert.equal(missingIntro.status, 400)
+      assert.equal(missingIntro.json.error.code, 'VALIDATION_ERROR')
+
       const startCB = await sendRequest(server, 'POST', '/api/messages/conversations', {
         body: { recipientId: USER_B_ID, body: 'Hello Kemi, excited for the Yankari trip!' },
         csrfToken,
       })
       assert.equal(startCB.status, 201)
       const cbConvId = startCB.json.data.conversation.id
+      assert.equal(startCB.json.data.conversation.status, 'pending')
+      assert.equal(startCB.json.data.conversation.requestedById, USER_C_ID)
       assert.equal(
         startCB.json.data.message.body,
         'Hello Kemi, excited for the Yankari trip!',
       )
 
-      // 7. User B has 1 unread message, and canonical lookup returns the SAME conversation
+      // Initiator cannot send follow-ups while pending
+      const followUpWhilePending = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${cbConvId}/messages`,
+        { body: { body: 'Ping again!' }, csrfToken },
+      )
+      assert.equal(followUpWhilePending.status, 403)
+      assert.equal(followUpWhilePending.json.error.code, 'CHAT_REQUEST_PENDING')
+
+      // Initiator cannot accept their own request
+      const selfAccept = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${cbConvId}/accept`,
+        { csrfToken },
+      )
+      assert.equal(selfAccept.status, 403)
+      assert.equal(selfAccept.json.error.code, 'CHAT_REQUEST_ACTION_FORBIDDEN')
+
+      // 7. User B sees 1 pending incoming request in unread-count & conversations list
       activeUserIdRef.current = USER_B_ID
       const unreadB = await sendRequest(server, 'GET', '/api/messages/unread-count')
       assert.equal(unreadB.json.data.unreadCount, 1)
+      assert.equal(unreadB.json.data.pendingRequestCount, 1)
 
+      const listB = await sendRequest(server, 'GET', '/api/messages/conversations')
+      assert.equal(listB.status, 200)
+      assert.equal(listB.json.data.pendingRequestCount, 1)
+      assert.equal(listB.json.data.incomingRequests.length, 1)
+      assert.equal(listB.json.data.incomingRequests[0].id, cbConvId)
+
+      // Recipient cannot reply before accepting
+      const replyBeforeAccept = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${cbConvId}/messages`,
+        { body: { body: 'Hi!' }, csrfToken },
+      )
+      assert.equal(replyBeforeAccept.status, 403)
+      assert.equal(replyBeforeAccept.json.error.code, 'CHAT_REQUEST_PENDING')
+
+      // Recipient accepts the chat request
+      const acceptRes = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${cbConvId}/accept`,
+        { csrfToken },
+      )
+      assert.equal(acceptRes.status, 200)
+      assert.equal(acceptRes.json.data.conversation.status, 'accepted')
+      assert.ok(acceptRes.json.data.conversation.respondedAt)
+
+      const unreadBAfter = await sendRequest(server, 'GET', '/api/messages/unread-count')
+      assert.equal(unreadBAfter.json.data.unreadCount, 0)
+      assert.equal(unreadBAfter.json.data.pendingRequestCount, 0)
+
+      // Canonical lookup returns the SAME accepted conversation
       const startBC = await sendRequest(server, 'POST', '/api/messages/conversations', {
         body: { recipientId: USER_C_ID },
         csrfToken,
@@ -627,20 +695,7 @@ describe('Direct Messages API (/api/messages)', () => {
       assert.equal(startBC.status, 201)
       assert.equal(startBC.json.data.conversation.id, cbConvId)
 
-      // 8. PATCH /read clears User B's unread count
-      const markReadB = await sendRequest(
-        server,
-        'PATCH',
-        `/api/messages/conversations/${cbConvId}/read`,
-        { csrfToken },
-      )
-      assert.equal(markReadB.status, 200)
-      assert.equal(markReadB.json.data.markedReadCount, 1)
-
-      const unreadBAfter = await sendRequest(server, 'GET', '/api/messages/unread-count')
-      assert.equal(unreadBAfter.json.data.unreadCount, 0)
-
-      // 9. User B replies in the thread
+      // 8. User B replies in the accepted thread
       const replyB = await sendRequest(
         server,
         'POST',
@@ -650,8 +705,80 @@ describe('Direct Messages API (/api/messages)', () => {
       assert.equal(replyB.status, 201)
       assert.equal(replyB.json.data.conversation.lastMessagePreview, 'See you in Bauchi!')
 
-      // 10. Non-participant User D gets 403
+      // 9. When User B pauses private messages (allowPrivateMessages: false),
+      // incoming messages on BOTH existing accepted chats AND new requests are blocked (403 PRIVATE_MESSAGES_DISABLED),
+      // while existing history remains readable and official @tafera welcome message still succeeds!
+      store.users.get(USER_B_ID).preferences = {
+        ...store.users.get(USER_B_ID).preferences,
+        allowPrivateMessages: false,
+      }
+
+      activeUserIdRef.current = USER_C_ID
+      const pausedExisting = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${cbConvId}/messages`,
+        { body: { body: 'Are you still going?' }, csrfToken },
+      )
+      assert.equal(pausedExisting.status, 403)
+      assert.equal(pausedExisting.json.error.code, 'PRIVATE_MESSAGES_DISABLED')
+      assert.equal(
+        pausedExisting.json.error.message,
+        'This member has paused private messages.',
+      )
+
+      const readHistoryWhilePaused = await sendRequest(
+        server,
+        'GET',
+        `/api/messages/conversations/${cbConvId}`,
+      )
+      assert.equal(readHistoryWhilePaused.status, 200)
+      assert.equal(readHistoryWhilePaused.json.data.conversation.recipientAcceptsPrivateMessages, false)
+
+      // Official @tafera welcome message bypasses allowPrivateMessages: false
+      const welcomeWhilePaused = await welcomeService.sendWelcomeMessageIfNeeded(
+        store.users.get(USER_B_ID),
+      )
+      assert.equal(welcomeWhilePaused.created, true)
+
+      // New request to a paused member is also blocked with 403 PRIVATE_MESSAGES_DISABLED
       activeUserIdRef.current = USER_D_ID
+      const pausedNewRequest = await sendRequest(server, 'POST', '/api/messages/conversations', {
+        body: { recipientId: USER_B_ID, body: 'Hey Kemi!' },
+        csrfToken,
+      })
+      assert.equal(pausedNewRequest.status, 403)
+      assert.equal(pausedNewRequest.json.error.code, 'PRIVATE_MESSAGES_DISABLED')
+
+      // 10. Declined chat request blocks further messages with 403 CHAT_REQUEST_DECLINED
+      const startDC = await sendRequest(server, 'POST', '/api/messages/conversations', {
+        body: { recipientId: USER_C_ID, body: 'Hi Ibrahim!' },
+        csrfToken,
+      })
+      assert.equal(startDC.status, 201)
+      const dcConvId = startDC.json.data.conversation.id
+
+      activeUserIdRef.current = USER_C_ID
+      const declineRes = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${dcConvId}/decline`,
+        { csrfToken },
+      )
+      assert.equal(declineRes.status, 200)
+      assert.equal(declineRes.json.data.conversation.status, 'declined')
+
+      activeUserIdRef.current = USER_D_ID
+      const afterDecline = await sendRequest(
+        server,
+        'POST',
+        `/api/messages/conversations/${dcConvId}/messages`,
+        { body: { body: 'Please reply' }, csrfToken },
+      )
+      assert.equal(afterDecline.status, 403)
+      assert.equal(afterDecline.json.error.code, 'CHAT_REQUEST_DECLINED')
+
+      // 11. Non-participant User D gets 403 on User B/C conversation
       const forbiddenD = await sendRequest(
         server,
         'GET',

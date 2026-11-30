@@ -23,6 +23,19 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: false,
       },
+      status: {
+        type: DataTypes.ENUM('pending', 'accepted', 'declined'),
+        allowNull: false,
+        defaultValue: 'accepted',
+      },
+      requestedById: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      respondedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
       lastMessageAt: {
         type: DataTypes.DATE,
         allowNull: true,
@@ -51,6 +64,13 @@ module.exports = (sequelize, DataTypes) => {
       foreignKey: 'participantTwoId',
       as: 'participantTwo',
       onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
+    })
+
+    Conversation.belongsTo(models.User, {
+      foreignKey: 'requestedById',
+      as: 'requestedBy',
+      onDelete: 'SET NULL',
       onUpdate: 'CASCADE',
     })
 

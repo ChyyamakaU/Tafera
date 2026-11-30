@@ -77,6 +77,51 @@ class VerifiedMembersOnlyError extends MessageError {
   }
 }
 
+class PrivateMessagesDisabledError extends MessageError {
+  constructor() {
+    super('This member has paused private messages.', {
+      status: 403,
+      code: 'PRIVATE_MESSAGES_DISABLED',
+    })
+  }
+}
+
+class ChatRequestPendingError extends MessageError {
+  constructor() {
+    super('Waiting for the recipient to accept your chat request.', {
+      status: 403,
+      code: 'CHAT_REQUEST_PENDING',
+    })
+  }
+}
+
+class ChatRequestDeclinedError extends MessageError {
+  constructor() {
+    super('This chat request was declined.', {
+      status: 403,
+      code: 'CHAT_REQUEST_DECLINED',
+    })
+  }
+}
+
+class ChatRequestActionForbiddenError extends MessageError {
+  constructor() {
+    super('Only the recipient of a pending chat request can respond to it.', {
+      status: 403,
+      code: 'CHAT_REQUEST_ACTION_FORBIDDEN',
+    })
+  }
+}
+
+class ChatRequestNotPendingError extends MessageError {
+  constructor() {
+    super('This chat request is no longer pending.', {
+      status: 409,
+      code: 'CHAT_REQUEST_NOT_PENDING',
+    })
+  }
+}
+
 module.exports = {
   MessageError,
   MessageValidationError,
@@ -86,4 +131,9 @@ module.exports = {
   ConversationForbiddenError,
   SystemConversationReadOnlyError,
   VerifiedMembersOnlyError,
+  PrivateMessagesDisabledError,
+  ChatRequestPendingError,
+  ChatRequestDeclinedError,
+  ChatRequestActionForbiddenError,
+  ChatRequestNotPendingError,
 }

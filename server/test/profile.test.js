@@ -19,6 +19,7 @@ const {
 } = require('../src/services/profileService')
 const {
   PUBLIC_PROFILE_FIELDS,
+  PUBLIC_PROFILE_QUERY_ATTRIBUTES,
   PUBLIC_PROFILE_RESPONSE_FIELDS,
   toPublicProfile,
   toPublicUser,
@@ -188,6 +189,7 @@ test('public profile serialization exposes only the public allowlist', () => {
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     isIdentityVerified: false,
     isVerifiedTourGuide: false,
+    allowPrivateMessages: true,
   })
 
   const serialized = JSON.stringify(profile)
@@ -236,7 +238,7 @@ test('public profile lookup filters inactive accounts and uses the allowlist', a
     id: user.id,
     status: 'active',
   })
-  assert.deepEqual(calls[0].attributes, [...PUBLIC_PROFILE_FIELDS])
+  assert.deepEqual(calls[0].attributes, [...PUBLIC_PROFILE_QUERY_ATTRIBUTES])
 })
 
 test('missing and suspended public profiles return the same not-found error', async () => {

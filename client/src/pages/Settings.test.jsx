@@ -112,14 +112,23 @@ describe('Settings page', () => {
     expect(screen.getByText('Verified Tour Guide')).toBeInTheDocument()
     expect(screen.getByText(/Verified NIN: \*\*\*\*\*\*\*4321/)).toBeInTheDocument()
 
-    // Update Privacy & Safety
+    // Update Privacy & Safety including Allow private messages toggle
     fireEvent.change(screen.getByLabelText('Profile Visibility'), {
       target: { value: 'members_only' },
     })
+    const allowPrivateToggle = screen.getByRole('checkbox', {
+      name: /Allow private messages/i,
+    })
+    expect(allowPrivateToggle).toBeChecked()
+    fireEvent.click(allowPrivateToggle)
+    expect(allowPrivateToggle).not.toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: 'Save Privacy Settings' }))
     await waitFor(() =>
       expect(updateSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ profileVisibility: 'members_only' }),
+        expect.objectContaining({
+          profileVisibility: 'members_only',
+          allowPrivateMessages: false,
+        }),
       ),
     )
 

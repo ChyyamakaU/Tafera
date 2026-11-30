@@ -56,6 +56,21 @@ const resolveIsVerifiedTourGuide = (source) => {
   return false
 }
 
+const resolveAllowPrivateMessages = (source) => {
+  if (!source || typeof source !== 'object') return true
+  if (typeof source.allowPrivateMessages === 'boolean') {
+    return source.allowPrivateMessages
+  }
+  if (
+    source.preferences &&
+    typeof source.preferences === 'object' &&
+    typeof source.preferences.allowPrivateMessages === 'boolean'
+  ) {
+    return source.preferences.allowPrivateMessages
+  }
+  return true
+}
+
 // Adds derived, non-sensitive verification flags for API responses. The raw
 // emailVerifiedAt timestamp, NIN digits/hash, and selfie URL are never exposed.
 const toPublicUser = (user) => {
@@ -103,12 +118,14 @@ const PUBLIC_PROFILE_FIELDS = Object.freeze([
 const PUBLIC_PROFILE_QUERY_ATTRIBUTES = Object.freeze([
   ...PUBLIC_PROFILE_FIELDS,
   'identityVerificationStatus',
+  'preferences',
 ])
 
 const PUBLIC_PROFILE_RESPONSE_FIELDS = Object.freeze([
   ...PUBLIC_PROFILE_FIELDS,
   'isIdentityVerified',
   'isVerifiedTourGuide',
+  'allowPrivateMessages',
 ])
 
 const toPublicProfile = (user) => {
@@ -127,6 +144,7 @@ const toPublicProfile = (user) => {
 
   profile.isIdentityVerified = resolveIsIdentityVerified(source)
   profile.isVerifiedTourGuide = resolveIsVerifiedTourGuide(source)
+  profile.allowPrivateMessages = resolveAllowPrivateMessages(source)
 
   return profile
 }
@@ -138,6 +156,7 @@ module.exports = {
   PUBLIC_PROFILE_RESPONSE_FIELDS,
   resolveIsIdentityVerified,
   resolveIsVerifiedTourGuide,
+  resolveAllowPrivateMessages,
   toSafeUser,
   toPublicUser,
   toPublicProfile,

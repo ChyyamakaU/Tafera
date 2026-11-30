@@ -65,6 +65,24 @@ const createMessageController = ({
     noStore(res).status(201).json({ data })
   }),
 
+  acceptRequest: asyncHandler(async (req, res) => {
+    const conversationId = parseConversationId(req.params.conversationId)
+    const data = await messagingService.acceptRequest(
+      req.auth.userId,
+      conversationId,
+    )
+    noStore(res).status(200).json({ data })
+  }),
+
+  declineRequest: asyncHandler(async (req, res) => {
+    const conversationId = parseConversationId(req.params.conversationId)
+    const data = await messagingService.declineRequest(
+      req.auth.userId,
+      conversationId,
+    )
+    noStore(res).status(200).json({ data })
+  }),
+
   markConversationRead: asyncHandler(async (req, res) => {
     const conversationId = parseConversationId(req.params.conversationId)
     const data = await messagingService.markConversationRead(

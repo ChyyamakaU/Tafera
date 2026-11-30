@@ -3,12 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
-import { getFollowers, getFollowing } from '../services/users'
+import { getFollowers, getFollowing, getPublicProfile } from '../services/users'
 import {
   fetchConversations,
   fetchConversationMessages,
   startConversation,
   sendDirectMessage,
+  acceptChatRequest,
+  declineChatRequest,
   searchMessageRecipients,
   notifyMessagesUpdated,
 } from '../services/messages'
@@ -88,8 +90,12 @@ export default function Inbox() {
   const [searchParams, setSearchParams] = useSearchParams()
   const targetUserParam = searchParams.get('user')
 
+  const [activeTab, setActiveTab] = useState('chats')
   const [conversations, setConversations] = useState([])
-  const [totalUnreadCount, setTotalUnreadCount] = useState(0)
+  const [incomingRequests, setIncomingRequests] = useState([])
+  const [outgoingRequests, setOutgoingRequests] = useState([])
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
+  const [pendingRequestCount, setPendingRequestCount] = useState(0)
   const [listLoading, setListLoading] = useState(true)
   const [listError, setListError] = useState(null)
 
@@ -99,21 +105,33 @@ export default function Inbox() {
   const [messages, setMessages] = useState([])
   const [threadLoading, setThreadLoading] = useState(false)
   const [threadError, setThreadError] = useState(null)
+  const [respondingAction, setRespondingAction] = useState(null)
 
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState(null)
 
+  // New Message / Chat Request modal state
   const [composeOpen, setComposeOpen] = useState(false)
+  const [selectedRecipient, setSelectedRecipient] = useState(null)
+  const [introMessage, setIntroMessage] = useState('')
   const [recipientQuery, setRecipientQuery] = useState('')
   const [recipientResults, setRecipientResults] = useState([])
   const [connectionRecipients, setConnectionRecipients] = useState([])
   const [recipientsLoading, setRecipientsLoading] = useState(false)
   const [composeError, setComposeError] = useState(null)
-  const [startingRecipientId, setStartingRecipientId] = useState(null)
+  const [sendingRequest, setSendingRequest] = useState(false)
 
   const messagesEndRef = useRef(null)
   const handledTargetUserRef = useRef(null)
+
+  const totalUnreadCount = unreadMessageCount + pendingRequestCount
+
+  const syncBadgeCounts = useCallback((nextUnreadMessages, nextPendingRequests) => {
+    setUnreadMessageCount(nextUnreadMessages)
+    setPendingRequestCount(nextPendingRequests)
+    notifyMessagesUpdated({ unreadCount: nextUnreadMessages + nextPendingRequests })
+  }, [])
 
   const loadConversations = useCallback(async ({ silent = false } = {}) => {
     if (!silent) {
@@ -122,21 +140,33 @@ export default function Inbox() {
     }
     try {
       const data = await fetchConversations()
-      const list = data?.conversations || []
-      const unread = Number(data?.totalUnreadCount) || 0
-      setConversations(list)
-      setTotalUnreadCount(unread)
-      notifyMessagesUpdated({ unreadCount: unread })
-      return list
+      const chats = data?.conversations || []
+      const incoming = data?.incomingRequests || []
+      const outgoing = data?.outgoingRequests || []
+      const unreadChats =
+        typeof data?.unreadCount === 'number'
+          ? data.unreadCount
+          : chats.reduce((sum, item) => sum + (Number(item.unreadCount) || 0), 0)
+      const pendingCount =
+        typeof data?.pendingRequestCount === 'number'
+          ? data.pendingRequestCount
+          : incoming.length
+
+      setConversations(chats)
+      setIncomingRequests(incoming)
+      setOutgoingRequests(outgoing)
+      syncBadgeCounts(unreadChats, pendingCount)
+
+      return { chats, incoming, outgoing }
     } catch (err) {
       if (!silent) {
         setListError(err?.message || 'Unable to load your conversations.')
       }
-      return []
+      return { chats: [], incoming: [], outgoing: [] }
     } finally {
       if (!silent) setListLoading(false)
     }
-  }, [])
+  }, [syncBadgeCounts])
 
   const openConversation = useCallback(
     async (conversationId, { openMobile = true } = {}) => {
@@ -152,92 +182,108 @@ export default function Inbox() {
           page: 1,
           limit: 50,
         })
-        setActiveConversation(data?.conversation || null)
+        const conv = data?.conversation || null
+        setActiveConversation(conv)
         setMessages(data?.messages || [])
 
-        setConversations((prev) => {
-          let nextTotal = 0
-          const updated = prev.map((item) => {
-            const nextItem =
-              item.id === conversationId ? { ...item, unreadCount: 0 } : item
-            nextTotal += Number(nextItem.unreadCount) || 0
-            return nextItem
+        // Only clear unread count for accepted / system chats
+        if (conv && (conv.isSystemConversation || conv.status === 'accepted')) {
+          setConversations((prev) => {
+            let nextUnread = 0
+            const updated = prev.map((item) => {
+              const nextItem =
+                item.id === conversationId ? { ...item, unreadCount: 0 } : item
+              nextUnread += Number(nextItem.unreadCount) || 0
+              return nextItem
+            })
+            setUnreadMessageCount(nextUnread)
+            notifyMessagesUpdated({ unreadCount: nextUnread + pendingRequestCount })
+            return updated
           })
-          setTotalUnreadCount(nextTotal)
-          notifyMessagesUpdated({ unreadCount: nextTotal })
-          return updated
-        })
+        }
       } catch (err) {
         setThreadError(err?.message || 'Unable to load this conversation.')
       } finally {
         setThreadLoading(false)
       }
     },
-    [],
+    [pendingRequestCount],
   )
 
   useEffect(() => {
     let active = true
-    loadConversations().then((list) => {
+    loadConversations().then(({ chats, incoming, outgoing }) => {
       if (!active) return
-      if (!targetUserParam && list.length > 0 && !activeConversationId) {
-        openConversation(list[0].id, { openMobile: false })
+      if (!targetUserParam) {
+        if (chats.length > 0 && !activeConversationId) {
+          openConversation(chats[0].id, { openMobile: false })
+        } else if (chats.length === 0 && incoming.length > 0 && !activeConversationId) {
+          setActiveTab('requests')
+          openConversation(incoming[0].id, { openMobile: false })
+        }
+        return
       }
+
+      if (handledTargetUserRef.current === targetUserParam) return
+      handledTargetUserRef.current = targetUserParam
+
+      const existingAccepted = chats.find(
+        (c) => c.otherParticipant?.id === targetUserParam,
+      )
+      if (existingAccepted) {
+        setActiveTab('chats')
+        openConversation(existingAccepted.id, { openMobile: true })
+        const nextParams = new URLSearchParams(searchParams)
+        nextParams.delete('user')
+        setSearchParams(nextParams, { replace: true })
+        return
+      }
+
+      const existingRequest = [...incoming, ...outgoing].find(
+        (c) => c.otherParticipant?.id === targetUserParam,
+      )
+      if (existingRequest) {
+        setActiveTab('requests')
+        openConversation(existingRequest.id, { openMobile: true })
+        const nextParams = new URLSearchParams(searchParams)
+        nextParams.delete('user')
+        setSearchParams(nextParams, { replace: true })
+        return
+      }
+
+      // Brand-new recipient: look up public profile and open chat request modal
+      ;(async () => {
+        try {
+          const profile = await getPublicProfile(targetUserParam)
+          if (!active) return
+          if (profile?.allowPrivateMessages === false) {
+            setThreadError('This member has paused private messages.')
+            setMobileShowThread(true)
+          } else if (profile?.id) {
+            setSelectedRecipient(profile)
+            setIntroMessage('')
+            setComposeError(null)
+            setComposeOpen(true)
+          }
+        } catch (err) {
+          if (!active) return
+          setThreadError(err?.message || 'Unable to find that member.')
+          setMobileShowThread(true)
+        } finally {
+          if (active) {
+            const nextParams = new URLSearchParams(searchParams)
+            nextParams.delete('user')
+            setSearchParams(nextParams, { replace: true })
+          }
+        }
+      })()
     })
     return () => {
       active = false
     }
-    // Initial load only
+    // Initial load & target user resolution
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  useEffect(() => {
-    if (!targetUserParam || handledTargetUserRef.current === targetUserParam) {
-      return
-    }
-    handledTargetUserRef.current = targetUserParam
-
-    let active = true
-    ;(async () => {
-      setThreadLoading(true)
-      setThreadError(null)
-      setSendError(null)
-      try {
-        const data = await startConversation({ recipientId: targetUserParam })
-        if (!active) return
-        const conv = data?.conversation
-        if (conv?.id) {
-          setConversations((prev) => {
-            const exists = prev.some((c) => c.id === conv.id)
-            return exists ? prev : [conv, ...prev]
-          })
-          await openConversation(conv.id, { openMobile: true })
-        }
-        const nextParams = new URLSearchParams(searchParams)
-        nextParams.delete('user')
-        setSearchParams(nextParams, { replace: true })
-      } catch (err) {
-        if (!active) return
-        setThreadError(
-          err?.code === 'VERIFIED_MEMBERS_ONLY'
-            ? {
-                code: 'VERIFIED_MEMBERS_ONLY',
-                message:
-                  err.message ||
-                  'This member only accepts messages from identity-verified members.',
-              }
-            : err?.message || 'Unable to start conversation with this member.',
-        )
-        setMobileShowThread(true)
-      } finally {
-        if (active) setThreadLoading(false)
-      }
-    })()
-
-    return () => {
-      active = false
-    }
-  }, [targetUserParam, openConversation, searchParams, setSearchParams])
 
   useEffect(() => {
     if (messagesEndRef.current && typeof messagesEndRef.current.scrollIntoView === 'function') {
@@ -245,9 +291,9 @@ export default function Inbox() {
     }
   }, [messages.length, activeConversationId])
 
-  // Load followers & following when opening New Message modal
+  // Load followers, following & community members when New Message modal opens
   useEffect(() => {
-    if (!composeOpen || !user?.id) return
+    if (!composeOpen || !user?.id || selectedRecipient) return
     let active = true
     setComposeError(null)
     setRecipientsLoading(true)
@@ -278,10 +324,10 @@ export default function Inbox() {
     return () => {
       active = false
     }
-  }, [composeOpen, user?.id])
+  }, [composeOpen, user?.id, selectedRecipient])
 
   useEffect(() => {
-    if (!composeOpen) return
+    if (!composeOpen || selectedRecipient) return
     const trimmed = recipientQuery.trim()
     if (!trimmed) {
       setRecipientResults(connectionRecipients)
@@ -305,30 +351,89 @@ export default function Inbox() {
       active = false
       clearTimeout(timer)
     }
-  }, [composeOpen, recipientQuery, connectionRecipients])
+  }, [composeOpen, recipientQuery, connectionRecipients, selectedRecipient])
+
+  const allConversations = useMemo(
+    () => [...conversations, ...incomingRequests, ...outgoingRequests],
+    [conversations, incomingRequests, outgoingRequests],
+  )
 
   const selectedSummary = useMemo(
     () =>
       activeConversation ||
-      conversations.find((c) => c.id === activeConversationId) ||
+      allConversations.find((c) => c.id === activeConversationId) ||
       null,
-    [activeConversation, conversations, activeConversationId],
+    [activeConversation, allConversations, activeConversationId],
   )
 
-  const handleSelectRecipient = async (recipient) => {
-    if (!recipient?.id || startingRecipientId) return
-    setStartingRecipientId(recipient.id)
+  const closeComposeModal = () => {
+    setComposeOpen(false)
+    setSelectedRecipient(null)
+    setIntroMessage('')
+    setRecipientQuery('')
+    setComposeError(null)
+  }
+
+  const handleChooseRecipient = (recipient) => {
+    if (!recipient?.id || recipient.allowPrivateMessages === false) return
+
+    // If a thread with this recipient already exists, jump directly to it
+    const existingChat = conversations.find(
+      (c) => c.otherParticipant?.id === recipient.id,
+    )
+    if (existingChat) {
+      closeComposeModal()
+      setActiveTab('chats')
+      openConversation(existingChat.id, { openMobile: true })
+      return
+    }
+    const existingReq = [...incomingRequests, ...outgoingRequests].find(
+      (c) => c.otherParticipant?.id === recipient.id,
+    )
+    if (existingReq) {
+      closeComposeModal()
+      setActiveTab('requests')
+      openConversation(existingReq.id, { openMobile: true })
+      return
+    }
+
+    setSelectedRecipient(recipient)
+    setIntroMessage('')
+    setComposeError(null)
+  }
+
+  const handleSubmitChatRequest = async (event) => {
+    event.preventDefault()
+    if (!selectedRecipient?.id || sendingRequest) return
+    const body = introMessage.trim()
+    if (!body) {
+      setComposeError('Please write an introductory message to send a chat request.')
+      return
+    }
+
+    setSendingRequest(true)
     setComposeError(null)
     try {
-      const data = await startConversation({ recipientId: recipient.id })
+      const data = await startConversation({
+        recipientId: selectedRecipient.id,
+        body,
+      })
       const conv = data?.conversation
       if (conv?.id) {
-        setConversations((prev) => {
-          const exists = prev.some((c) => c.id === conv.id)
-          return exists ? prev : [conv, ...prev]
-        })
-        setComposeOpen(false)
-        setRecipientQuery('')
+        if (conv.status === 'pending') {
+          setOutgoingRequests((prev) => [
+            conv,
+            ...prev.filter((item) => item.id !== conv.id),
+          ])
+          setActiveTab('requests')
+        } else {
+          setConversations((prev) => [
+            conv,
+            ...prev.filter((item) => item.id !== conv.id),
+          ])
+          setActiveTab('chats')
+        }
+        closeComposeModal()
         await openConversation(conv.id, { openMobile: true })
       }
     } catch (err) {
@@ -340,10 +445,63 @@ export default function Inbox() {
                 err.message ||
                 'This member only accepts messages from identity-verified members.',
             }
-          : err?.message || 'Unable to start a conversation with this member.',
+          : err?.message || 'Unable to send chat request.',
       )
     } finally {
-      setStartingRecipientId(null)
+      setSendingRequest(false)
+    }
+  }
+
+  const handleAcceptRequest = async () => {
+    if (!selectedSummary?.id || respondingAction) return
+    setRespondingAction('accept')
+    setSendError(null)
+    try {
+      const data = await acceptChatRequest(selectedSummary.id)
+      const acceptedConv = data?.conversation || {
+        ...selectedSummary,
+        status: 'accepted',
+        isIncomingRequest: false,
+      }
+      setIncomingRequests((prev) => {
+        const nextIncoming = prev.filter((item) => item.id !== acceptedConv.id)
+        syncBadgeCounts(unreadMessageCount, nextIncoming.length)
+        return nextIncoming
+      })
+      setConversations((prev) => [
+        acceptedConv,
+        ...prev.filter((item) => item.id !== acceptedConv.id),
+      ])
+      setActiveConversation(acceptedConv)
+      setActiveTab('chats')
+    } catch (err) {
+      setSendError(err?.message || 'Unable to accept this chat request.')
+    } finally {
+      setRespondingAction(null)
+    }
+  }
+
+  const handleDeclineRequest = async () => {
+    if (!selectedSummary?.id || respondingAction) return
+    setRespondingAction('decline')
+    setSendError(null)
+    try {
+      const data = await declineChatRequest(selectedSummary.id)
+      const declinedConv = data?.conversation || {
+        ...selectedSummary,
+        status: 'declined',
+        isIncomingRequest: false,
+      }
+      setIncomingRequests((prev) => {
+        const nextIncoming = prev.filter((item) => item.id !== declinedConv.id)
+        syncBadgeCounts(unreadMessageCount, nextIncoming.length)
+        return nextIncoming
+      })
+      setActiveConversation(declinedConv)
+    } catch (err) {
+      setSendError(err?.message || 'Unable to decline this chat request.')
+    } finally {
+      setRespondingAction(null)
     }
   }
 
@@ -351,7 +509,9 @@ export default function Inbox() {
     event.preventDefault()
     const body = draft.trim()
     if (!body || !activeConversationId || sending) return
-    if (selectedSummary?.isSystemConversation) return
+    if (selectedSummary?.isSystemConversation || selectedSummary?.status !== 'accepted') {
+      return
+    }
 
     setSending(true)
     setSendError(null)
@@ -414,6 +574,89 @@ export default function Inbox() {
     )
   }
 
+  const renderConversationListItem = (conv, badgeLabel = null) => {
+    const other = conv.otherParticipant
+    const isSelected = conv.id === activeConversationId
+    const hasUnread = Number(conv.unreadCount) > 0
+    return (
+      <li key={conv.id}>
+        <button
+          type="button"
+          onClick={() => openConversation(conv.id, { openMobile: true })}
+          aria-current={isSelected ? 'true' : undefined}
+          className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${
+            isSelected ? 'bg-tafera-surface' : 'hover:bg-tafera-surface/60'
+          }`}
+        >
+          <ParticipantAvatar participant={other} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={`truncate text-sm ${
+                    hasUnread
+                      ? 'font-bold text-tafera-text'
+                      : 'font-semibold text-tafera-text'
+                  }`}
+                >
+                  {other?.fullName || 'Tafera Member'}
+                </span>
+                {other?.isOfficialSystem ? (
+                  <OfficialBadge />
+                ) : (
+                  <VerifiedBadges user={other} size="sm" />
+                )}
+              </div>
+              <span className="shrink-0 text-[11px] text-tafera-text-muted">
+                {formatTimestamp(conv.lastMessageAt)}
+              </span>
+            </div>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p
+                className={`truncate text-xs ${
+                  hasUnread
+                    ? 'font-medium text-tafera-text'
+                    : 'text-tafera-text-muted'
+                }`}
+              >
+                {conv.lastMessagePreview || 'Chat request'}
+              </p>
+              {badgeLabel ? (
+                <span className="shrink-0 rounded-full border border-tafera-border bg-tafera-card px-2 py-0.5 text-[10px] font-semibold text-tafera-text-muted">
+                  {badgeLabel}
+                </span>
+              ) : hasUnread ? (
+                <span
+                  className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                  aria-label={`${conv.unreadCount} unread in thread`}
+                >
+                  {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </button>
+      </li>
+    )
+  }
+
+  const isSystemThread = Boolean(selectedSummary?.isSystemConversation)
+  const isIncomingPending =
+    !isSystemThread &&
+    selectedSummary?.status === 'pending' &&
+    Boolean(selectedSummary?.isIncomingRequest)
+  const isOutgoingPending =
+    !isSystemThread &&
+    selectedSummary?.status === 'pending' &&
+    Boolean(selectedSummary?.isOutgoingRequest)
+  const isDeclinedThread = !isSystemThread && selectedSummary?.status === 'declined'
+  const isRecipientPaused =
+    !isSystemThread &&
+    selectedSummary?.status === 'accepted' &&
+    selectedSummary?.recipientAcceptsPrivateMessages === false
+
+  const totalRequestsCount = incomingRequests.length + outgoingRequests.length
+
   return (
     <section className="bg-tafera-bg py-2 sm:py-4">
       <div className="app-container">
@@ -430,13 +673,15 @@ export default function Inbox() {
               )}
             </div>
             <p className="mt-1 text-sm text-tafera-text-muted">
-              Private direct messages with fellow travelers, verified guides, and official Tafera updates.
+              Private direct messages, chat requests, and official Tafera updates.
             </p>
           </div>
           <Button
             type="button"
             variant="primary"
             onClick={() => {
+              setSelectedRecipient(null)
+              setIntroMessage('')
               setComposeError(null)
               setComposeOpen(true)
             }}
@@ -446,17 +691,57 @@ export default function Inbox() {
         </div>
 
         <div className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft md:grid md:min-h-[560px] md:grid-cols-[320px_minmax(0,1fr)]">
-          {/* Left Pane: Conversation List */}
+          {/* Left Pane: Chats | Requests */}
           <aside
             aria-label="Conversations"
             className={`flex flex-col border-tafera-border md:border-r ${
               mobileShowThread ? 'hidden md:flex' : 'flex'
             }`}
           >
-            <div className="border-b border-tafera-border bg-tafera-surface/60 px-4 py-3">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
-                Messages ({conversations.length})
-              </h2>
+            <div
+              role="tablist"
+              aria-label="Inbox sections"
+              className="grid grid-cols-2 border-b border-tafera-border bg-tafera-surface/60 p-1.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'chats'}
+                onClick={() => setActiveTab('chats')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeTab === 'chats'
+                    ? 'bg-tafera-card text-tafera-primary shadow-soft'
+                    : 'text-tafera-text-muted hover:text-tafera-text'
+                }`}
+              >
+                <span>Chats</span>
+                {unreadMessageCount > 0 && (
+                  <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent">
+                    {unreadMessageCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'requests'}
+                onClick={() => setActiveTab('requests')}
+                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeTab === 'requests'
+                    ? 'bg-tafera-card text-tafera-primary shadow-soft'
+                    : 'text-tafera-text-muted hover:text-tafera-text'
+                }`}
+              >
+                <span>Requests</span>
+                {pendingRequestCount > 0 && (
+                  <span
+                    aria-label={`${pendingRequestCount} pending chat requests`}
+                    className="inline-flex min-w-4 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                  >
+                    {pendingRequestCount}
+                  </span>
+                )}
+              </button>
             </div>
 
             {listLoading ? (
@@ -480,89 +765,65 @@ export default function Inbox() {
                   Retry
                 </Button>
               </div>
-            ) : conversations.length === 0 ? (
+            ) : activeTab === 'chats' ? (
+              conversations.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+                  <p className="font-heading text-base font-semibold text-tafera-text">
+                    No active chats yet
+                  </p>
+                  <p className="mt-1 text-sm text-tafera-text-muted">
+                    Send a chat request to connect with travelers and tour guides across Nigeria.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setComposeOpen(true)}
+                  >
+                    Start a conversation
+                  </Button>
+                </div>
+              ) : (
+                <ul className="divide-y divide-tafera-border overflow-y-auto">
+                  {conversations.map((conv) => renderConversationListItem(conv))}
+                </ul>
+              )
+            ) : totalRequestsCount === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
                 <p className="font-heading text-base font-semibold text-tafera-text">
-                  No messages yet
+                  No pending requests
                 </p>
                 <p className="mt-1 text-sm text-tafera-text-muted">
-                  Start a conversation with a traveler or tour guide across Nigeria.
+                  New chat requests from travelers will appear here for you to accept or decline.
                 </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4"
-                  onClick={() => setComposeOpen(true)}
-                >
-                  Start a conversation
-                </Button>
               </div>
             ) : (
-              <ul className="divide-y divide-tafera-border overflow-y-auto">
-                {conversations.map((conv) => {
-                  const other = conv.otherParticipant
-                  const isSelected = conv.id === activeConversationId
-                  const hasUnread = Number(conv.unreadCount) > 0
-                  return (
-                    <li key={conv.id}>
-                      <button
-                        type="button"
-                        onClick={() => openConversation(conv.id, { openMobile: true })}
-                        aria-current={isSelected ? 'true' : undefined}
-                        className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${
-                          isSelected
-                            ? 'bg-tafera-surface'
-                            : 'hover:bg-tafera-surface/60'
-                        }`}
-                      >
-                        <ParticipantAvatar participant={other} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-1.5">
-                              <span
-                                className={`truncate text-sm ${
-                                  hasUnread
-                                    ? 'font-bold text-tafera-text'
-                                    : 'font-semibold text-tafera-text'
-                                }`}
-                              >
-                                {other?.fullName || 'Tafera Member'}
-                              </span>
-                              {other?.isOfficialSystem ? (
-                                <OfficialBadge />
-                              ) : (
-                                <VerifiedBadges user={other} size="sm" />
-                              )}
-                            </div>
-                            <span className="shrink-0 text-[11px] text-tafera-text-muted">
-                              {formatTimestamp(conv.lastMessageAt)}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex items-center justify-between gap-2">
-                            <p
-                              className={`truncate text-xs ${
-                                hasUnread
-                                  ? 'font-medium text-tafera-text'
-                                  : 'text-tafera-text-muted'
-                              }`}
-                            >
-                              {conv.lastMessagePreview || 'Start the conversation...'}
-                            </p>
-                            {hasUnread && (
-                              <span
-                                className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
-                                aria-label={`${conv.unreadCount} unread in thread`}
-                              >
-                                {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className="overflow-y-auto">
+                {incomingRequests.length > 0 && (
+                  <div>
+                    <p className="border-b border-tafera-border bg-tafera-surface/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
+                      Incoming ({incomingRequests.length})
+                    </p>
+                    <ul className="divide-y divide-tafera-border">
+                      {incomingRequests.map((conv) =>
+                        renderConversationListItem(conv, 'New'),
+                      )}
+                    </ul>
+                  </div>
+                )}
+                {outgoingRequests.length > 0 && (
+                  <div>
+                    <p className="border-b border-tafera-border bg-tafera-surface/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
+                      Sent ({outgoingRequests.length})
+                    </p>
+                    <ul className="divide-y divide-tafera-border">
+                      {outgoingRequests.map((conv) =>
+                        renderConversationListItem(conv, 'Pending'),
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
             )}
           </aside>
 
@@ -630,7 +891,7 @@ export default function Inbox() {
                     renderErrorAlert(threadError)
                   ) : messages.length === 0 ? (
                     <div className="py-12 text-center text-sm text-tafera-text-muted">
-                      No messages in this thread yet. Say hello below!
+                      No messages in this thread yet.
                     </div>
                   ) : (
                     messages.map((msg) => {
@@ -662,7 +923,9 @@ export default function Inbox() {
                 </div>
 
                 <div className="border-t border-tafera-border bg-tafera-surface/40 p-4">
-                  {selectedSummary.isSystemConversation ? (
+                  {sendError && <div className="mb-3">{renderErrorAlert(sendError)}</div>}
+
+                  {isSystemThread ? (
                     <div
                       data-testid="system-readonly-notice"
                       className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
@@ -677,9 +940,64 @@ export default function Inbox() {
                       </Link>
                       .
                     </div>
+                  ) : isIncomingPending ? (
+                    <div
+                      data-testid="incoming-request-actions"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-tafera-border bg-tafera-card px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-tafera-text">
+                          Chat request from {selectedSummary.otherParticipant?.fullName || 'this member'}
+                        </p>
+                        <p className="text-xs text-tafera-text-muted">
+                          Accept to reply and move this conversation to Chats, or decline to ignore.
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={Boolean(respondingAction)}
+                          onClick={handleDeclineRequest}
+                        >
+                          {respondingAction === 'decline' ? 'Declining...' : 'Decline'}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={Boolean(respondingAction)}
+                          onClick={handleAcceptRequest}
+                        >
+                          {respondingAction === 'accept' ? 'Accepting...' : 'Accept'}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : isOutgoingPending ? (
+                    <div
+                      data-testid="outgoing-request-notice"
+                      className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-tafera-text"
+                    >
+                      Chat request sent. You’ll be able to send more messages once{' '}
+                      <strong>{selectedSummary.otherParticipant?.fullName || 'this member'}</strong>{' '}
+                      accepts your request.
+                    </div>
+                  ) : isDeclinedThread ? (
+                    <div
+                      data-testid="declined-request-notice"
+                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                    >
+                      This chat request was declined.
+                    </div>
+                  ) : isRecipientPaused ? (
+                    <div
+                      data-testid="recipient-messages-paused"
+                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                    >
+                      <strong>{selectedSummary.otherParticipant?.fullName || 'This member'}</strong>{' '}
+                      has paused private messages. Your existing chat history remains readable.
+                    </div>
                   ) : (
                     <form onSubmit={handleSendMessage} className="space-y-2">
-                      {sendError && renderErrorAlert(sendError)}
                       <div className="flex items-end gap-2">
                         <label htmlFor="inbox-message-input" className="sr-only">
                           Write a message
@@ -728,7 +1046,7 @@ export default function Inbox() {
                       Select a conversation
                     </h2>
                     <p className="mt-1 max-w-sm text-sm text-tafera-text-muted">
-                      Choose a message thread from the list or start a new private message with someone in the Tafera community.
+                      Choose a chat from the list, review incoming requests, or start a new private message.
                     </p>
                   </>
                 )}
@@ -738,7 +1056,7 @@ export default function Inbox() {
         </div>
       </div>
 
-      {/* New Message Modal */}
+      {/* New Message / Chat Request Modal */}
       {composeOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -752,14 +1070,11 @@ export default function Inbox() {
                 id="new-message-modal-title"
                 className="font-heading text-lg font-bold text-tafera-text"
               >
-                New Message
+                {selectedRecipient ? 'Send Chat Request' : 'New Message'}
               </h2>
               <button
                 type="button"
-                onClick={() => {
-                  setComposeOpen(false)
-                  setComposeError(null)
-                }}
+                onClick={closeComposeModal}
                 aria-label="Close new message dialog"
                 className="rounded-md px-2 py-1 text-sm text-tafera-text-muted hover:bg-tafera-surface hover:text-tafera-text"
               >
@@ -767,66 +1082,141 @@ export default function Inbox() {
               </button>
             </div>
 
-            <div className="mt-3">
-              <label htmlFor="recipient-search-input" className="sr-only">
-                Search members to message
-              </label>
-              <input
-                id="recipient-search-input"
-                type="search"
-                value={recipientQuery}
-                onChange={(e) => setRecipientQuery(e.target.value)}
-                placeholder="Search by name, @username, or Nigerian city..."
-                className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
-              />
-            </div>
-
-            {composeError && <div className="mt-3">{renderErrorAlert(composeError)}</div>}
-
-            <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-tafera-border rounded-lg border border-tafera-border">
-              {recipientsLoading ? (
-                <p className="p-4 text-center text-sm text-tafera-text-muted">
-                  Loading travelers...
-                </p>
-              ) : recipientResults.length === 0 ? (
-                <p className="p-4 text-center text-sm text-tafera-text-muted">
-                  No matching members found.
-                </p>
-              ) : (
-                recipientResults.map((recipient) => (
-                  <button
-                    key={recipient.id}
-                    type="button"
-                    disabled={startingRecipientId === recipient.id}
-                    onClick={() => handleSelectRecipient(recipient)}
-                    className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-tafera-surface disabled:opacity-60"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <ParticipantAvatar participant={recipient} size="sm" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-sm font-semibold text-tafera-text">
-                            {recipient.fullName}
-                          </span>
-                          <VerifiedBadges user={recipient} size="sm" />
-                        </div>
-                        <p className="truncate text-xs text-tafera-text-muted">
-                          {[
-                            recipient.username ? `@${recipient.username}` : null,
-                            recipient.city || recipient.state,
-                          ]
-                            .filter(Boolean)
-                            .join(' · ') || 'Tafera community member'}
-                        </p>
+            {selectedRecipient ? (
+              <form onSubmit={handleSubmitChatRequest} className="mt-4 space-y-4">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-tafera-border bg-tafera-surface p-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ParticipantAvatar participant={selectedRecipient} size="sm" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-tafera-text">
+                          {selectedRecipient.fullName}
+                        </span>
+                        <VerifiedBadges user={selectedRecipient} size="sm" />
                       </div>
+                      {selectedRecipient.username && (
+                        <p className="truncate text-xs text-tafera-text-muted">
+                          @{selectedRecipient.username}
+                        </p>
+                      )}
                     </div>
-                    <span className="shrink-0 text-xs font-semibold text-tafera-primary">
-                      {startingRecipientId === recipient.id ? 'Opening...' : 'Message'}
-                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRecipient(null)
+                      setComposeError(null)
+                    }}
+                    className="text-xs font-semibold text-tafera-primary hover:underline"
+                  >
+                    Change
                   </button>
-                ))
-              )}
-            </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="chat-request-intro"
+                    className="mb-1 block text-sm font-medium text-tafera-text"
+                  >
+                    Introductory message
+                  </label>
+                  <textarea
+                    id="chat-request-intro"
+                    rows={3}
+                    maxLength={2000}
+                    required
+                    value={introMessage}
+                    onChange={(e) => setIntroMessage(e.target.value)}
+                    placeholder={`Introduce yourself to ${selectedRecipient.fullName}...`}
+                    className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
+                  />
+                  <p className="mt-1 text-xs text-tafera-text-muted">
+                    You can send one introductory message until {selectedRecipient.fullName} accepts your request.
+                  </p>
+                </div>
+
+                {composeError && <div>{renderErrorAlert(composeError)}</div>}
+
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="outline" onClick={closeComposeModal}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={sendingRequest || !introMessage.trim()}
+                  >
+                    {sendingRequest ? 'Sending...' : 'Send Request'}
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <div className="mt-3">
+                  <label htmlFor="recipient-search-input" className="sr-only">
+                    Search members to message
+                  </label>
+                  <input
+                    id="recipient-search-input"
+                    type="search"
+                    value={recipientQuery}
+                    onChange={(e) => setRecipientQuery(e.target.value)}
+                    placeholder="Search by name, @username, or Nigerian city..."
+                    className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
+                  />
+                </div>
+
+                {composeError && <div className="mt-3">{renderErrorAlert(composeError)}</div>}
+
+                <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-tafera-border rounded-lg border border-tafera-border">
+                  {recipientsLoading ? (
+                    <p className="p-4 text-center text-sm text-tafera-text-muted">
+                      Loading travelers...
+                    </p>
+                  ) : recipientResults.length === 0 ? (
+                    <p className="p-4 text-center text-sm text-tafera-text-muted">
+                      No matching members found.
+                    </p>
+                  ) : (
+                    recipientResults.map((recipient) => {
+                      const paused = recipient.allowPrivateMessages === false
+                      return (
+                        <button
+                          key={recipient.id}
+                          type="button"
+                          disabled={paused}
+                          onClick={() => handleChooseRecipient(recipient)}
+                          className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-tafera-surface disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <ParticipantAvatar participant={recipient} size="sm" />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-sm font-semibold text-tafera-text">
+                                  {recipient.fullName}
+                                </span>
+                                <VerifiedBadges user={recipient} size="sm" />
+                              </div>
+                              <p className="truncate text-xs text-tafera-text-muted">
+                                {[
+                                  recipient.username ? `@${recipient.username}` : null,
+                                  recipient.city || recipient.state,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ') || 'Tafera community member'}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-xs font-semibold text-tafera-primary">
+                            {paused ? 'Messages paused' : 'Message'}
+                          </span>
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

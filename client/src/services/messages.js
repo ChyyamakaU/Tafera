@@ -48,6 +48,30 @@ export async function sendDirectMessage(conversationId, { body }) {
   return data
 }
 
+export async function acceptChatRequest(conversationId) {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request(
+    `/api/messages/conversations/${encodeURIComponent(conversationId)}/accept`,
+    {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken },
+    },
+  )
+  return data
+}
+
+export async function declineChatRequest(conversationId) {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request(
+    `/api/messages/conversations/${encodeURIComponent(conversationId)}/decline`,
+    {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': csrfToken },
+    },
+  )
+  return data
+}
+
 export async function markConversationRead(conversationId) {
   const csrfToken = await fetchCsrfToken()
   const { data } = await request(
