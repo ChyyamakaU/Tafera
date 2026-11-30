@@ -206,6 +206,48 @@ test('listNotifications serializes a suspended actor as null without hiding the 
   assert.equal(result.notifications[0].actor, null)
 })
 
+test('listNotifications normalizes legacy post_comment references to the parent post id', async () => {
+  const COMMENT_ID = '66666666-6666-4666-8666-666666666666'
+  const POST_ID = '77777777-7777-4777-8777-777777777777'
+  const legacyCommentNotification = createNotificationRecord({
+    type: 'post_comment',
+    message: 'Ada Lovelace commented on your post.',
+    referenceType: 'comment',
+    referenceId: COMMENT_ID,
+  })
+  const likeNotification = createNotificationRecord({
+    id: OTHER_NOTIFICATION_ID,
+    type: 'post_like',
+    message: 'Ada Lovelace liked your post.',
+    referenceType: 'post',
+    referenceId: POST_ID,
+  })
+  const commentQueries = []
+  const Comment = {
+    async findAll(options) {
+      commentQueries.push(options)
+      return [{ id: COMMENT_ID, postId: POST_ID }]
+    },
+  }
+  const Notification = {
+    async findAndCountAll() {
+      return { count: 2, rows: [legacyCommentNotification, likeNotification] }
+    },
+  }
+  const service = createNotificationService({ Notification, User: {}, Comment })
+
+  const result = await service.listNotifications(USER_ID, {
+    page: 1,
+    limit: 20,
+  })
+
+  assert.equal(commentQueries.length, 1)
+  assert.equal(result.notifications[0].referenceType, 'post')
+  assert.equal(result.notifications[0].referenceId, POST_ID)
+  assert.equal(result.notifications[1].referenceType, 'post')
+  assert.equal(result.notifications[1].referenceId, POST_ID)
+})
+
 test('getUnreadCount scopes the count to the authenticated user', async () => {
   const { calls, service } = createService({ unreadCount: 4 })
 

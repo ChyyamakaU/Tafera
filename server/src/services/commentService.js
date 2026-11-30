@@ -184,8 +184,8 @@ const createCommentService = ({
         actorId: userId,
         type: 'post_comment',
         message: `${actor.fullName} commented on your post.`,
-        referenceType: 'comment',
-        referenceId: comment.id,
+        referenceType: 'post',
+        referenceId: postId,
         transaction,
       })
     })

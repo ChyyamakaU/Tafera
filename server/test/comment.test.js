@@ -252,7 +252,7 @@ test('createComment assigns the authenticated author and returns a safe comment'
   assert.equal(calls.transactions[0].committed, true)
 })
 
-test('createComment notifies the post author with a safe comment reference', async () => {
+test('createComment notifies the post author with a post reference', async () => {
   const { service, calls } = createService({
     post: { id: POST_ID, author: { id: OWNER_ID } },
   })
@@ -274,8 +274,8 @@ test('createComment notifies the post author with a safe comment reference', asy
       actorId: OTHER_ID,
       type: 'post_comment',
       message: 'Grace Hopper commented on your post.',
-      referenceType: 'comment',
-      referenceId: COMMENT_ID,
+      referenceType: 'post',
+      referenceId: POST_ID,
       transaction: calls.transactions[0],
     },
   ])

@@ -58,6 +58,7 @@ function App() {
         <Route path="my-tour-guide" element={<RequireVerifiedEmail><MyTourGuide /></RequireVerifiedEmail>} />
         <Route path="safety" element={<SafetyAlerts />} />
         <Route path="social" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
+        <Route path="feed" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
         <Route path="scrapbooks" element={<Scrapbooks />} />
         <Route path="scrapbooks/:journalId" element={<ScrapbookDetail />} />
         <Route path="my-scrapbooks" element={<RequireVerifiedEmail><MyScrapbooks /></RequireVerifiedEmail>} />

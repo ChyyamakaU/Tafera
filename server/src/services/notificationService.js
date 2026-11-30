@@ -9,7 +9,12 @@ const {
   NotificationNotFoundError,
 } = require('../utils/notificationErrors')
 
-const createNotificationService = ({ Notification, User, TourGuideProfile } = {}) => {
+const createNotificationService = ({
+  Notification,
+  User,
+  TourGuideProfile,
+  Comment,
+} = {}) => {
   const notificationModel =
     Notification || require('../models').Notification
   const userModel = User || require('../models').User
@@ -19,6 +24,12 @@ const createNotificationService = ({ Notification, User, TourGuideProfile } = {}
       : User
         ? null
         : require('../models').TourGuideProfile
+  const commentModel =
+    Comment !== undefined
+      ? Comment
+      : Notification
+        ? null
+        : require('../models').Comment
 
   const actorInclude = {
     model: userModel,
@@ -37,6 +48,50 @@ const createNotificationService = ({ Notification, User, TourGuideProfile } = {}
         }
       : {}),
     required: false,
+  }
+
+  const normalizeLegacyCommentRefs = async (serializedItems) => {
+    if (!commentModel || typeof commentModel.findAll !== 'function') {
+      return serializedItems
+    }
+    const legacyCommentIds = serializedItems
+      .filter(
+        (item) =>
+          item &&
+          item.type === 'post_comment' &&
+          item.referenceType === 'comment' &&
+          item.referenceId,
+      )
+      .map((item) => item.referenceId)
+
+    if (legacyCommentIds.length === 0) return serializedItems
+
+    try {
+      const comments = await commentModel.findAll({
+        where: { id: legacyCommentIds },
+        attributes: ['id', 'postId'],
+      })
+      const postIdByCommentId = new Map(
+        comments.map((c) => [c.id, c.postId]),
+      )
+      return serializedItems.map((item) => {
+        if (
+          item &&
+          item.type === 'post_comment' &&
+          item.referenceType === 'comment' &&
+          postIdByCommentId.has(item.referenceId)
+        ) {
+          return {
+            ...item,
+            referenceType: 'post',
+            referenceId: postIdByCommentId.get(item.referenceId),
+          }
+        }
+        return item
+      })
+    } catch {
+      return serializedItems
+    }
   }
 
   // Every operation is scoped by the authenticated user ID supplied by the
@@ -63,8 +118,10 @@ const createNotificationService = ({ Notification, User, TourGuideProfile } = {}
       distinct: true,
     })
 
+    const serialized = await normalizeLegacyCommentRefs(rows.map(toNotification))
+
     return {
-      notifications: rows.map(toNotification),
+      notifications: serialized,
       pagination: createPagination({
         page,
         limit,

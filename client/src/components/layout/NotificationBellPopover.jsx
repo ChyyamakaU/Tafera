@@ -9,8 +9,14 @@ import {
 
 export function getNotificationTarget(item) {
   if (!item) return '/notifications'
-  if (item.referenceType === 'post' && item.referenceId) {
-    return `/social?post=${encodeURIComponent(item.referenceId)}`
+  const isPostComment = item.type === 'post_comment' || item.type === 'comment'
+  const isPostLike = item.type === 'post_like' || item.type === 'like'
+
+  if ((item.referenceType === 'post' || isPostComment || isPostLike) && item.referenceId) {
+    const postId = encodeURIComponent(item.referenceId)
+    return isPostComment
+      ? `/feed?post=${postId}&openComments=1`
+      : `/feed?post=${postId}`
   }
   if (item.referenceType === 'trip' && item.referenceId) {
     return `/trips/${encodeURIComponent(item.referenceId)}`

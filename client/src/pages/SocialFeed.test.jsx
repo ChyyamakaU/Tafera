@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import SocialFeed from './SocialFeed'
 import {
@@ -73,8 +73,13 @@ const comment = {
 }
 const pagination = { page: 1, limit: 20, total: 1, totalPages: 1, hasNextPage: false }
 
-const renderFeed = (auth = {}) => render(
-  <MemoryRouter>
+function LocationDisplay() {
+  const location = useLocation()
+  return <div data-testid="feed-location">{`${location.pathname}${location.search}`}</div>
+}
+
+const renderFeed = (auth = {}, initialEntry = '/feed') => render(
+  <MemoryRouter initialEntries={[initialEntry]}>
     <AuthContext.Provider value={{
       user: null,
       isAuthenticated: false,
@@ -83,6 +88,7 @@ const renderFeed = (auth = {}) => render(
       ...auth,
     }}>
       <SocialFeed />
+      <LocationDisplay />
     </AuthContext.Provider>
   </MemoryRouter>,
 )
@@ -408,5 +414,68 @@ describe('SocialFeed', () => {
     expect(uploadPostImage).toHaveBeenCalledWith(ownPost.id, addedFile, 'Fresh shot')
     expect(await screen.findByAltText('New caption')).toBeInTheDocument()
     expect(screen.getByAltText('Fresh shot')).toBeInTheDocument()
+  })
+
+  it('deep-links to a missing post with ?post=<id>&openComments=1, highlights it, expands comments, and cleans up URL params', async () => {
+    const olderPost = {
+      id: 'post-older',
+      content: 'Sunset views over Victoria Island',
+      author: { id: 'author-2', fullName: 'Adaeze Nwosu', profileImage: null },
+      likeCount: 5,
+      isLiked: false,
+      isSaved: false,
+      createdAt: '2026-10-01T12:00:00.000Z',
+      updatedAt: '2026-10-01T12:00:00.000Z',
+      destination: null,
+    }
+    const olderComment = {
+      id: 'comment-older',
+      content: 'Looks unforgettable!',
+      author: { id: 'author-3', fullName: 'Tunde Bakare' },
+      createdAt: '2026-10-01T13:00:00.000Z',
+      updatedAt: '2026-10-01T13:00:00.000Z',
+    }
+    fetchPost.mockResolvedValue(olderPost)
+    fetchPostComments.mockResolvedValue({ comments: [olderComment], pagination })
+    const scrollIntoViewMock = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoViewMock
+
+    const { container } = renderFeed(
+      { user, isAuthenticated: true, isEmailVerified: true },
+      '/feed?post=post-older&openComments=1',
+    )
+
+    expect(await screen.findByText('Sunset views over Victoria Island')).toBeInTheDocument()
+    expect(fetchPost).toHaveBeenCalledWith('post-older')
+    await waitFor(() => expect(fetchPostComments).toHaveBeenCalledWith('post-older', { page: 1 }))
+    expect(await screen.findByText('Looks unforgettable!')).toBeInTheDocument()
+
+    const highlightedArticle = container.querySelector('article[data-post-id="post-older"]')
+    expect(highlightedArticle).toBeInTheDocument()
+    expect(highlightedArticle.className).toContain('ring-2')
+    expect(highlightedArticle.className).toContain('ring-emerald-500/60')
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+    await waitFor(() => expect(screen.getByTestId('feed-location')).toHaveTextContent('/feed'))
+    expect(screen.getByTestId('feed-location').textContent).toBe('/feed')
+  })
+
+  it('highlights an already-loaded post on ?post=<id> without opening comments or refetching the post', async () => {
+    const scrollIntoViewMock = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoViewMock
+
+    const { container } = renderFeed(
+      { user, isAuthenticated: true, isEmailVerified: true },
+      '/feed?post=post-1',
+    )
+
+    expect(await screen.findByText('A trip to Kyoto')).toBeInTheDocument()
+    await waitFor(() => {
+      const article = container.querySelector('article[data-post-id="post-1"]')
+      expect(article?.className).toContain('ring-emerald-500/60')
+    })
+    expect(fetchPost).not.toHaveBeenCalled()
+    expect(fetchPostComments).not.toHaveBeenCalled()
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+    await waitFor(() => expect(screen.getByTestId('feed-location').textContent).toBe('/feed'))
   })
 })

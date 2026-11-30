@@ -419,8 +419,8 @@ describe('Header logout', () => {
           id: 'notif-comment-1',
           type: 'post_comment',
           message: 'Tunde Bakare commented on your post.',
-          referenceType: 'comment',
-          referenceId: 'comment-9',
+          referenceType: 'post',
+          referenceId: 'post-99',
           isRead: true,
           createdAt: new Date().toISOString(),
           actor: { id: 'user-4', fullName: 'Tunde Bakare' },
@@ -444,9 +444,15 @@ describe('Header logout', () => {
     const popover = await within(desktopBar).findByRole('dialog', {
       name: 'Notifications',
     })
-    expect(await within(popover).findByText('Chinedu Okafor liked your post.')).toBeInTheDocument()
-    expect(within(popover).getByText('Amina Bello started following you.')).toBeInTheDocument()
-    expect(within(popover).getByText('Tunde Bakare commented on your post.')).toBeInTheDocument()
+    const likeLink = await within(popover).findByRole('link', { name: /Chinedu Okafor liked your post\./ })
+    const followLink = within(popover).getByRole('link', { name: /Amina Bello started following you\./ })
+    const commentLink = within(popover).getByRole('link', { name: /Tunde Bakare commented on your post\./ })
+
+    expect(likeLink).toHaveAttribute('href', '/feed?post=post-42')
+    expect(likeLink).not.toHaveAttribute('href', '/users/user-2')
+    expect(followLink).toHaveAttribute('href', '/users/user-3')
+    expect(commentLink).toHaveAttribute('href', '/feed?post=post-99&openComments=1')
+    expect(commentLink).not.toHaveAttribute('href', '/users/user-4')
     expect(within(popover).getByRole('link', { name: 'View all notifications' })).toHaveAttribute(
       'href',
       '/notifications',

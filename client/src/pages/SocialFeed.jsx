@@ -180,6 +180,8 @@ function PostCard({
   onPostUpdated,
   onPostDeleted,
   onUnsaveFromSavedView,
+  isHighlighted = false,
+  autoOpenComments = 0,
 }) {
   const [expanded, setExpanded] = useState(false)
   const [detail, setDetail] = useState(post)
@@ -290,6 +292,8 @@ function PostCard({
     }
   }
 
+  const autoOpenedCommentsRef = useRef(0)
+
   const loadComments = useCallback(async (page = 1) => {
     setCommentLoading(true)
     setError(null)
@@ -305,6 +309,13 @@ function PostCard({
       setCommentLoading(false)
     }
   }, [post.id])
+
+  useEffect(() => {
+    if (!autoOpenComments || autoOpenedCommentsRef.current === autoOpenComments) return
+    autoOpenedCommentsRef.current = autoOpenComments
+    setExpanded(true)
+    loadComments(1)
+  }, [autoOpenComments, loadComments])
 
   const toggleDetails = async () => {
     if (expanded) {
@@ -501,7 +512,10 @@ function PostCard({
   }
 
   return (
-    <article className="rounded-lg border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6">
+    <article
+      data-post-id={post.id}
+      className={`rounded-lg border border-tafera-border bg-tafera-surface p-5 shadow-soft transition-shadow duration-500 sm:p-6 ${isHighlighted ? 'ring-2 ring-emerald-500/60' : ''}`}
+    >
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           {post.author?.profileImage ? (
@@ -794,7 +808,9 @@ export default function SocialFeed() {
   const { user, isAuthenticated, isEmailVerified, isLoading: authLoading } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const canWrite = isAuthenticated && isEmailVerified
-  const activeTab = canWrite && searchParams.get('tab') === 'saved' ? 'saved' : 'feed'
+  const targetPostId = searchParams.get('post')?.trim() || ''
+  const shouldOpenComments = searchParams.get('openComments') === '1'
+  const activeTab = canWrite && !targetPostId && searchParams.get('tab') === 'saved' ? 'saved' : 'feed'
 
   const [posts, setPosts] = useState([])
   const [pagination, setPagination] = useState(null)
@@ -802,6 +818,11 @@ export default function SocialFeed() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(null)
+  const [highlightedPostId, setHighlightedPostId] = useState(null)
+  const [autoOpenTarget, setAutoOpenTarget] = useState(null)
+  const highlightTimerRef = useRef(null)
+  const postsRef = useRef(posts)
+  postsRef.current = posts
 
   const [savedPosts, setSavedPosts] = useState([])
   const [savedPagination, setSavedPagination] = useState(null)
@@ -821,6 +842,7 @@ export default function SocialFeed() {
 
   useEffect(() => () => {
     for (const item of postPhotosRef.current) revokePreviewUrl(item.previewUrl)
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
   }, [])
 
   useEffect(() => {
@@ -920,6 +942,64 @@ export default function SocialFeed() {
       loadSavedPosts(1, false)
     }
   }, [authLoading, activeTab, loadSavedPosts])
+
+  useEffect(() => {
+    if (authLoading || loading || !isAuthenticated || !targetPostId) return undefined
+    let active = true
+
+    const focusTargetPost = async () => {
+      let resolved = postsRef.current.some((item) => item.id === targetPostId)
+      if (!resolved) {
+        try {
+          const fetched = await fetchPost(targetPostId)
+          if (!active) return
+          if (fetched?.id) {
+            setPosts((current) => [fetched, ...current.filter((item) => item.id !== fetched.id)])
+            resolved = true
+          }
+        } catch {
+          // If the post is unavailable or deleted, leave the rest of the feed intact.
+        }
+      }
+      if (!active) return
+      if (resolved) {
+        setHighlightedPostId(targetPostId)
+        if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current)
+        highlightTimerRef.current = setTimeout(() => {
+          setHighlightedPostId((current) => (current === targetPostId ? null : current))
+        }, 2500)
+        if (shouldOpenComments) {
+          setAutoOpenTarget((current) => ({
+            postId: targetPostId,
+            nonce: (current?.nonce || 0) + 1,
+          }))
+        }
+      }
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('post')
+        next.delete('openComments')
+        if (next.get('tab') === 'saved') next.delete('tab')
+        return next
+      }, { replace: true })
+    }
+
+    focusTargetPost()
+    return () => { active = false }
+  }, [authLoading, loading, isAuthenticated, targetPostId, shouldOpenComments, setSearchParams])
+
+  useEffect(() => {
+    if (!highlightedPostId) return
+    const articles = document.querySelectorAll('article[data-post-id]')
+    for (const article of articles) {
+      if (article.getAttribute('data-post-id') === highlightedPostId) {
+        if (typeof article.scrollIntoView === 'function') {
+          article.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+        break
+      }
+    }
+  }, [highlightedPostId, posts.length])
 
   const selectTab = (nextTab) => {
     const nextParams = new URLSearchParams(searchParams)
@@ -1222,6 +1302,8 @@ export default function SocialFeed() {
                   user={user}
                   isAuthenticated={isAuthenticated}
                   canWrite={canWrite}
+                  isHighlighted={highlightedPostId === post.id}
+                  autoOpenComments={autoOpenTarget?.postId === post.id ? autoOpenTarget.nonce : 0}
                   onPostUpdated={updateInFeed}
                   onPostDeleted={(id) => {
                     setPosts((current) => current.filter((item) => item.id !== id))

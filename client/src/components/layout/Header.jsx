@@ -102,6 +102,7 @@ export default function Header() {
 
   const isActive = (to) =>
     location.pathname === to ||
+    (to === '/social' && location.pathname === '/feed') ||
     (to === '/scrapbooks' && location.pathname.startsWith('/scrapbooks/'))
 
   const toggleMenu = () => setMenuOpen((prev) => !prev)

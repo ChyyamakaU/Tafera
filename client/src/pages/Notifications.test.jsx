@@ -126,13 +126,49 @@ describe('Notifications page', () => {
     expect(await screen.findByLabelText('1 unread notifications')).toBeInTheDocument()
 
     const secondLink = screen.getByRole('link', { name: 'Tunde commented on your post.' })
-    expect(secondLink).toHaveAttribute('href', '/social?post=post-42')
+    expect(secondLink).toHaveAttribute('href', '/feed?post=post-42&openComments=1')
     fireEvent.click(secondLink)
 
     await waitFor(() => expect(markNotificationRead).toHaveBeenCalledWith('notification-2'))
     await waitFor(() => {
       expect(screen.queryByLabelText(/unread notifications/)).not.toBeInTheDocument()
     })
+  })
+
+  it('routes post_like and post_comment notifications directly to the target post rather than the actor profile', async () => {
+    const likeNotification = {
+      id: 'notification-like-1',
+      type: 'post_like',
+      message: 'Chinedu liked your post.',
+      isRead: false,
+      createdAt: '2026-11-22T12:00:00.000Z',
+      referenceType: 'post',
+      referenceId: 'post-88',
+      actor: { id: 'user-8', fullName: 'Chinedu' },
+    }
+    fetchNotifications.mockResolvedValue({
+      notifications: [likeNotification, unreadPostNotification],
+    })
+    markNotificationRead.mockImplementation(async (id) => ({ id, isRead: true }))
+
+    render(
+      <MemoryRouter initialEntries={['/notifications']}>
+        <Notifications />
+        <LocationDisplay />
+      </MemoryRouter>,
+    )
+
+    const likeLink = await screen.findByRole('link', { name: 'Chinedu liked your post.' })
+    const commentLink = screen.getByRole('link', { name: 'Tunde commented on your post.' })
+
+    expect(likeLink).toHaveAttribute('href', '/feed?post=post-88')
+    expect(likeLink).not.toHaveAttribute('href', '/users/user-8')
+    expect(commentLink).toHaveAttribute('href', '/feed?post=post-42&openComments=1')
+    expect(commentLink).not.toHaveAttribute('href', '/users/user-3')
+
+    fireEvent.click(likeLink)
+    await waitFor(() => expect(markNotificationRead).toHaveBeenCalledWith('notification-like-1'))
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/feed?post=post-88'))
   })
 
   it('completes mark-as-read before navigating to the social feed sidebar', async () => {
@@ -157,6 +193,7 @@ describe('Notifications page', () => {
         <AuthContext.Provider value={verifiedAuth}>
           <Routes>
             <Route path="/notifications" element={<Notifications />} />
+            <Route path="/feed" element={<TravelNavigation />} />
             <Route path="/social" element={<TravelNavigation />} />
           </Routes>
         </AuthContext.Provider>

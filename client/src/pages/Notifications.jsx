@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { getNotificationTarget } from '../components/layout/NotificationBellPopover'
 import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../services/notifications'
 
-const notificationTarget = (item) => {
-  if (item.referenceType === 'post' && item.referenceId) return `/social?post=${encodeURIComponent(item.referenceId)}`
-  if (item.referenceType === 'trip' && item.referenceId) return `/trips/${encodeURIComponent(item.referenceId)}`
-  if (item.actor?.id) return `/users/${encodeURIComponent(item.actor.id)}`
-  return '/notifications'
-}
+const notificationTarget = getNotificationTarget
 
 export default function Notifications() {
   const navigate = useNavigate()

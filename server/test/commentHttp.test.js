@@ -720,11 +720,8 @@ test('commenting on another user post creates a post_comment notification', asyn
       notification.message,
       'Ada Lovelace commented on your post.',
     )
-    assert.equal(notification.referenceType, 'comment')
-    assert.equal(
-      notification.referenceId,
-      response.body.data.comment.id,
-    )
+    assert.equal(notification.referenceType, 'post')
+    assert.equal(notification.referenceId, postId)
     assert.equal(notification.isRead, false)
     assert.equal(notification.readAt, null)
   } finally {
