@@ -283,6 +283,24 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: 'CASCADE',
       })
     }
+
+    if (models.SafetyAlert) {
+      User.hasMany(models.SafetyAlert, {
+        foreignKey: 'authorId',
+        as: 'safetyAlerts',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
+
+    if (models.SafetyAlertVote) {
+      User.hasMany(models.SafetyAlertVote, {
+        foreignKey: 'userId',
+        as: 'safetyAlertVotes',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

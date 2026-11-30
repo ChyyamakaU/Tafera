@@ -11,6 +11,10 @@ vi.mock('../services/trips', () => ({
   requestToJoinTrip: vi.fn(),
 }))
 
+vi.mock('../services/safetyAlerts', () => ({
+  fetchSafetyAlerts: vi.fn(() => Promise.resolve({ alerts: [] })),
+}))
+
 const group = {
   id: 'group-1',
   title: 'Obudu Mountain Resort Weekend',

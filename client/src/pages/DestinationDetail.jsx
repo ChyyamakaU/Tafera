@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import CitySafetyBanner from '../components/safety/CitySafetyBanner'
 import { deleteDestinationImage, fetchDestination, uploadDestinationImage } from '../services/destinations'
 
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -198,6 +199,10 @@ export default function DestinationDetail() {
         >
           <span>←</span> Back to destinations
         </Link>
+
+        {destination?.state && (
+          <CitySafetyBanner state={destination.state} className="mb-6" />
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left column: cover image and thumbnail gallery */}

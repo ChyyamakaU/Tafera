@@ -438,6 +438,15 @@ export default function Header() {
             </div>
           )}
 
+          <Link
+            key="/safety"
+            to="/safety"
+            onClick={closeProfileMenu}
+            className="font-nav font-medium text-base block px-4 py-2.5 text-tafera-text hover:bg-tafera-surface hover:text-tafera-accent transition-colors"
+          >
+            Safety Alerts
+          </Link>
+
           {PROFILE_FOOTER_ITEMS.map((item) =>
             item.to ? (
               <Link
@@ -788,6 +797,14 @@ export default function Header() {
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
+            </Link>
+
+            <Link
+              to="/safety"
+              onClick={closeMenu}
+              className="block rounded-md px-3 py-2.5 text-sm font-nav font-medium text-tafera-text transition-colors hover:bg-tafera-card hover:text-tafera-primary"
+            >
+              Safety Alerts
             </Link>
           </div>
         </div>

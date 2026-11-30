@@ -11,6 +11,10 @@ vi.mock('../services/destinations', () => ({
   deleteDestinationImage: vi.fn(),
 }))
 
+vi.mock('../services/safetyAlerts', () => ({
+  fetchSafetyAlerts: vi.fn(() => Promise.resolve({ alerts: [] })),
+}))
+
 const DESTINATION = {
   id: 'destination-1',
   name: 'Lekki Conservation Centre',

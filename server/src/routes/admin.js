@@ -7,6 +7,8 @@ const { createAdminService } = require('../services/adminService')
 const { createAdminController } = require('../controllers/adminController')
 const { createTourGuideService } = require('../services/tourGuideService')
 const { createTourGuideController } = require('../controllers/tourGuideController')
+const { createSafetyAlertService } = require('../services/safetyAlertService')
+const { createSafetyAlertController } = require('../controllers/safetyAlertController')
 const {
   createIdentityVerificationService,
   parseAdminIdentityVerificationsQuery,
@@ -22,11 +24,14 @@ const createAdminRouter = ({
   adminService,
   tourGuideService,
   identityVerificationService,
+  safetyAlertService,
   sessions = sessionService,
   nodeEnv = env.NODE_ENV,
   User,
   TourGuideProfile,
   TourGuideRequest,
+  SafetyAlert,
+  SafetyAlertVote,
   AdminAuditLog,
 } = {}) => {
   const service = adminService || createAdminService({ User })
@@ -45,6 +50,18 @@ const createAdminRouter = ({
   const identityService =
     identityVerificationService ||
     createIdentityVerificationService({ User, AdminAuditLog })
+  const safetyService =
+    safetyAlertService ||
+    createSafetyAlertService({
+      User,
+      SafetyAlert,
+      SafetyAlertVote,
+      TourGuideProfile,
+      AdminAuditLog,
+    })
+  const safetyController = createSafetyAlertController({
+    safetyAlertService: safetyService,
+  })
 
   const authenticate = createAuthenticate({ User, sessions, nodeEnv })
   const csrfProtection = createCsrfProtection()
@@ -142,6 +159,14 @@ const createAdminRouter = ({
         })
         .catch(next)
     },
+  )
+
+  // Community City Safety Alerts moderation
+  router.get('/safety-alerts', ...protectAdminRead, safetyController.adminList)
+  router.patch(
+    '/safety-alerts/:alertId',
+    ...protectAdminWrite,
+    safetyController.adminModerate,
   )
 
   return router

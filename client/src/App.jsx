@@ -8,6 +8,7 @@ import GroupTravel from './pages/GroupTravel'
 import MyGroupTrips from './pages/MyGroupTrips'
 import TourGuides from './pages/TourGuides'
 import MyTourGuide from './pages/MyTourGuide'
+import SafetyAlerts from './pages/SafetyAlerts'
 import SocialFeed from './pages/SocialFeed'
 import TripDetail from './pages/TripDetail'
 import DestinationDetail from './pages/DestinationDetail'
@@ -31,6 +32,7 @@ import AdminModeration from './pages/admin/AdminModeration'
 import AdminTrips from './pages/admin/AdminTrips'
 import AdminTourGuides from './pages/admin/AdminTourGuides'
 import AdminIdentityVerifications from './pages/admin/AdminIdentityVerifications'
+import AdminSafetyAlerts from './pages/admin/AdminSafetyAlerts'
 import Notifications from './pages/Notifications'
 import NotFound from './pages/NotFound'
 import { RequireAdmin } from './components/auth/RequireAuth'
@@ -52,6 +54,7 @@ function App() {
         <Route path="my-group-trips" element={<RequireVerifiedEmail><MyGroupTrips /></RequireVerifiedEmail>} />
         <Route path="tour-guides" element={<TourGuides />} />
         <Route path="my-tour-guide" element={<RequireVerifiedEmail><MyTourGuide /></RequireVerifiedEmail>} />
+        <Route path="safety" element={<SafetyAlerts />} />
         <Route path="social" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
         <Route path="scrapbooks" element={<Scrapbooks />} />
         <Route path="scrapbooks/:journalId" element={<ScrapbookDetail />} />
@@ -83,6 +86,7 @@ function App() {
         <Route path="trips" element={<AdminTrips />} />
         <Route path="tour-guides" element={<AdminTourGuides />} />
         <Route path="identity-verifications" element={<AdminIdentityVerifications />} />
+        <Route path="safety-alerts" element={<AdminSafetyAlerts />} />
         <Route path="stories" element={<Admin />} />
       </Route>
       <Route path="*" element={<NotFound />} />

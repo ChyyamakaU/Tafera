@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import CitySafetyBanner from '../components/safety/CitySafetyBanner'
 import { useAuth } from '../contexts/AuthContext'
 import {
   fetchPublicGroupTrips,
@@ -231,6 +232,7 @@ export default function GroupTravel() {
         )}
 
         <section ref={discoverSectionRef} className="scroll-mt-24">
+          <CitySafetyBanner className="mb-6" />
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-heading text-xl font-bold text-tafera-text">
               Open community trips

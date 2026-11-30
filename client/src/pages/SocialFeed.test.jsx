@@ -166,7 +166,11 @@ describe('SocialFeed', () => {
     expect(navigation.textContent.indexOf('My Travels')).toBeLessThan(
       navigation.textContent.indexOf('Notifications'),
     )
+    expect(navigation.textContent.indexOf('Notifications')).toBeLessThan(
+      navigation.textContent.indexOf('Safety Alerts'),
+    )
     expect(screen.getByRole('link', { name: /Notifications/ })).toHaveAttribute('href', '/notifications')
+    expect(screen.getByRole('link', { name: 'Safety Alerts' })).toHaveAttribute('href', '/safety')
     expect(screen.queryByRole('link', { name: 'My Destinations' })).not.toBeInTheDocument()
   })
 

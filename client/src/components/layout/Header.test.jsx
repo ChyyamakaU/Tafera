@@ -113,6 +113,8 @@ describe('Header authenticated state', () => {
       expect(within(desktopBar).getByRole('link', { name })).toBeInTheDocument()
     }
     expect(within(desktopBar).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
+    // Safety Alerts must NOT appear in the top-level header bar
+    expect(within(desktopBar).queryByRole('link', { name: 'Safety Alerts' })).not.toBeInTheDocument()
     expect(within(desktopBar).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
 
@@ -193,6 +195,7 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getByRole('link', { name: /My Profile/i })).toHaveAttribute('href', '/profile')
     expect(within(drawer).getByRole('button', { name: 'My Travels' })).toBeInTheDocument()
     expect(within(drawer).getByRole('link', { name: /Notifications/i })).toHaveAttribute('href', '/notifications')
+    expect(within(drawer).getByRole('link', { name: 'Safety Alerts' })).toHaveAttribute('href', '/safety')
     expect(within(drawer).getByRole('link', { name: 'Feed' })).toHaveAttribute('href', '/social')
     expect(within(drawer).getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/destinations')
     expect(within(drawer).getByRole('link', { name: 'Group Trips' })).toHaveAttribute('href', '/group-travel')
@@ -205,7 +208,9 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getAllByRole('button', { name: 'Log out' })).toHaveLength(1)
 
     const drawerText = drawer.textContent
-    expect(drawerText.indexOf('Your Profile')).toBeLessThan(drawerText.indexOf('Feed'))
+    expect(drawerText.indexOf('Your Profile')).toBeLessThan(drawerText.indexOf('Notifications'))
+    expect(drawerText.indexOf('Notifications')).toBeLessThan(drawerText.indexOf('Safety Alerts'))
+    expect(drawerText.indexOf('Safety Alerts')).toBeLessThan(drawerText.indexOf('Feed'))
     expect(drawerText.indexOf('Feed')).toBeLessThan(drawerText.indexOf('Scrapbook'))
     expect(drawerText.indexOf('Scrapbook')).toBeLessThan(drawerText.indexOf('Appearance'))
     expect(drawerText.indexOf('Appearance')).toBeLessThan(drawerText.indexOf('Settings'))

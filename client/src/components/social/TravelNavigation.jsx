@@ -125,6 +125,10 @@ export default function TravelNavigation() {
           )}
         </span>
       </NavLink>
+
+      <NavLink to="/safety" className={itemClass}>
+        Safety Alerts
+      </NavLink>
     </nav>
   )
 }

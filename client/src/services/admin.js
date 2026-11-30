@@ -204,3 +204,18 @@ export async function verifyAdminIdentity(userId, { status, rejectionReason = nu
   )
   return data.verification
 }
+
+// Community City Safety Alerts Moderation
+export async function fetchAdminSafetyAlerts(params = {}) {
+  const { data } = await request(`/api/admin/safety-alerts${buildQuery(params)}`)
+  return data
+}
+
+export async function moderateAdminSafetyAlert(alertId, payload) {
+  const { data } = await csrfJsonRequest(
+    `/api/admin/safety-alerts/${encodeURIComponent(alertId)}`,
+    'PATCH',
+    payload,
+  )
+  return data.alert
+}
