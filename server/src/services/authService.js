@@ -24,6 +24,7 @@ const normalizeEmail = (email) => email.trim().toLowerCase()
 
 const createAuthService = ({
   User,
+  TourGuideProfile,
   passwords = passwordService,
   sessions = sessionService,
   verifications = emailVerificationService,
@@ -33,6 +34,29 @@ const createAuthService = ({
   // Load the model registry lazily when no model is supplied so unit tests can
   // inject an isolated model without opening the default database connection.
   const userModel = User || require('../models').User
+
+  const resolveVerifiedTourGuide = async (user) => {
+    if (!user || !user.id) return false
+    if (typeof user.isVerifiedTourGuide === 'boolean') {
+      return user.isVerifiedTourGuide
+    }
+    if (user.tourGuideProfile !== undefined) {
+      return user.tourGuideProfile?.verificationStatus === 'verified'
+    }
+    if (TourGuideProfile === null) return false
+
+    try {
+      const model = TourGuideProfile || require('../models').TourGuideProfile
+      if (!model || typeof model.findOne !== 'function') return false
+      const profile = await model.findOne({
+        where: { userId: user.id, verificationStatus: 'verified' },
+        attributes: ['id'],
+      })
+      return Boolean(profile)
+    } catch {
+      return false
+    }
+  }
 
   const register = async ({ fullName, email, password }, { req, res }) => {
     const normalizedEmail = normalizeEmail(email)
@@ -165,8 +189,10 @@ const createAuthService = ({
       outcome: 'success',
     })
 
+    const isVerifiedTourGuide = await resolveVerifiedTourGuide(user)
+
     return {
-      user: toPublicUser(user),
+      user: { ...toPublicUser(user), isVerifiedTourGuide },
       csrfToken: getCsrfToken(req.session),
     }
   }

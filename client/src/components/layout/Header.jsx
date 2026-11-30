@@ -8,21 +8,25 @@ const MOBILE_MAIN_NAV = [
   { label: 'Feed', to: '/social' },
   { label: 'Explore', to: '/destinations' },
   { label: 'Group Trips', to: '/group-travel' },
+  { label: 'Tour Guides', to: '/tour-guides' },
   { label: 'Scrapbook', to: '/scrapbooks' },
 ]
 
-const MY_TRAVELS_LINKS = [
+const BASE_MY_TRAVELS_LINKS = [
   { label: 'My Trips', to: '/trips' },
   { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
   { label: 'My Group Trips', to: '/my-group-trips' },
 ]
 
+const VERIFIED_GUIDE_LINK = { label: 'My Tour Guide', to: '/my-tour-guide' }
+
 const PUBLIC_NAV = [
   {
     label: 'Discover',
     items: [
       { label: 'Destinations', to: '/destinations' },
+      { label: 'Tour Guides', to: '/tour-guides' },
       { label: 'Scrapbook', to: '/scrapbooks' },
       { label: 'Travel Stories', to: '/social' },
       { label: 'Community', to: '/social' },
@@ -40,6 +44,7 @@ const PUBLIC_NAV = [
       { label: 'Social Feed', to: '/social' },
       { label: 'Trip Planning', to: '/trips' },
       { label: 'Group Travel', to: '/group-travel' },
+      { label: 'Tour Guides', to: '/tour-guides' },
       { label: 'Travel Scrapbooks', to: '/scrapbooks' },
       { label: 'Destination Photo Galleries', to: '/destinations' },
     ],
@@ -54,6 +59,7 @@ const AUTHENTICATED_NAV = [
   { label: 'Feed', to: '/social' },
   { label: 'Explore', to: '/destinations' },
   { label: 'Group Trips', to: '/group-travel' },
+  { label: 'Tour Guides', to: '/tour-guides' },
   { label: 'Scrapbook', to: '/scrapbooks' },
 ]
 
@@ -84,6 +90,10 @@ export default function Header() {
   const profileDropdownRef = useRef(null)
   const mobileAccountRef = useRef(null)
   const platformAuthenticated = isAuthenticated && isEmailVerified
+  const myTravelsLinks =
+    user?.isVerifiedTourGuide === true
+      ? [...BASE_MY_TRAVELS_LINKS, VERIFIED_GUIDE_LINK]
+      : BASE_MY_TRAVELS_LINKS
 
   const isActive = (to) =>
     location.pathname === to ||
@@ -415,7 +425,7 @@ export default function Header() {
               id="desktop-profile-travels"
               className="ml-4 mb-1 space-y-0.5 border-l border-tafera-border pl-3"
             >
-              {MY_TRAVELS_LINKS.map((item) => (
+              {myTravelsLinks.map((item) => (
                 <Link
                   key={item.to}
                   to={item.to}
@@ -751,7 +761,7 @@ export default function Header() {
                 id="mobile-drawer-travels"
                 className="ml-3 mb-1 space-y-0.5 border-l border-tafera-border pl-3"
               >
-                {MY_TRAVELS_LINKS.map((item) => (
+                {myTravelsLinks.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}

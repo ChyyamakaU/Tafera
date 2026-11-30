@@ -20,14 +20,39 @@ const asyncHandler = (handler) => (req, res, next) => {
 
 const noStore = (res) => res.set('Cache-Control', 'no-store')
 
+const resolveVerifiedTourGuideFlag = async (user, TourGuideProfile) => {
+  if (!user || !user.id) return false
+  if (typeof user.isVerifiedTourGuide === 'boolean') {
+    return user.isVerifiedTourGuide
+  }
+  if (user.tourGuideProfile !== undefined) {
+    return user.tourGuideProfile?.verificationStatus === 'verified'
+  }
+  if (TourGuideProfile === null) return false
+
+  try {
+    const model = TourGuideProfile || require('../models').TourGuideProfile
+    if (!model || typeof model.findOne !== 'function') return false
+    const record = await model.findOne({
+      where: { userId: user.id, verificationStatus: 'verified' },
+      attributes: ['id'],
+    })
+    return Boolean(record)
+  } catch {
+    return false
+  }
+}
+
 const createAuthController = ({
   authService,
   sessions = sessionService,
   verifications = emailVerificationService,
+  TourGuideProfile,
   nodeEnv = env.NODE_ENV,
 } = {}) => {
   const service =
-    authService || createAuthService({ sessions, verifications, nodeEnv })
+    authService ||
+    createAuthService({ sessions, verifications, TourGuideProfile, nodeEnv })
 
   return {
     register: asyncHandler(async (req, res) => {
@@ -50,18 +75,26 @@ const createAuthController = ({
       noStore(res).status(204).end()
     }),
 
-    me: (req, res) => {
+    me: asyncHandler(async (req, res) => {
+      const isVerifiedTourGuide = await resolveVerifiedTourGuideFlag(
+        req.user,
+        TourGuideProfile,
+      )
       noStore(res).status(200).json({
-        data: { user: toPublicUser(req.user) },
+        data: { user: { ...toPublicUser(req.user), isVerifiedTourGuide } },
       })
-    },
+    }),
 
     verifyEmail: asyncHandler(async (req, res) => {
       const { token } = parseVerifyEmail(req.body)
       const { user } = await verifications.verify(token)
+      const isVerifiedTourGuide = await resolveVerifiedTourGuideFlag(
+        user,
+        TourGuideProfile,
+      )
 
       noStore(res).status(200).json({
-        data: { user: toPublicUser(user) },
+        data: { user: { ...toPublicUser(user), isVerifiedTourGuide } },
       })
     }),
 

@@ -3,12 +3,14 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchUnreadCount } from '../../services/notifications'
 
-const travelLinks = [
+const baseTravelLinks = [
   { label: 'My Trips', to: '/trips' },
   { label: 'My Scrapbook', to: '/my-scrapbooks' },
   { label: 'My Destinations', to: '/my-destinations' },
   { label: 'My Group Trips', to: '/my-group-trips' },
 ]
+
+const verifiedGuideLink = { label: 'My Tour Guide', to: '/my-tour-guide' }
 
 const itemClass = ({ isActive }) =>
   `block rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -18,10 +20,14 @@ const itemClass = ({ isActive }) =>
   }`
 
 export default function TravelNavigation() {
-  const { isEmailVerified } = useAuth()
+  const { user, isEmailVerified } = useAuth()
   const location = useLocation()
   const [expanded, setExpanded] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const travelLinks =
+    user?.isVerifiedTourGuide === true
+      ? [...baseTravelLinks, verifiedGuideLink]
+      : baseTravelLinks
 
   useEffect(() => {
     if (!isEmailVerified) {

@@ -144,6 +144,17 @@ describe('SocialFeed', () => {
     expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(screen.getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
     expect(screen.getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
+    expect(screen.queryByRole('link', { name: 'My Tour Guide' })).not.toBeInTheDocument()
+  })
+
+  it('shows My Tour Guide in TravelNavigation only for verified tour guides', async () => {
+    renderFeed({
+      user: { ...user, isVerifiedTourGuide: true },
+      isAuthenticated: true,
+      isEmailVerified: true,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'My Travels' }))
+    expect(screen.getByRole('link', { name: 'My Tour Guide' })).toHaveAttribute('href', '/my-tour-guide')
   })
 
   it('keeps Notifications visible below My Travels with its unread count', async () => {

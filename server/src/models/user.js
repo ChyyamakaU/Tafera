@@ -226,6 +226,24 @@ module.exports = (sequelize, DataTypes) => {
       onDelete: 'CASCADE',
       onUpdate: 'CASCADE',
     })
+
+    if (models.TourGuideProfile) {
+      User.hasOne(models.TourGuideProfile, {
+        foreignKey: 'userId',
+        as: 'tourGuideProfile',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
+
+    if (models.TourGuideRequest) {
+      User.hasMany(models.TourGuideRequest, {
+        foreignKey: 'requesterId',
+        as: 'tourGuideRequests',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

@@ -109,10 +109,11 @@ describe('Header authenticated state', () => {
       user: { id: '1', email: 'test@example.com', role: 'user' },
     })
     const desktopBar = screen.getByTestId('desktop-header-bar')
-    for (const name of ['Feed', 'Explore', 'Group Trips', 'Scrapbook']) {
+    for (const name of ['Feed', 'Explore', 'Group Trips', 'Tour Guides', 'Scrapbook']) {
       expect(within(desktopBar).getByRole('link', { name })).toBeInTheDocument()
     }
     expect(within(desktopBar).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
+    expect(within(desktopBar).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
 
     fireEvent.click(within(desktopBar).getByRole('button', { name: /Profile/ }))
@@ -124,9 +125,34 @@ describe('Header authenticated state', () => {
     expect(within(desktopBar).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(within(desktopBar).getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
     expect(within(desktopBar).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
+    // Regular community members must NOT see My Tour Guide in My Travels
+    expect(within(desktopBar).queryByRole('link', { name: 'My Tour Guide' })).not.toBeInTheDocument()
 
     expect(screen.queryByRole('button', { name: 'Features' })).not.toBeInTheDocument()
     expect(screen.getByText('Profile')).toBeInTheDocument()
+  })
+
+  it('shows My Tour Guide inside My Travels ONLY for verified tour guides on desktop and mobile', () => {
+    renderWithAuth({
+      isAuthenticated: true,
+      isLoading: false,
+      user: {
+        id: 'guide-1',
+        fullName: 'Ekaette Guide',
+        email: 'guide@example.com',
+        role: 'user',
+        isVerifiedTourGuide: true,
+      },
+    })
+
+    const desktopBar = screen.getByTestId('desktop-header-bar')
+    fireEvent.click(within(desktopBar).getByRole('button', { name: /Profile/ }))
+    fireEvent.click(within(desktopBar).getByRole('button', { name: 'My Travels' }))
+    expect(within(desktopBar).getByRole('link', { name: 'My Tour Guide' })).toHaveAttribute('href', '/my-tour-guide')
+
+    const drawer = screen.getByRole('navigation', { name: 'Mobile navigation' })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'My Travels' }))
+    expect(within(drawer).getByRole('link', { name: 'My Tour Guide' })).toHaveAttribute('href', '/my-tour-guide')
   })
 
   it('keeps Notifications out of the desktop header bar while showing avatar, Notifications, and Hamburger on mobile only', async () => {
@@ -170,6 +196,7 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getByRole('link', { name: 'Feed' })).toHaveAttribute('href', '/social')
     expect(within(drawer).getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/destinations')
     expect(within(drawer).getByRole('link', { name: 'Group Trips' })).toHaveAttribute('href', '/group-travel')
+    expect(within(drawer).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(drawer).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
     expect(within(drawer).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
     expect(within(drawer).getByText('Appearance')).toBeInTheDocument()
@@ -189,6 +216,7 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
     expect(within(drawer).getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
     expect(within(drawer).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
+    expect(within(drawer).queryByRole('link', { name: 'My Tour Guide' })).not.toBeInTheDocument()
   })
 
   it('gives an unverified account public navigation plus verification and logout only', () => {

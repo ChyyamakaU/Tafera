@@ -174,3 +174,18 @@ export async function deleteAdminGroupTrip(tripId, reason = null) {
     reason ? { reason } : {},
   )
 }
+
+// Tour Guide Verification
+export async function fetchAdminTourGuides(params = {}) {
+  const { data } = await request(`/api/admin/tour-guides${buildQuery(params)}`)
+  return data
+}
+
+export async function verifyAdminTourGuide(guideId, { status, rejectionReason = null }) {
+  const { data } = await csrfJsonRequest(
+    `/api/admin/tour-guides/${encodeURIComponent(guideId)}/verify`,
+    'PATCH',
+    { status, rejectionReason },
+  )
+  return data.application
+}

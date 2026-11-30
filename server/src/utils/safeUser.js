@@ -51,6 +51,15 @@ const toPublicUser = (user) => {
     safeUser.emailVerified = source.emailVerifiedAt !== null
   }
 
+  if (typeof source.isVerifiedTourGuide === 'boolean') {
+    safeUser.isVerifiedTourGuide = source.isVerifiedTourGuide
+  } else if (source.tourGuideProfile !== undefined) {
+    safeUser.isVerifiedTourGuide =
+      source.tourGuideProfile?.verificationStatus === 'verified'
+  } else {
+    safeUser.isVerifiedTourGuide = false
+  }
+
   return safeUser
 }
 
