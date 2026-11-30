@@ -24,10 +24,14 @@ const ACTOR = {
 }
 
 const PUBLIC_ACTOR_KEYS = [
+  'allowPrivateMessages',
   'bio',
   'createdAt',
   'fullName',
   'id',
+  'isIdentityVerified',
+  'isOnline',
+  'isVerifiedTourGuide',
   'profileImage',
 ]
 
@@ -108,6 +112,10 @@ test('notification actor uses the public-profile serializer', () => {
     profileImage: ACTOR.profileImage,
     bio: ACTOR.bio,
     createdAt: ACTOR.createdAt,
+    isIdentityVerified: false,
+    isVerifiedTourGuide: false,
+    allowPrivateMessages: true,
+    isOnline: false,
   })
 })
 

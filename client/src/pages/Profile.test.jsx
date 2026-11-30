@@ -444,6 +444,7 @@ describe('Traveller profile content and photo', () => {
 
     renderProfile()
     await screen.findByRole('button', { name: 'Edit Profile' })
+    expect(screen.getByRole('button', { name: /Switch to (dark|light) mode/i })).toBeInTheDocument()
     expect(screen.queryByTestId('profile-verification-banner')).not.toBeInTheDocument()
     expect(screen.getByText('Verified Member')).toBeInTheDocument()
   })

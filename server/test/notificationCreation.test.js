@@ -17,6 +17,7 @@ const REFERENCE_ID = '33333333-3333-4333-8333-333333333333'
 
 const SUPPORTED_TYPES = [
   'new_follower',
+  'post_like',
   'post_comment',
   'trip_join_request',
   'trip_join_approved',
@@ -84,7 +85,7 @@ test('exposes the supported notification and reference type sets', () => {
   ])
   assert.ok(Object.isFrozen(SUPPORTED_NOTIFICATION_TYPES))
   assert.ok(Object.isFrozen(NOTIFICATION_REFERENCE_TYPES))
-  assert.equal(SUPPORTED_NOTIFICATION_TYPES.includes('post_like'), false)
+  assert.equal(SUPPORTED_NOTIFICATION_TYPES.includes('post_like'), true)
   assert.equal(
     typeof notificationCreationService.createNotification,
     'function',
@@ -180,7 +181,7 @@ test('suppresses self-notifications only after input validation passes', async (
       baseInput({
         recipientId: ACTOR_ID,
         actorId: ACTOR_ID,
-        type: 'post_like',
+        type: 'unsupported_type',
       }),
     ),
     (error) => {
@@ -192,8 +193,8 @@ test('suppresses self-notifications only after input validation passes', async (
   assert.deepEqual(calls, [])
 })
 
-test('rejects post_like and unknown types as unsupported', async () => {
-  for (const type of ['post_like', 'unfollowed', 'NEW_FOLLOWER']) {
+test('rejects unknown types as unsupported', async () => {
+  for (const type of ['unsupported_type', 'unfollowed', 'NEW_FOLLOWER']) {
     const { calls, service } = createService()
 
     await assert.rejects(

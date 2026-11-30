@@ -4,11 +4,14 @@ const { ValidationError } = require('../utils/authErrors')
 
 const SUPPORTED_NOTIFICATION_TYPES = Object.freeze([
   'new_follower',
+  'post_like',
   'post_comment',
   'trip_join_request',
   'trip_join_approved',
   'trip_join_rejected',
 ])
+
+const LIKE_DEDUP_WINDOW_MS = 24 * 60 * 60 * 1000
 
 const NOTIFICATION_REFERENCE_TYPES = Object.freeze([
   'user',
@@ -105,6 +108,51 @@ const createNotificationCreationService = ({ Notification } = {}) => {
     // notify. This is a normal no-op, not an error.
     if (actorId === recipientId) {
       return null
+    }
+
+    // Anti-spam deduplication for post likes: if an unread or recent (< 24h)
+    // like notification already exists for the same (recipient, actor, post),
+    // refresh its timestamp instead of inserting duplicate rows on toggle.
+    if (
+      type === 'post_like' &&
+      referenceType === 'post' &&
+      hasReferenceId &&
+      typeof notificationModel.findOne === 'function'
+    ) {
+      const existing = await notificationModel.findOne({
+        where: {
+          userId: recipientId,
+          actorId,
+          type: 'post_like',
+          referenceType: 'post',
+          referenceId,
+        },
+        order: [['createdAt', 'DESC']],
+        transaction,
+      })
+
+      if (existing) {
+        const createdMs = existing.createdAt
+          ? new Date(existing.createdAt).getTime()
+          : 0
+        const isRecent =
+          createdMs > 0 && Date.now() - createdMs <= LIKE_DEDUP_WINDOW_MS
+        if (!existing.isRead || isRecent) {
+          const now = new Date()
+          if (typeof existing.update === 'function') {
+            await existing.update(
+              { message, updatedAt: now },
+              { transaction },
+            )
+          } else if (typeof notificationModel.update === 'function') {
+            await notificationModel.update(
+              { message, updatedAt: now },
+              { where: { id: existing.id }, transaction },
+            )
+          }
+          return existing
+        }
+      }
     }
 
     return notificationModel.create(

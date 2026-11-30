@@ -2,22 +2,40 @@
 
 const { createPagination } = require('../utils/pagination')
 const {
-  PUBLIC_PROFILE_FIELDS,
+  PUBLIC_PROFILE_QUERY_ATTRIBUTES,
 } = require('../utils/safeUser')
 const { toNotification } = require('../utils/safeNotification')
 const {
   NotificationNotFoundError,
 } = require('../utils/notificationErrors')
 
-const createNotificationService = ({ Notification, User } = {}) => {
+const createNotificationService = ({ Notification, User, TourGuideProfile } = {}) => {
   const notificationModel =
     Notification || require('../models').Notification
   const userModel = User || require('../models').User
+  const tourGuideModel =
+    TourGuideProfile !== undefined
+      ? TourGuideProfile
+      : User
+        ? null
+        : require('../models').TourGuideProfile
 
   const actorInclude = {
     model: userModel,
     as: 'actor',
-    attributes: [...PUBLIC_PROFILE_FIELDS, 'status'],
+    attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES, 'status'],
+    ...(tourGuideModel
+      ? {
+          include: [
+            {
+              model: tourGuideModel,
+              as: 'tourGuideProfile',
+              attributes: ['verificationStatus'],
+              required: false,
+            },
+          ],
+        }
+      : {}),
     required: false,
   }
 

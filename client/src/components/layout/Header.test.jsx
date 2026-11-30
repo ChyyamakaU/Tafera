@@ -3,18 +3,29 @@ import { cleanup, render, screen, waitFor, fireEvent, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../../contexts/AuthContext'
 import Header from './Header'
-import { fetchUnreadCount } from '../../services/notifications'
+import {
+  fetchNotifications,
+  fetchUnreadCount,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../services/notifications'
 import { fetchUnreadMessageCount } from '../../services/messages'
 
 vi.mock('../../services/notifications', () => ({
+  fetchNotifications: vi.fn(),
   fetchUnreadCount: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
+  markNotificationRead: vi.fn(),
 }))
 
 vi.mock('../../services/messages', () => ({
   fetchUnreadMessageCount: vi.fn(),
 }))
 
+const mockFetchNotifications = vi.mocked(fetchNotifications)
 const mockFetchUnreadCount = vi.mocked(fetchUnreadCount)
+const mockMarkAllNotificationsRead = vi.mocked(markAllNotificationsRead)
+const mockMarkNotificationRead = vi.mocked(markNotificationRead)
 const mockFetchUnreadMessageCount = vi.mocked(fetchUnreadMessageCount)
 
 const renderWithAuth = (
@@ -43,7 +54,10 @@ const renderWithAuth = (
 
 beforeEach(() => {
   vi.resetAllMocks()
+  mockFetchNotifications.mockResolvedValue({ notifications: [] })
   mockFetchUnreadCount.mockResolvedValue(0)
+  mockMarkAllNotificationsRead.mockResolvedValue(0)
+  mockMarkNotificationRead.mockResolvedValue({})
   mockFetchUnreadMessageCount.mockResolvedValue(0)
   sessionStorage.clear()
 })
@@ -179,7 +193,7 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getByRole('link', { name: 'My Tour Guide' })).toHaveAttribute('href', '/my-tour-guide')
   })
 
-  it('keeps Notifications out of the desktop header bar while showing avatar, Notifications, and Hamburger on mobile only', async () => {
+  it('renders the Notification Bell without a Theme toggle in desktop and mobile header bars while preserving mobile drawer structure', async () => {
     mockFetchUnreadCount.mockResolvedValue(4)
     renderWithAuth({
       isAuthenticated: true,
@@ -194,18 +208,22 @@ describe('Header authenticated state', () => {
     })
 
     const desktopBar = screen.getByTestId('desktop-header-bar')
-    expect(within(desktopBar).queryByRole('link', { name: /Notifications/i })).not.toBeInTheDocument()
+    expect(
+      await within(desktopBar).findByRole('button', { name: 'Notifications (4 unread)' }),
+    ).toBeInTheDocument()
     expect(within(desktopBar).getByAltText("Ada Traveller's avatar")).toHaveAttribute('src', 'https://example.com/ada.jpg')
-    expect(within(desktopBar).getAllByRole('button', { name: /Switch to (dark|light) mode/i }).length).toBeGreaterThan(0)
+    expect(within(desktopBar).queryByRole('button', { name: /Switch to (dark|light) mode/i })).not.toBeInTheDocument()
 
     const mobileBar = screen.getByTestId('mobile-header-bar')
     expect(mobileBar.className).toContain('md:hidden')
-    // Left: logo, Center: avatar only (no name / no My Travels), Far right: Notifications + Hamburger (no theme toggle)
+    // Left: logo, Center: avatar only (no name / no My Travels), Far right: Bell + Hamburger (no theme toggle)
     expect(within(mobileBar).getByAltText("Ada Traveller's avatar")).toBeInTheDocument()
     expect(within(mobileBar).queryByText('Ada Traveller')).not.toBeInTheDocument()
     expect(within(mobileBar).queryByText('My Travels')).not.toBeInTheDocument()
+    expect(
+      await within(mobileBar).findByRole('button', { name: 'Notifications (4 unread)' }),
+    ).toBeInTheDocument()
     expect(within(mobileBar).queryByRole('button', { name: /Switch to (dark|light) mode/i })).not.toBeInTheDocument()
-    expect(await within(mobileBar).findByRole('link', { name: 'Notifications (4 unread)' })).toHaveAttribute('href', '/notifications')
     expect(within(mobileBar).getByRole('button', { name: 'Toggle navigation menu' })).toBeInTheDocument()
 
     // Mobile drawer orders sections top-to-bottom:
@@ -371,5 +389,79 @@ describe('Header logout', () => {
     fireEvent.click(screen.getByText('Profile'))
     const desktopInboxLinks = screen.getAllByRole('link', { name: /Inbox/i })
     expect(desktopInboxLinks.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('opens the notifications popover from the Header Bell, renders like/comment/follow updates, and marks all read', async () => {
+    mockFetchUnreadCount.mockResolvedValue(2)
+    mockFetchNotifications.mockResolvedValue({
+      notifications: [
+        {
+          id: 'notif-like-1',
+          type: 'post_like',
+          message: 'Chinedu Okafor liked your post.',
+          referenceType: 'post',
+          referenceId: 'post-42',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+          actor: { id: 'user-2', fullName: 'Chinedu Okafor', isIdentityVerified: true },
+        },
+        {
+          id: 'notif-follow-1',
+          type: 'new_follower',
+          message: 'Amina Bello started following you.',
+          referenceType: 'user',
+          referenceId: 'user-3',
+          isRead: false,
+          createdAt: new Date().toISOString(),
+          actor: { id: 'user-3', fullName: 'Amina Bello' },
+        },
+        {
+          id: 'notif-comment-1',
+          type: 'post_comment',
+          message: 'Tunde Bakare commented on your post.',
+          referenceType: 'comment',
+          referenceId: 'comment-9',
+          isRead: true,
+          createdAt: new Date().toISOString(),
+          actor: { id: 'user-4', fullName: 'Tunde Bakare' },
+        },
+      ],
+    })
+
+    renderWithAuth({
+      isAuthenticated: true,
+      isEmailVerified: true,
+      isLoading: false,
+      user: { id: '1', fullName: 'Adaeze Nwosu', email: 'adaeze@example.com', role: 'user' },
+    })
+
+    const desktopBar = screen.getByTestId('desktop-header-bar')
+    const bellButton = await within(desktopBar).findByRole('button', {
+      name: 'Notifications (2 unread)',
+    })
+    fireEvent.click(bellButton)
+
+    const popover = await within(desktopBar).findByRole('dialog', {
+      name: 'Notifications',
+    })
+    expect(await within(popover).findByText('Chinedu Okafor liked your post.')).toBeInTheDocument()
+    expect(within(popover).getByText('Amina Bello started following you.')).toBeInTheDocument()
+    expect(within(popover).getByText('Tunde Bakare commented on your post.')).toBeInTheDocument()
+    expect(within(popover).getByRole('link', { name: 'View all notifications' })).toHaveAttribute(
+      'href',
+      '/notifications',
+    )
+
+    // Mark all read clears the badge count
+    mockFetchUnreadCount.mockResolvedValue(0)
+    fireEvent.click(within(popover).getByRole('button', { name: 'Mark all read' }))
+    await waitFor(() => expect(mockMarkAllNotificationsRead).toHaveBeenCalledTimes(1))
+    await waitFor(() => {
+      expect(within(desktopBar).getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    })
+
+    // Pressing Escape closes the popover
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(within(desktopBar).queryByRole('dialog', { name: 'Notifications' })).not.toBeInTheDocument()
   })
 })

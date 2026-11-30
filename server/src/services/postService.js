@@ -8,6 +8,9 @@ const {
 } = require('../utils/safeDestination')
 const { PUBLIC_POST_FIELDS, toPost } = require('../utils/safePost')
 const { PUBLIC_PROFILE_FIELDS } = require('../utils/safeUser')
+const {
+  createNotificationCreationService,
+} = require('./notificationCreationService')
 const cloudinary = require('../config/cloudinary')
 const { CloudinaryUploadError } = require('../utils/destinationErrors')
 const { logSecurityEvent } = require('../utils/securityLog')
@@ -29,6 +32,8 @@ const createPostService = ({
   PostLike,
   SavedPost,
   Follow,
+  Notification,
+  notificationCreationService,
 } = {}) => {
   const postModel = Post || require('../models').Post
   const userModel = User || require('../models').User
@@ -40,6 +45,13 @@ const createPostService = ({
   const postLikeModel = PostLike || (Post ? null : require('../models').PostLike)
   const savedPostModel = SavedPost || (Post ? null : require('../models').SavedPost)
   const followModel = Follow || require('../models').Follow
+  const notifications =
+    notificationCreationService ||
+    (Notification
+      ? createNotificationCreationService({ Notification })
+      : Post
+        ? null
+        : createNotificationCreationService())
 
   const destinationImagesInclude = {
     model: imageModel,
@@ -188,7 +200,7 @@ const createPostService = ({
   const assertVisiblePostExists = async (postId) => {
     const post = await postModel.findOne({
       where: { id: postId },
-      attributes: ['id'],
+      attributes: ['id', 'userId'],
       include: [authorInclude],
     })
 
@@ -333,7 +345,8 @@ const createPostService = ({
   }
 
   const likePost = async (userId, postId) => {
-    await assertVisiblePostExists(postId)
+    const post = await assertVisiblePostExists(postId)
+    const recipientId = post.userId || post.author?.id || null
 
     try {
       await postLikeModel.findOrCreate({
@@ -343,6 +356,30 @@ const createPostService = ({
     } catch (error) {
       if (error?.name !== 'SequelizeUniqueConstraintError') {
         throw error
+      }
+    }
+
+    // Notify post author when liked by another traveller (skip self-likes;
+    // deduplication inside notificationCreationService prevents toggle spam).
+    if (notifications && recipientId && recipientId !== userId) {
+      try {
+        const actor =
+          userModel && typeof userModel.findByPk === 'function'
+            ? await userModel.findByPk(userId, {
+                attributes: ['id', 'fullName'],
+              })
+            : null
+        const actorName = actor?.fullName?.trim() || 'Someone'
+        await notifications.createNotification({
+          recipientId,
+          actorId: userId,
+          type: 'post_like',
+          message: `${actorName} liked your post.`,
+          referenceType: 'post',
+          referenceId: postId,
+        })
+      } catch {
+        // Notification failure should never break liking a post.
       }
     }
 

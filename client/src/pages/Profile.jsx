@@ -5,6 +5,7 @@ import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import { useAuth } from '../contexts/AuthContext'
+import { useTheme } from '../contexts/ThemeContext'
 import { getProfile, updateProfile, uploadProfileImage } from '../services/auth'
 import { getFollowers, getFollowing } from '../services/users'
 import { getErrorMessage, getFieldErrors } from '../services/errors'
@@ -21,6 +22,7 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export default function Profile() {
   const { user: authUser, isAuthenticated, isLoading: authLoading } = useAuth()
+  const { isDark, toggleTheme } = useTheme()
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(true)
@@ -218,7 +220,18 @@ export default function Profile() {
                 <span className="text-xs font-medium text-tafera-text-muted">Following</span>
               </button>
             </div>
-            <Button className="mt-4" onClick={() => { setError(null); setIsEditing(true) }}>Edit Profile</Button>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button onClick={() => { setError(null); setIsEditing(true) }}>Edit Profile</Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={toggleTheme}
+                aria-pressed={isDark}
+                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {isDark ? 'Light mode' : 'Dark mode'}
+              </Button>
+            </div>
           </div>
 
           {isEditing && <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-2">

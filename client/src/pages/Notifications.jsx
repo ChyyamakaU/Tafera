@@ -4,6 +4,7 @@ import { fetchNotifications, markAllNotificationsRead, markNotificationRead } fr
 
 const notificationTarget = (item) => {
   if (item.referenceType === 'post' && item.referenceId) return `/social?post=${encodeURIComponent(item.referenceId)}`
+  if (item.referenceType === 'trip' && item.referenceId) return `/trips/${encodeURIComponent(item.referenceId)}`
   if (item.actor?.id) return `/users/${encodeURIComponent(item.actor.id)}`
   return '/notifications'
 }
