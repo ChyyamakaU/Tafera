@@ -6,10 +6,12 @@ const { ValidationError } = require('../utils/authErrors')
 const {
   PUBLIC_PROFILE_FIELDS,
   PUBLIC_PROFILE_QUERY_ATTRIBUTES,
+  resolveIsOnline,
   toPublicProfile,
 } = require('../utils/safeUser')
 const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
+const { touchUserPresence } = require('../utils/presenceTracker')
 
 const createProfileService = ({ User, TourGuideProfile } = {}) => {
   const userModel = User || require('../models').User
@@ -75,8 +77,19 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
           row.username !== OFFICIAL_SYSTEM_USERNAME &&
           row.email !== SYSTEM_USER_EMAIL,
       )
-      .slice(0, safeLimit)
       .map((row) => toPublicProfile(row))
+      .sort((a, b) => Number(b.isOnline) - Number(a.isOnline))
+      .slice(0, safeLimit)
+  }
+
+  const touchPresence = async (user) => {
+    const nowMs = Date.now()
+    await touchUserPresence({ user, userModel, force: true, nowMs })
+    const source =
+      typeof user?.get === 'function' ? user.get({ plain: true }) : { ...user }
+    return {
+      isOnline: resolveIsOnline({ ...source, lastActiveAt: new Date(nowMs) }, nowMs),
+    }
   }
 
   // Authentication middleware is authoritative for the current account ID.
@@ -106,6 +119,7 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
   return {
     getPublicProfile,
     discoverTravellers,
+    touchPresence,
     getUserById,
     updateOwnProfile,
   }

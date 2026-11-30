@@ -358,5 +358,22 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
     renderPublicProfile('user-1')
     expect(await screen.findByText('Private messages paused')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('online-indicator')).not.toBeInTheDocument()
+  })
+
+  it('shows the online indicator dot and Active now label when the member is online', async () => {
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+      profileImage: 'https://example.com/ada.jpg',
+      isOnline: true,
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 0 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 0 } })
+
+    renderPublicProfile('user-1')
+    expect(await screen.findByTestId('online-indicator')).toBeInTheDocument()
+    expect(screen.getByText('Active now')).toBeInTheDocument()
   })
 })

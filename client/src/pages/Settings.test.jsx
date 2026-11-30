@@ -122,12 +122,21 @@ describe('Settings page', () => {
     expect(allowPrivateToggle).toBeChecked()
     fireEvent.click(allowPrivateToggle)
     expect(allowPrivateToggle).not.toBeChecked()
+
+    const showOnlineToggle = screen.getByRole('checkbox', {
+      name: /Show when I'm online/i,
+    })
+    expect(showOnlineToggle).toBeChecked()
+    fireEvent.click(showOnlineToggle)
+    expect(showOnlineToggle).not.toBeChecked()
+
     fireEvent.click(screen.getByRole('button', { name: 'Save Privacy Settings' }))
     await waitFor(() =>
       expect(updateSettings).toHaveBeenCalledWith(
         expect.objectContaining({
           profileVisibility: 'members_only',
           allowPrivateMessages: false,
+          showOnlineStatus: false,
         }),
       ),
     )

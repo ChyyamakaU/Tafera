@@ -563,6 +563,8 @@ describe('Direct Messages API (/api/messages)', () => {
       assert.equal(listRes.json.data.conversations.length, 1)
       assert.equal(listRes.json.data.conversations[0].isSystemConversation, true)
       assert.equal(listRes.json.data.conversations[0].otherParticipant.isOfficialSystem, true)
+      assert.equal(listRes.json.data.conversations[0].otherParticipant.isOnline, false)
+      assert.equal(Object.hasOwn(listRes.json.data.conversations[0].otherParticipant, 'lastActiveAt'), false)
       assert.equal(listRes.json.data.conversations[0].otherParticipant.fullName, 'Tafera Team')
 
       // 2. Opening the welcome thread marks it read

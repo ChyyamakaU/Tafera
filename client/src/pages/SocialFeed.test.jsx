@@ -146,12 +146,12 @@ describe('SocialFeed', () => {
     const mockTravellers = [
       { id: user.id, fullName: 'Current User', username: 'me' },
       { id: 'sys-tafera', fullName: 'Tafera Team', username: 'tafera' },
-      { id: 'trav-1', fullName: 'Adaeze Nwosu', username: 'adaeze', city: 'Lagos', state: 'Lagos' },
-      { id: 'trav-2', fullName: 'Chinedu Okafor', username: 'chinedu', city: 'Enugu', state: 'Enugu' },
-      { id: 'trav-3', fullName: 'Amina Bello', username: 'amina', city: 'Abuja', state: 'FCT' },
-      { id: 'trav-4', fullName: 'Tunde Bakare', username: 'tunde', city: 'Ibadan', state: 'Oyo' },
-      { id: 'trav-5', fullName: 'Kemi Adeyemi', username: 'kemi', city: 'Calabar', state: 'Cross River' },
-      { id: 'trav-6', fullName: 'Ibrahim Danjuma', username: 'ibrahim', city: 'Kano', state: 'Kano' },
+      { id: 'trav-1', fullName: 'Adaeze Nwosu', username: 'adaeze', city: 'Lagos', state: 'Lagos', isOnline: false },
+      { id: 'trav-2', fullName: 'Chinedu Okafor', username: 'chinedu', city: 'Enugu', state: 'Enugu', isOnline: true },
+      { id: 'trav-3', fullName: 'Amina Bello', username: 'amina', city: 'Abuja', state: 'FCT', isOnline: false },
+      { id: 'trav-4', fullName: 'Tunde Bakare', username: 'tunde', city: 'Ibadan', state: 'Oyo', isOnline: true },
+      { id: 'trav-5', fullName: 'Kemi Adeyemi', username: 'kemi', city: 'Calabar', state: 'Cross River', isOnline: false },
+      { id: 'trav-6', fullName: 'Ibrahim Danjuma', username: 'ibrahim', city: 'Kano', state: 'Kano', isOnline: false },
     ]
     fetchDiscoverTravellers.mockResolvedValueOnce(mockTravellers)
 
@@ -164,6 +164,10 @@ describe('SocialFeed', () => {
 
     const links = listContainer.querySelectorAll('a[href^="/users/"]')
     expect(links.length).toBe(7) // 6 travellers + 1 unique story author (author-1)
+    // Online travellers appear first with emerald presence dots
+    expect(links[0]).toHaveTextContent('Chinedu Okafor')
+    expect(links[1]).toHaveTextContent('Tunde Bakare')
+    expect(listContainer.querySelectorAll('[data-testid="online-indicator"]').length).toBe(2)
     expect(listContainer).toHaveTextContent('Adaeze Nwosu')
     expect(listContainer).toHaveTextContent('Kemi Adeyemi')
     expect(listContainer).toHaveTextContent('Ibrahim Danjuma')

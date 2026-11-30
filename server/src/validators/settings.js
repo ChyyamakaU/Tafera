@@ -24,6 +24,7 @@ const updateSettingsSchema = z
     profileVisibility: z.enum(['public', 'members_only']).optional(),
     defaultAnonymousSafetyAlerts: z.boolean().optional(),
     allowPrivateMessages: z.boolean().optional(),
+    showOnlineStatus: z.boolean().optional(),
     allowRequestsFromVerifiedOnly: z.boolean().optional(),
     homeState: z
       .preprocess(

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import OnlineIndicator from '../components/common/OnlineIndicator'
 import { useAuth } from '../contexts/AuthContext'
 import {
   createPost,
@@ -1249,12 +1250,14 @@ export default function SocialFeed() {
               ...(discovery.travellers || []),
               ...(discovery.stories || []).map((post) => post.author),
             ]
-            const people = candidates.filter((person) => {
-              if (!person?.id || seen.has(person.id)) return false
-              if (person.username === 'tafera') return false
-              seen.add(person.id)
-              return true
-            })
+            const people = candidates
+              .filter((person) => {
+                if (!person?.id || seen.has(person.id)) return false
+                if (person.username === 'tafera') return false
+                seen.add(person.id)
+                return true
+              })
+              .sort((a, b) => Number(Boolean(b.isOnline)) - Number(Boolean(a.isOnline)))
             return people.length ? (
               <div
                 data-testid="discover-travellers-list"
@@ -1267,15 +1270,18 @@ export default function SocialFeed() {
                         to={`/users/${person.id}`}
                         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 hover:underline"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tafera-bg font-semibold text-tafera-primary"
-                        >
-                          {person.profileImage ? (
-                            <img className="h-full w-full object-cover" src={person.profileImage} alt="" />
-                          ) : (
-                            person.fullName?.slice(0, 1) || '?'
-                          )}
+                        <span className="relative inline-flex shrink-0">
+                          <span
+                            aria-hidden="true"
+                            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-tafera-bg font-semibold text-tafera-primary"
+                          >
+                            {person.profileImage ? (
+                              <img className="h-full w-full object-cover" src={person.profileImage} alt="" />
+                            ) : (
+                              person.fullName?.slice(0, 1) || '?'
+                            )}
+                          </span>
+                          <OnlineIndicator isOnline={Boolean(person.isOnline)} />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">

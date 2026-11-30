@@ -8,6 +8,7 @@ const {
 } = require('../config/sessionPolicy')
 const sessionService = require('../services/sessionService')
 const { logSecurityEvent } = require('../utils/securityLog')
+const { touchUserPresence } = require('../utils/presenceTracker')
 const {
   AuthenticationRequiredError,
   SessionInvalidError,
@@ -117,6 +118,9 @@ const createAuthenticate = ({
       role: user.role,
       authVersion: user.authVersion,
     }
+
+    // Non-blocking throttled activity heartbeat (at most once every 2 minutes).
+    void touchUserPresence({ user, userModel }).catch(() => {})
 
     next()
   }

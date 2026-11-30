@@ -16,6 +16,17 @@ export async function fetchDiscoverTravellers(limit = 20) {
   return data.users || []
 }
 
+export async function pingPresence() {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request('/api/users/me/presence', {
+    method: 'POST',
+    headers: {
+      'X-CSRF-Token': csrfToken,
+    },
+  })
+  return data
+}
+
 export async function fetchUserComments(userId, { page = 1, limit = 20 } = {}) {
   const { data } = await request(`/api/users/${userId}/comments?page=${page}&limit=${limit}`)
   return data

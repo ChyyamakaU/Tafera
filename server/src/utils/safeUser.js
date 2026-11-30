@@ -56,6 +56,10 @@ const resolveIsVerifiedTourGuide = (source) => {
   return false
 }
 
+const ONLINE_WINDOW_MS = 5 * 60 * 1000
+const SYSTEM_ACCOUNT_USERNAME = 'tafera'
+const SYSTEM_ACCOUNT_EMAIL = 'welcome@tafera.app'
+
 const resolveAllowPrivateMessages = (source) => {
   if (!source || typeof source !== 'object') return true
   if (typeof source.allowPrivateMessages === 'boolean') {
@@ -69,6 +73,32 @@ const resolveAllowPrivateMessages = (source) => {
     return source.preferences.allowPrivateMessages
   }
   return true
+}
+
+const resolveIsOnline = (source, nowMs = Date.now()) => {
+  if (!source || typeof source !== 'object') return false
+  if (
+    source.username === SYSTEM_ACCOUNT_USERNAME ||
+    source.email === SYSTEM_ACCOUNT_EMAIL
+  ) {
+    return false
+  }
+  if (
+    source.preferences &&
+    typeof source.preferences === 'object' &&
+    source.preferences.showOnlineStatus === false
+  ) {
+    return false
+  }
+  if (source.lastActiveAt !== undefined && source.lastActiveAt !== null) {
+    const ts = new Date(source.lastActiveAt).getTime()
+    if (Number.isNaN(ts)) return false
+    return nowMs - ts <= ONLINE_WINDOW_MS
+  }
+  if (typeof source.isOnline === 'boolean') {
+    return source.isOnline
+  }
+  return false
 }
 
 // Adds derived, non-sensitive verification flags for API responses. The raw
@@ -119,6 +149,7 @@ const PUBLIC_PROFILE_QUERY_ATTRIBUTES = Object.freeze([
   ...PUBLIC_PROFILE_FIELDS,
   'identityVerificationStatus',
   'preferences',
+  'lastActiveAt',
 ])
 
 const PUBLIC_PROFILE_RESPONSE_FIELDS = Object.freeze([
@@ -126,6 +157,7 @@ const PUBLIC_PROFILE_RESPONSE_FIELDS = Object.freeze([
   'isIdentityVerified',
   'isVerifiedTourGuide',
   'allowPrivateMessages',
+  'isOnline',
 ])
 
 const toPublicProfile = (user) => {
@@ -145,11 +177,13 @@ const toPublicProfile = (user) => {
   profile.isIdentityVerified = resolveIsIdentityVerified(source)
   profile.isVerifiedTourGuide = resolveIsVerifiedTourGuide(source)
   profile.allowPrivateMessages = resolveAllowPrivateMessages(source)
+  profile.isOnline = resolveIsOnline(source)
 
   return profile
 }
 
 module.exports = {
+  ONLINE_WINDOW_MS,
   SAFE_USER_FIELDS,
   PUBLIC_PROFILE_FIELDS,
   PUBLIC_PROFILE_QUERY_ATTRIBUTES,
@@ -157,6 +191,7 @@ module.exports = {
   resolveIsIdentityVerified,
   resolveIsVerifiedTourGuide,
   resolveAllowPrivateMessages,
+  resolveIsOnline,
   toSafeUser,
   toPublicUser,
   toPublicProfile,

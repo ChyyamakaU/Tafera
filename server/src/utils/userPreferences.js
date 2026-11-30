@@ -12,6 +12,7 @@ const DEFAULT_USER_PREFERENCES = Object.freeze({
   profileVisibility: 'public',
   defaultAnonymousSafetyAlerts: false,
   allowPrivateMessages: true,
+  showOnlineStatus: true,
   allowRequestsFromVerifiedOnly: false,
   homeState: null,
   homeCity: null,
@@ -34,6 +35,10 @@ const normalizeUserPreferences = (raw = {}) => {
       typeof source.allowPrivateMessages === 'boolean'
         ? source.allowPrivateMessages
         : DEFAULT_USER_PREFERENCES.allowPrivateMessages,
+    showOnlineStatus:
+      typeof source.showOnlineStatus === 'boolean'
+        ? source.showOnlineStatus
+        : DEFAULT_USER_PREFERENCES.showOnlineStatus,
     allowRequestsFromVerifiedOnly: Boolean(source.allowRequestsFromVerifiedOnly),
     homeState:
       typeof source.homeState === 'string' && source.homeState.trim()
@@ -81,6 +86,9 @@ const mergeUserPreferences = (existing, patch = {}) => {
   }
   if (patch.allowPrivateMessages !== undefined) {
     next.allowPrivateMessages = Boolean(patch.allowPrivateMessages)
+  }
+  if (patch.showOnlineStatus !== undefined) {
+    next.showOnlineStatus = Boolean(patch.showOnlineStatus)
   }
   if (patch.allowRequestsFromVerifiedOnly !== undefined) {
     next.allowRequestsFromVerifiedOnly = Boolean(patch.allowRequestsFromVerifiedOnly)

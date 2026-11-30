@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import OnlineIndicator from '../components/common/OnlineIndicator'
 import { getFollowers, getFollowing, getPublicProfile } from '../services/users'
 import {
   fetchConversations,
@@ -51,8 +52,11 @@ function OfficialBadge() {
   )
 }
 
-function ParticipantAvatar({ participant, size = 'md' }) {
+function ParticipantAvatar({ participant, size = 'md', showOnline = true }) {
   const sizeClass = size === 'sm' ? 'h-9 w-9 text-xs' : 'h-11 w-11 text-sm'
+  const isOnline =
+    showOnline && !participant?.isOfficialSystem && Boolean(participant?.isOnline)
+
   if (participant?.isOfficialSystem) {
     return (
       <span
@@ -63,24 +67,30 @@ function ParticipantAvatar({ participant, size = 'md' }) {
       </span>
     )
   }
-  if (participant?.profileImage) {
-    return (
-      <img
-        src={participant.profileImage}
-        alt={participant.fullName || 'Member'}
-        className={`shrink-0 rounded-full border border-tafera-border object-cover ${sizeClass}`}
-      />
-    )
-  }
+
   const initial = (participant?.fullName || participant?.username || 'T')
     .slice(0, 1)
     .toUpperCase()
+
   return (
-    <span
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-tafera-border bg-tafera-surface font-semibold text-tafera-primary ${sizeClass}`}
-      aria-hidden="true"
-    >
-      {initial}
+    <span className="relative inline-flex shrink-0">
+      {participant?.profileImage ? (
+        <span className={`inline-flex overflow-hidden rounded-full border border-tafera-border ${sizeClass}`}>
+          <img
+            src={participant.profileImage}
+            alt={participant.fullName || 'Member'}
+            className="h-full w-full object-cover"
+          />
+        </span>
+      ) : (
+        <span
+          className={`inline-flex items-center justify-center overflow-hidden rounded-full border border-tafera-border bg-tafera-surface font-semibold text-tafera-primary ${sizeClass}`}
+          aria-hidden="true"
+        >
+          {initial}
+        </span>
+      )}
+      <OnlineIndicator isOnline={isOnline} ringClass="ring-tafera-card" />
     </span>
   )
 }
@@ -886,11 +896,17 @@ export default function Inbox() {
                           </>
                         )}
                       </div>
-                      {headerParticipant?.username && (
-                        <p className="truncate text-xs text-tafera-text-muted">
-                          @{headerParticipant.username}
-                        </p>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-tafera-text-muted">
+                        {headerParticipant?.username && (
+                          <span className="truncate">@{headerParticipant.username}</span>
+                        )}
+                        {!headerParticipant?.isOfficialSystem && headerParticipant?.isOnline && (
+                          <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            Active now
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

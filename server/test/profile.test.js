@@ -190,6 +190,7 @@ test('public profile serialization exposes only the public allowlist', () => {
     isIdentityVerified: false,
     isVerifiedTourGuide: false,
     allowPrivateMessages: true,
+    isOnline: false,
   })
 
   const serialized = JSON.stringify(profile)
@@ -199,6 +200,7 @@ test('public profile serialization exposes only the public allowlist', () => {
     'authVersion',
     'emailVerified',
     'emailVerifiedAt',
+    'lastActiveAt',
     'role',
     'status',
     'updatedAt',
@@ -283,24 +285,27 @@ test('profile updates pass only the validated input to the user record', async (
   assert.deepEqual(updates, [{ fullName: 'Grace Hopper', bio: null }])
 })
 
-test('discoverTravellers fetches up to 20 active travellers and excludes viewer and official @tafera account', async () => {
+test('discoverTravellers fetches up to 20 active travellers, sorts online first, and excludes viewer and official @tafera account', async () => {
   const calls = []
   const viewerId = '00000000-0000-0000-0000-000000000001'
+  const recent = new Date(Date.now() - 60 * 1000)
+  const stale = new Date(Date.now() - 10 * 60 * 1000)
   const User = {
     async findAll(options) {
       calls.push(options)
       return [
-        buildUser({ id: viewerId, fullName: 'Current Viewer', username: 'viewer' }),
+        buildUser({ id: viewerId, fullName: 'Current Viewer', username: 'viewer', lastActiveAt: recent }),
         buildUser({
           id: '00000000-0000-0000-0000-000000000099',
           fullName: 'Tafera Team',
           username: 'tafera',
           email: 'welcome@tafera.app',
+          lastActiveAt: recent,
         }),
-        buildUser({ id: '00000000-0000-0000-0000-000000000002', fullName: 'Chidi Okafor', username: 'chidi' }),
-        buildUser({ id: '00000000-0000-0000-0000-000000000003', fullName: 'Amina Bello', username: 'amina' }),
-        buildUser({ id: '00000000-0000-0000-0000-000000000004', fullName: 'Tunde Bakare', username: 'tunde' }),
-        buildUser({ id: '00000000-0000-0000-0000-000000000005', fullName: 'Zainab Musa', username: 'zainab' }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000002', fullName: 'Chidi Okafor', username: 'chidi', lastActiveAt: stale }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000003', fullName: 'Amina Bello', username: 'amina', lastActiveAt: recent, preferences: { showOnlineStatus: false } }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000004', fullName: 'Tunde Bakare', username: 'tunde', lastActiveAt: recent }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000005', fullName: 'Zainab Musa', username: 'zainab', lastActiveAt: recent }),
       ]
     },
   }
@@ -310,8 +315,129 @@ test('discoverTravellers fetches up to 20 active travellers and excludes viewer 
 
   assert.equal(calls.length, 1)
   assert.equal(calls[0].limit, 20)
+  // Online travellers (Tunde & Zainab) sort ahead of offline/hidden travellers (Chidi & Amina)
   assert.deepEqual(
-    discovered.map((u) => u.fullName),
-    ['Chidi Okafor', 'Amina Bello', 'Tunde Bakare', 'Zainab Musa'],
+    discovered.map((u) => [u.fullName, u.isOnline]),
+    [
+      ['Tunde Bakare', true],
+      ['Zainab Musa', true],
+      ['Chidi Okafor', false],
+      ['Amina Bello', false],
+    ],
   )
+  // Raw lastActiveAt is never leaked
+  for (const item of discovered) {
+    assert.equal(Object.hasOwn(item, 'lastActiveAt'), false)
+  }
+})
+
+test('presence calculation respects 5-minute window, showOnlineStatus preference, and POST /api/users/me/presence', async () => {
+  const http = require('node:http')
+  const express = require('express')
+  const { createUsersRouter } = require('../src/routes/users')
+  const { getCsrfToken } = require('../src/utils/csrf')
+  const errorHandler = require('../src/middlewares/errorHandler')
+  const { clearPresenceCache } = require('../src/utils/presenceTracker')
+
+  clearPresenceCache()
+
+  const recent = new Date(Date.now() - 2 * 60 * 1000)
+  const expired = new Date(Date.now() - 6 * 60 * 1000)
+
+  assert.equal(toPublicProfile(buildUser({ lastActiveAt: recent })).isOnline, true)
+  assert.equal(toPublicProfile(buildUser({ lastActiveAt: expired })).isOnline, false)
+  assert.equal(
+    toPublicProfile(buildUser({ lastActiveAt: recent, preferences: { showOnlineStatus: false } })).isOnline,
+    false,
+  )
+  assert.equal(
+    toPublicProfile(buildUser({ username: 'tafera', email: 'welcome@tafera.app', lastActiveAt: recent })).isOnline,
+    false,
+  )
+
+  const userRecord = buildUser({
+    id: '00000000-0000-0000-0000-000000000010',
+    lastActiveAt: null,
+    preferences: { showOnlineStatus: true },
+  })
+
+  const User = {
+    async findByPk(id) {
+      return id === userRecord.id ? userRecord : null
+    },
+    async update(values, { where }) {
+      if (where.id === userRecord.id) {
+        Object.assign(userRecord, values)
+        return [1]
+      }
+      return [0]
+    },
+  }
+
+  const csrfSecret = 'a'.repeat(64)
+  const csrfToken = getCsrfToken({ csrfSecret })
+  const router = createUsersRouter({
+    User,
+    profileService: createProfileService({ User }),
+    sessions: { async destroySession() { return { destroyed: true } } },
+    nodeEnv: 'test',
+  })
+
+  const app = express()
+  app.use(express.json())
+  app.use((req, _res, next) => {
+    const now = Date.now()
+    req.session = {
+      userId: userRecord.id,
+      roleAtLogin: 'user',
+      authVersion: userRecord.authVersion,
+      createdAt: now,
+      lastSeenAt: now,
+      absoluteExpiresAt: now + 60_000,
+      csrfSecret,
+    }
+    next()
+  })
+  app.use('/api/users', router)
+  app.use(errorHandler)
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s))
+  })
+
+  const postPresence = () =>
+    new Promise((resolve, reject) => {
+      const { port } = server.address()
+      const req = http.request(
+        {
+          hostname: '127.0.0.1',
+          port,
+          path: '/api/users/me/presence',
+          method: 'POST',
+          headers: { 'X-CSRF-Token': csrfToken },
+        },
+        (res) => {
+          let raw = ''
+          res.on('data', (chunk) => { raw += chunk })
+          res.on('end', () => resolve({ status: res.statusCode, json: JSON.parse(raw) }))
+        },
+      )
+      req.on('error', reject)
+      req.end()
+    })
+
+  try {
+    const first = await postPresence()
+    assert.equal(first.status, 200)
+    assert.equal(first.json.data.isOnline, true)
+    assert.ok(userRecord.lastActiveAt instanceof Date)
+
+    // When showOnlineStatus is false, presence ping returns isOnline: false
+    userRecord.preferences = { showOnlineStatus: false }
+    const second = await postPresence()
+    assert.equal(second.status, 200)
+    assert.equal(second.json.data.isOnline, false)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
 })

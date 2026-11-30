@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import OnlineIndicator from '../components/common/OnlineIndicator'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import {
@@ -189,18 +190,43 @@ export default function PublicProfile() {
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            {profile.profileImage && (
-              <img
-                src={profile.profileImage}
-                alt={`${profile.fullName}'s profile picture`}
-                className="w-24 h-24 rounded-full border border-tafera-border object-cover mb-4"
-              />
+            {(profile.profileImage || profile.isOnline) && (
+              <div className="relative mb-4 inline-flex shrink-0">
+                {profile.profileImage ? (
+                  <span className="inline-flex h-24 w-24 overflow-hidden rounded-full border border-tafera-border">
+                    <img
+                      src={profile.profileImage}
+                      alt={`${profile.fullName}'s profile picture`}
+                      className="h-full w-full object-cover"
+                    />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-tafera-border bg-tafera-surface text-2xl font-bold text-tafera-primary"
+                  >
+                    {(profile.fullName || 'T').slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <OnlineIndicator
+                  isOnline={Boolean(profile.isOnline)}
+                  size="lg"
+                  ringClass="ring-tafera-bg"
+                  className="bottom-1 right-1"
+                />
+              </div>
             )}
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl font-heading font-bold text-tafera-text sm:text-3xl">
                 {profile.fullName}
               </h1>
               <VerifiedBadges user={profile} />
+              {profile.isOnline && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  Active now
+                </span>
+              )}
             </div>
             {profile.username && <p className="mt-1 text-sm text-tafera-text-muted">@{profile.username}</p>}
             {(profile.city || profile.state) && <p className="mt-1 text-sm text-tafera-text-muted">{[profile.city, profile.state, 'Nigeria'].filter(Boolean).join(', ')}</p>}

@@ -7,6 +7,9 @@ import {
   verifyEmail as verifyEmailService,
   resendVerification as resendVerificationService,
 } from '../services/auth'
+import { pingPresence } from '../services/users'
+
+const PRESENCE_PING_INTERVAL_MS = 3 * 60 * 1000
 
 export const AuthContext = createContext(null)
 
@@ -43,6 +46,35 @@ export function AuthProvider({ children }) {
       cancelled = true
     }
   }, [])
+
+  // Keep presence active while the user is signed in and the tab is visible.
+  // Initial activity is recorded on GET /api/auth/me; this interval and
+  // visibility listener refresh it every 3 minutes and on tab refocus.
+  useEffect(() => {
+    if (!isAuthenticated || typeof document === 'undefined') return undefined
+
+    let active = true
+    const sendHeartbeat = () => {
+      if (!active || document.visibilityState !== 'visible') return
+      void pingPresence().catch(() => {
+        // Presence pings are best-effort and must never surface errors.
+      })
+    }
+
+    const intervalId = setInterval(sendHeartbeat, PRESENCE_PING_INTERVAL_MS)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      active = false
+      clearInterval(intervalId)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [isAuthenticated])
 
   const login = async (credentials) => {
     const response = await loginService(credentials)

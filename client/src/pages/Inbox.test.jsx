@@ -81,6 +81,7 @@ const directConversation = {
     isVerifiedTourGuide: true,
     isOfficialSystem: false,
     allowPrivateMessages: true,
+    isOnline: true,
   },
 }
 
@@ -104,6 +105,7 @@ const incomingRequestConversation = {
     isVerifiedTourGuide: false,
     isOfficialSystem: false,
     allowPrivateMessages: true,
+    isOnline: true,
   },
 }
 
@@ -448,6 +450,9 @@ describe('Inbox page', () => {
 
     renderInbox()
     const input = await screen.findByLabelText('Write a message')
+    // Online participant shows green dot indicator and Active now subtitle
+    expect(screen.getAllByTestId('online-indicator').length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText('Active now')).toBeInTheDocument()
     fireEvent.change(input, { target: { value: 'Yes! Packing my bags now.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 

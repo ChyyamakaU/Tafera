@@ -73,10 +73,12 @@ test('userPreferences normalizes defaults and safely merges partial updates', ()
 
   const merged = mergeUserPreferences(
     { homeState: 'Lagos', notifications: { social: false } },
-    { currency: 'USD', notifications: { safetyAlerts: false } },
+    { currency: 'USD', showOnlineStatus: false, allowPrivateMessages: false, notifications: { safetyAlerts: false } },
   )
   assert.equal(merged.homeState, 'Lagos')
   assert.equal(merged.currency, 'USD')
+  assert.equal(merged.showOnlineStatus, false)
+  assert.equal(merged.allowPrivateMessages, false)
   assert.equal(merged.notifications.social, false)
   assert.equal(merged.notifications.safetyAlerts, false)
   assert.equal(merged.notifications.groupTrips, true)

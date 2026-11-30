@@ -47,6 +47,12 @@ const createProfileController = ({ profileService, commentService, cloudinaryCli
     })
   },
 
+  pingPresence: asyncHandler(async (req, res) => {
+    const user = req.user || (await profileService.getUserById(req.auth.userId))
+    const result = await profileService.touchPresence(user)
+    noStore(res).status(200).json({ data: result })
+  }),
+
   updateMe: asyncHandler(async (req, res) => {
     const input = parseProfileUpdate(req.body)
     const user = await profileService.updateOwnProfile(req.user, input)
