@@ -109,24 +109,32 @@ describe('Header authenticated state', () => {
     expect(screen.queryByRole('link', { name: 'Join for Free' })).not.toBeInTheDocument()
   })
 
-  it('shows authenticated feature links without opening the guest Features menu', () => {
+  it('shows authenticated feature links including Safety with nowrap without opening the guest Features menu', async () => {
+    mockFetchUnreadCount.mockResolvedValue(2)
+    mockFetchUnreadMessageCount.mockResolvedValue(5)
     renderWithAuth({
       isAuthenticated: true,
       isLoading: false,
-      user: { id: '1', email: 'test@example.com', role: 'user' },
+      user: { id: '1', fullName: 'Chinedu Okafor', email: 'chinedu@example.com', role: 'user' },
     })
     const desktopBar = screen.getByTestId('desktop-header-bar')
-    for (const name of ['Feed', 'Explore', 'Group Trips', 'Tour Guides', 'Scrapbook']) {
-      expect(within(desktopBar).getByRole('link', { name })).toBeInTheDocument()
+    for (const name of ['Feed', 'Explore', 'Group Trips', 'Tour Guides', 'Scrapbook', 'Safety']) {
+      const link = within(desktopBar).getByRole('link', { name })
+      expect(link).toBeInTheDocument()
+      expect(link.className).toContain('whitespace-nowrap')
     }
     expect(within(desktopBar).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
-    // Safety Alerts and Inbox must NOT appear in the top-level header bar
-    expect(within(desktopBar).queryByRole('link', { name: 'Safety Alerts' })).not.toBeInTheDocument()
     expect(within(desktopBar).queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument()
     expect(within(desktopBar).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
+    expect(within(desktopBar).getByRole('link', { name: 'Safety' })).toHaveAttribute('href', '/safety')
 
-    fireEvent.click(within(desktopBar).getByRole('button', { name: /Profile/ }))
+    // Falls back to real first-name initial ("C") rather than hardcoded "U"
+    const profileButton = within(desktopBar).getByRole('button', { name: /Profile/ })
+    expect(profileButton).toHaveTextContent('C')
+    expect(profileButton).not.toHaveTextContent('U')
+
+    fireEvent.click(profileButton)
     const desktopTravelsButton = within(desktopBar).getByRole('button', { name: 'My Travels' })
     expect(desktopTravelsButton).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(desktopTravelsButton)
@@ -137,6 +145,12 @@ describe('Header authenticated state', () => {
     expect(within(desktopBar).getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
     // Regular community members must NOT see My Tour Guide in My Travels
     expect(within(desktopBar).queryByRole('link', { name: 'My Tour Guide' })).not.toBeInTheDocument()
+    // Consolidated personal links in Profile dropdown (Inbox & Notifications with unread counts; no duplicate Safety Alerts)
+    expect(await within(desktopBar).findByLabelText('5 unread messages')).toHaveTextContent('5')
+    expect(await within(desktopBar).findByLabelText('2 unread notifications')).toHaveTextContent('2')
+    expect(within(desktopBar).getByRole('link', { name: /Inbox/i })).toHaveAttribute('href', '/inbox')
+    expect(within(desktopBar).getByRole('link', { name: /Notifications/i })).toHaveAttribute('href', '/notifications')
+    expect(within(desktopBar).queryByRole('link', { name: 'Safety Alerts' })).not.toBeInTheDocument()
 
     expect(screen.queryByRole('button', { name: 'Features' })).not.toBeInTheDocument()
     expect(screen.getByText('Profile')).toBeInTheDocument()
@@ -181,6 +195,7 @@ describe('Header authenticated state', () => {
 
     const desktopBar = screen.getByTestId('desktop-header-bar')
     expect(within(desktopBar).queryByRole('link', { name: /Notifications/i })).not.toBeInTheDocument()
+    expect(within(desktopBar).getByAltText("Ada Traveller's avatar")).toHaveAttribute('src', 'https://example.com/ada.jpg')
     expect(within(desktopBar).getAllByRole('button', { name: /Switch to (dark|light) mode/i }).length).toBeGreaterThan(0)
 
     const mobileBar = screen.getByTestId('mobile-header-bar')
@@ -194,21 +209,23 @@ describe('Header authenticated state', () => {
     expect(within(mobileBar).getByRole('button', { name: 'Toggle navigation menu' })).toBeInTheDocument()
 
     // Mobile drawer orders sections top-to-bottom:
-    // 1. Your Profile (name, My Profile, My Travels, Notifications)
-    // 2. Main Navigation Links (Feed, Explore, Group Trips, Scrapbook)
+    // 1. Your Profile (name, My Profile, My Travels, Inbox, Notifications)
+    // 2. Main Navigation Links (Feed, Explore, Group Trips, Tour Guides, Scrapbook, Safety)
     // 3. Appearance (theme toggle)
     // 4. Settings & Log out
     const drawer = screen.getByRole('navigation', { name: 'Mobile navigation' })
     expect(within(drawer).getByText('Ada Traveller')).toBeInTheDocument()
     expect(within(drawer).getByRole('link', { name: /My Profile/i })).toHaveAttribute('href', '/profile')
     expect(within(drawer).getByRole('button', { name: 'My Travels' })).toBeInTheDocument()
+    expect(within(drawer).getByRole('link', { name: /Inbox/i })).toHaveAttribute('href', '/inbox')
     expect(within(drawer).getByRole('link', { name: /Notifications/i })).toHaveAttribute('href', '/notifications')
-    expect(within(drawer).getByRole('link', { name: 'Safety Alerts' })).toHaveAttribute('href', '/safety')
     expect(within(drawer).getByRole('link', { name: 'Feed' })).toHaveAttribute('href', '/social')
     expect(within(drawer).getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/destinations')
     expect(within(drawer).getByRole('link', { name: 'Group Trips' })).toHaveAttribute('href', '/group-travel')
     expect(within(drawer).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(drawer).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
+    expect(within(drawer).getByRole('link', { name: 'Safety' })).toHaveAttribute('href', '/safety')
+    expect(within(drawer).queryByRole('link', { name: 'Safety Alerts' })).not.toBeInTheDocument()
     expect(within(drawer).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
     expect(within(drawer).getByText('Appearance')).toBeInTheDocument()
     expect(within(drawer).getByRole('button', { name: /Theme:/i })).toBeInTheDocument()
@@ -216,11 +233,11 @@ describe('Header authenticated state', () => {
     expect(within(drawer).getAllByRole('button', { name: 'Log out' })).toHaveLength(1)
 
     const drawerText = drawer.textContent
-    expect(drawerText.indexOf('Your Profile')).toBeLessThan(drawerText.indexOf('Notifications'))
-    expect(drawerText.indexOf('Notifications')).toBeLessThan(drawerText.indexOf('Safety Alerts'))
-    expect(drawerText.indexOf('Safety Alerts')).toBeLessThan(drawerText.indexOf('Feed'))
-    expect(drawerText.indexOf('Feed')).toBeLessThan(drawerText.indexOf('Scrapbook'))
-    expect(drawerText.indexOf('Scrapbook')).toBeLessThan(drawerText.indexOf('Appearance'))
+    expect(drawerText.indexOf('Your Profile')).toBeLessThan(drawerText.indexOf('Inbox'))
+    expect(drawerText.indexOf('Inbox')).toBeLessThan(drawerText.indexOf('Notifications'))
+    expect(drawerText.indexOf('Notifications')).toBeLessThan(drawerText.indexOf('Feed'))
+    expect(drawerText.indexOf('Feed')).toBeLessThan(drawerText.indexOf('Safety'))
+    expect(drawerText.indexOf('Safety')).toBeLessThan(drawerText.indexOf('Appearance'))
     expect(drawerText.indexOf('Appearance')).toBeLessThan(drawerText.indexOf('Settings'))
     expect(drawerText.indexOf('Settings')).toBeLessThan(drawerText.indexOf('Log out'))
 

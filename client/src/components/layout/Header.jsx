@@ -11,6 +11,7 @@ const MOBILE_MAIN_NAV = [
   { label: 'Group Trips', to: '/group-travel' },
   { label: 'Tour Guides', to: '/tour-guides' },
   { label: 'Scrapbook', to: '/scrapbooks' },
+  { label: 'Safety', to: '/safety' },
 ]
 
 const BASE_MY_TRAVELS_LINKS = [
@@ -62,6 +63,7 @@ const AUTHENTICATED_NAV = [
   { label: 'Group Trips', to: '/group-travel' },
   { label: 'Tour Guides', to: '/tour-guides' },
   { label: 'Scrapbook', to: '/scrapbooks' },
+  { label: 'Safety', to: '/safety' },
 ]
 
 const PROFILE_FOOTER_ITEMS = [
@@ -290,7 +292,7 @@ export default function Header() {
         <Link
           key={section.label}
           to={section.to}
-          className={`px-2 py-2 rounded-md font-nav font-medium text-sm text-tafera-text transition-colors hover:text-tafera-accent ${isActive(section.to) ? 'text-tafera-primary' : ''}`}
+          className={`whitespace-nowrap px-1.5 lg:px-2 py-2 rounded-md font-nav font-medium text-sm text-tafera-text transition-colors hover:text-tafera-accent ${isActive(section.to) ? 'text-tafera-primary' : ''}`}
           aria-current={isActive(section.to) ? 'page' : undefined}
         >
           {section.label}
@@ -305,7 +307,7 @@ export default function Header() {
       >
         <button
           onClick={() => toggleDropdown(section.label)}
-          className="flex items-center gap-1 px-4 py-2 rounded-md font-nav font-medium text-base text-tafera-text transition-colors hover:text-tafera-accent"
+          className="flex items-center gap-1 whitespace-nowrap px-3 py-2 rounded-md font-nav font-medium text-sm lg:text-base text-tafera-text transition-colors hover:text-tafera-accent"
           aria-haspopup="true"
           aria-expanded={openDropdown === section.label}
           aria-controls={`${section.label.toLowerCase().replaceAll(' ', '-')}-menu`}
@@ -345,25 +347,45 @@ export default function Header() {
     )
   }
 
+  const userAvatar =
+    user?.profileImage || user?.avatarUrl || user?.profilePicture || null
+  const userInitial =
+    (user?.fullName || user?.username || user?.email || 'U')
+      .trim()
+      .slice(0, 1)
+      .toUpperCase() || 'U'
+
   const desktopAuth = () => {
     if (isAuthenticated) {
       return (
         <div ref={profileDropdownRef} className="relative inline-flex items-center">
           <button
             onClick={toggleProfileMenu}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-md font-nav font-medium text-base text-tafera-text transition-colors hover:bg-tafera-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+            className="flex items-center gap-2 whitespace-nowrap px-3 py-1.5 rounded-md font-nav font-medium text-sm lg:text-base text-tafera-text transition-colors hover:bg-tafera-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
             aria-haspopup="true"
             aria-expanded={profileMenuOpen}
           >
-            <span className="w-6 h-6 rounded-full bg-tafera-surface border border-tafera-border flex items-center justify-center text-sm font-semibold text-tafera-text">
-              U
-            </span>
+            {userAvatar ? (
+              <img
+                src={userAvatar}
+                alt={user?.fullName ? `${user.fullName}'s avatar` : 'Profile avatar'}
+                className="h-7 w-7 shrink-0 rounded-full border border-tafera-border object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-tafera-border bg-tafera-surface text-xs font-semibold text-tafera-primary"
+              >
+                {userInitial}
+              </span>
+            )}
             <span>Profile</span>
             <svg
               className="w-4 h-4 text-tafera-text-muted"
               viewBox="0 0 24 24"
               strokeWidth="1.5"
               stroke="currentColor"
+              fill="none"
               aria-hidden="true"
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -499,12 +521,20 @@ export default function Header() {
           </Link>
 
           <Link
-            key="/safety"
-            to="/safety"
+            key="/notifications"
+            to="/notifications"
             onClick={closeProfileMenu}
-            className="font-nav font-medium text-base block px-4 py-2.5 text-tafera-text hover:bg-tafera-surface hover:text-tafera-accent transition-colors"
+            className="flex items-center justify-between px-4 py-2.5 font-nav text-base font-medium text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-accent"
           >
-            Safety Alerts
+            <span>Notifications</span>
+            {unreadCount > 0 && (
+              <span
+                className="inline-flex min-w-5 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                aria-label={`${unreadCount} unread notifications`}
+              >
+                {unreadCount > 99 ? '99+' : unreadCount}
+              </span>
+            )}
           </Link>
 
           {PROFILE_FOOTER_ITEMS.map((item) =>
@@ -537,7 +567,7 @@ export default function Header() {
     <button
       type="button"
       onClick={toggleMenu}
-      className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-tafera-border bg-tafera-card text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
+      className="md:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-tafera-border bg-tafera-card text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
       aria-expanded={menuOpen}
       aria-controls="tafera-mobile-menu"
       aria-label="Toggle navigation menu"
@@ -571,7 +601,7 @@ export default function Header() {
   const mobileDrawer = () => (
     <nav
       id="tafera-mobile-menu"
-      className={`lg:hidden ${
+      className={`md:hidden ${
         menuOpen
           ? 'max-h-[calc(100vh-4rem)] overflow-y-auto opacity-100'
           : 'max-h-0 overflow-hidden opacity-0'
@@ -718,8 +748,6 @@ export default function Header() {
     </>
   )
 
-  const userInitial = (user?.fullName || user?.email || 'U').slice(0, 1).toUpperCase()
-
   const renderMobileProfileSection = () => (
     <div className="space-y-2">
       <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
@@ -729,9 +757,9 @@ export default function Header() {
       {!isEmailVerified ? (
         <>
           <div className="flex items-center gap-3 rounded-lg border border-tafera-border bg-tafera-surface px-3 py-2.5">
-            {user?.profileImage ? (
+            {userAvatar ? (
               <img
-                src={user.profileImage}
+                src={userAvatar}
                 alt={user?.fullName || 'Your profile'}
                 className="h-9 w-9 shrink-0 rounded-full border border-tafera-border object-cover"
               />
@@ -782,9 +810,9 @@ export default function Header() {
             onClick={closeMenu}
             className="flex items-center gap-3 rounded-md px-2.5 py-2 transition-colors hover:bg-tafera-card"
           >
-            {user?.profileImage ? (
+            {userAvatar ? (
               <img
-                src={user.profileImage}
+                src={userAvatar}
                 alt={user?.fullName || 'Your profile'}
                 className="h-9 w-9 shrink-0 rounded-full border border-tafera-border object-cover"
               />
@@ -873,14 +901,6 @@ export default function Header() {
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
-            </Link>
-
-            <Link
-              to="/safety"
-              onClick={closeMenu}
-              className="block rounded-md px-3 py-2.5 text-sm font-nav font-medium text-tafera-text transition-colors hover:bg-tafera-card hover:text-tafera-primary"
-            >
-              Safety Alerts
             </Link>
           </div>
         </div>
@@ -976,9 +996,9 @@ export default function Header() {
                 aria-label="Open profile"
                 className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-tafera-border bg-tafera-surface text-sm font-semibold text-tafera-primary transition-colors hover:border-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
               >
-                {user?.profileImage ? (
+                {userAvatar ? (
                   <img
-                    src={user.profileImage}
+                    src={userAvatar}
                     alt={user?.fullName ? `${user.fullName}'s avatar` : 'Profile avatar'}
                     className="h-full w-full object-cover"
                   />
@@ -997,7 +1017,7 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Tablet & Desktop header bar (>= 768px — unchanged) */}
+        {/* Tablet & Desktop header bar (>= 768px) */}
         <div
           data-testid="desktop-header-bar"
           className="hidden md:flex md:items-center md:justify-between md:gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:gap-4"
@@ -1005,30 +1025,25 @@ export default function Header() {
           <div className="min-w-0 shrink-0 lg:justify-self-start">
             <Link
               to="/"
-              className="flex items-center gap-3 shrink-0"
+              className="flex items-center gap-2 lg:gap-3 shrink-0"
               aria-label="Tafera — travel platform home"
             >
-              <img src="/Tafera logo.svg" alt="Tafera" width="40" height="40" className="h-10 w-10" />
-              <span className="font-heading font-bold text-xl tracking-tight text-tafera-text">
+              <img src="/Tafera logo.svg" alt="Tafera" width="40" height="40" className="h-8 w-8 lg:h-10 lg:w-10" />
+              <span className="font-heading font-bold text-lg lg:text-xl tracking-tight text-tafera-text">
                 Tafera
               </span>
             </Link>
           </div>
 
-          <nav className="hidden lg:flex justify-self-center items-center gap-1">
-          {(platformAuthenticated ? AUTHENTICATED_NAV : PUBLIC_NAV).map((item) =>
-            navLinkItem(item)
-          )}
+          <nav className="flex flex-nowrap justify-self-center items-center gap-2.5 md:gap-3 lg:gap-5 xl:gap-6">
+            {(platformAuthenticated ? AUTHENTICATED_NAV : PUBLIC_NAV).map((item) =>
+              navLinkItem(item)
+            )}
           </nav>
 
-          <div className="justify-self-end hidden lg:flex items-center gap-3">
+          <div className="justify-self-end flex shrink-0 items-center gap-2 lg:gap-3">
             {themeToggleButton()}
             {desktopAuth()}
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2.5 lg:hidden">
-            {themeToggleButton()}
-            {mobileMenuButton()}
           </div>
         </div>
       </div>

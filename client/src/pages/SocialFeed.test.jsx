@@ -47,12 +47,8 @@ vi.mock('../services/posts', () => ({
 
 vi.mock('../services/destinations', () => ({ fetchFeaturedDestinations: vi.fn() }))
 vi.mock('../services/trips', () => ({ fetchPublicTrips: vi.fn() }))
-vi.mock('../services/notifications', () => ({ fetchUnreadCount: vi.fn() }))
-vi.mock('../services/messages', () => ({ fetchUnreadMessageCount: vi.fn() }))
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
-import { fetchUnreadCount } from '../services/notifications'
-import { fetchUnreadMessageCount } from '../services/messages'
 
 const user = { id: 'current-user', fullName: 'Current User', role: 'user' }
 const post = {
@@ -102,8 +98,6 @@ beforeEach(() => {
   fetchPublicPosts.mockResolvedValue([post])
   fetchFeaturedDestinations.mockResolvedValue([])
   fetchPublicTrips.mockResolvedValue({ trips: [] })
-  fetchUnreadCount.mockResolvedValue(0)
-  fetchUnreadMessageCount.mockResolvedValue(0)
   likePost.mockResolvedValue({ postId: post.id, liked: true, likeCount: 3 })
   unlikePost.mockResolvedValue({ postId: post.id, liked: false, likeCount: 2 })
   savePost.mockResolvedValue({ postId: post.id, saved: true })
@@ -112,11 +106,17 @@ beforeEach(() => {
 })
 
 describe('SocialFeed', () => {
-  it('keeps the shared outer gutter and responsive three-column authenticated layout', () => {
+  it('uses a clean 2-column desktop travel layout inside .app-container without a duplicate left profile sidebar', () => {
     const { container } = renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
     const feed = container.querySelector('.app-container.grid')
     expect(feed).toBeInTheDocument()
-    expect(feed.className).toContain('lg:grid-cols-[minmax(190px,0.8fr)_minmax(0,2fr)_minmax(220px,0.95fr)]')
+    expect(feed.className).toContain('grid-cols-1')
+    expect(feed.className).toContain('lg:grid-cols-[minmax(0,1fr)_320px]')
+    // Duplicate left Profile card and TravelNavigation sidebar must not be rendered
+    expect(screen.queryByRole('complementary', { name: 'Feed navigation' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Travel shortcuts' })).not.toBeInTheDocument()
+    // Right discovery sidebar remains present
+    expect(screen.getByRole('complementary', { name: 'Discover travel community' })).toBeInTheDocument()
   })
 
   it('loads the authenticated following feed and shows author and timestamp', async () => {
@@ -127,54 +127,16 @@ describe('SocialFeed', () => {
     expect(fetchPersonalizedPosts).toHaveBeenCalledWith(user.id, { page: 1 })
   })
 
-  it('shows real featured destinations and the left-column travel navigation', async () => {
+  it('shows real featured destinations, travellers to discover, and group trips in the right discovery sidebar', async () => {
     fetchFeaturedDestinations.mockResolvedValueOnce([{ id: 'destination-1', name: 'Lagos', slug: 'lagos', country: 'Nigeria' }])
     fetchPublicTrips.mockResolvedValueOnce({ trips: [{ id: 'group-1', tripType: 'group', title: 'Explore Lagos', startDate: '2027-04-01', endDate: '2027-04-05' }] })
     renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
     await waitFor(() => expect(document.querySelector('a[href="/destinations/lagos"]')).toBeInTheDocument())
     expect(document.querySelector('a[href="/destinations/lagos"]')).toHaveTextContent('Lagos')
     expect(screen.getByRole('link', { name: /Explore Lagos/ })).toHaveAttribute('href', '/trips/group-1')
-
-    const feedSidebar = screen.getByRole('complementary', { name: 'Feed navigation' })
-    expect(feedSidebar.className).toContain('hidden')
-    expect(feedSidebar.className).toContain('md:block')
-    expect(screen.queryByText(/your travel/i)).not.toBeInTheDocument()
-    const travels = screen.getByRole('button', { name: 'My Travels' })
-    expect(travels).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(travels)
-
-    expect(screen.getByRole('link', { name: 'My Trips' })).toHaveAttribute('href', '/trips')
-    expect(screen.getByRole('link', { name: 'My Scrapbook' })).toHaveAttribute('href', '/my-scrapbooks')
-    expect(screen.getByRole('link', { name: 'My Destinations' })).toHaveAttribute('href', '/my-destinations')
-    expect(screen.getByRole('link', { name: 'My Group Trips' })).toHaveAttribute('href', '/my-group-trips')
-    expect(screen.queryByRole('link', { name: 'My Tour Guide' })).not.toBeInTheDocument()
-  })
-
-  it('shows My Tour Guide in TravelNavigation only for verified tour guides', async () => {
-    renderFeed({
-      user: { ...user, isVerifiedTourGuide: true },
-      isAuthenticated: true,
-      isEmailVerified: true,
-    })
-    fireEvent.click(screen.getByRole('button', { name: 'My Travels' }))
-    expect(screen.getByRole('link', { name: 'My Tour Guide' })).toHaveAttribute('href', '/my-tour-guide')
-  })
-
-  it('keeps Notifications visible below My Travels with its unread count', async () => {
-    fetchUnreadCount.mockResolvedValue(3)
-    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
-
-    expect(await screen.findByLabelText('3 unread notifications')).toBeInTheDocument()
-    const navigation = screen.getByRole('navigation', { name: 'Travel shortcuts' })
-    expect(navigation.textContent.indexOf('My Travels')).toBeLessThan(
-      navigation.textContent.indexOf('Notifications'),
-    )
-    expect(navigation.textContent.indexOf('Notifications')).toBeLessThan(
-      navigation.textContent.indexOf('Safety Alerts'),
-    )
-    expect(screen.getByRole('link', { name: /Notifications/ })).toHaveAttribute('href', '/notifications')
-    expect(screen.getByRole('link', { name: 'Safety Alerts' })).toHaveAttribute('href', '/safety')
-    expect(screen.queryByRole('link', { name: 'My Destinations' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Travellers to discover' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Popular destinations' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Group trips' })).toBeInTheDocument()
   })
 
   it('shows an empty state and an error state', async () => {
