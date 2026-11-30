@@ -238,20 +238,30 @@ export default function PublicProfile() {
               <span className="text-xs font-medium text-tafera-text-muted">Following</span>
             </button>
             {!isOwner && isAuthenticated && (
-              <Button
-                onClick={handleFollow}
-                disabled={followLoading}
-                variant={isFollowing ? 'outline' : 'primary'}
-                aria-pressed={isFollowing}
-              >
-                {followLoading
-                  ? isFollowing
-                    ? 'Unfollowing...'
-                    : 'Following...'
-                  : isFollowing
-                    ? 'Following'
-                    : 'Follow'}
-              </Button>
+              <>
+                <Button
+                  onClick={handleFollow}
+                  disabled={followLoading}
+                  variant={isFollowing ? 'outline' : 'primary'}
+                  aria-pressed={isFollowing}
+                >
+                  {followLoading
+                    ? isFollowing
+                      ? 'Unfollowing...'
+                      : 'Following...'
+                    : isFollowing
+                      ? 'Following'
+                      : 'Follow'}
+                </Button>
+                {profile.username !== 'tafera' && (
+                  <Link
+                    to={`/inbox?user=${encodeURIComponent(profile.id || userId)}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:border-tafera-primary hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                  >
+                    Message
+                  </Link>
+                )}
+              </>
             )}
           </div>
         </div>

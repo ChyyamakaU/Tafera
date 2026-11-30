@@ -322,4 +322,22 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
     expect(screen.queryByAltText('Obudu mist')).not.toBeInTheDocument()
     expect(screen.queryByText('Ada loved the cable car!')).not.toBeInTheDocument()
   })
+
+  it('shows a Message link pointing to /inbox?user=<userId> for other members when authenticated', async () => {
+    mockCheckAuth.mockResolvedValue({
+      isAuthenticated: true,
+      user: { id: 'viewer-99', fullName: 'Viewer User', emailVerified: true },
+    })
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 0 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 0 } })
+
+    renderPublicProfile('user-1')
+    const messageLink = await screen.findByRole('link', { name: 'Message' })
+    expect(messageLink).toHaveAttribute('href', '/inbox?user=user-1')
+  })
 })

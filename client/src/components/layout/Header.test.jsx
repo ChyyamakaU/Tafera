@@ -4,12 +4,18 @@ import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../../contexts/AuthContext'
 import Header from './Header'
 import { fetchUnreadCount } from '../../services/notifications'
+import { fetchUnreadMessageCount } from '../../services/messages'
 
 vi.mock('../../services/notifications', () => ({
   fetchUnreadCount: vi.fn(),
 }))
 
+vi.mock('../../services/messages', () => ({
+  fetchUnreadMessageCount: vi.fn(),
+}))
+
 const mockFetchUnreadCount = vi.mocked(fetchUnreadCount)
+const mockFetchUnreadMessageCount = vi.mocked(fetchUnreadMessageCount)
 
 const renderWithAuth = (
   authState = { isAuthenticated: false, isLoading: false, user: null },
@@ -38,6 +44,7 @@ const renderWithAuth = (
 beforeEach(() => {
   vi.resetAllMocks()
   mockFetchUnreadCount.mockResolvedValue(0)
+  mockFetchUnreadMessageCount.mockResolvedValue(0)
   sessionStorage.clear()
 })
 
@@ -113,8 +120,9 @@ describe('Header authenticated state', () => {
       expect(within(desktopBar).getByRole('link', { name })).toBeInTheDocument()
     }
     expect(within(desktopBar).queryByRole('link', { name: 'My Trips' })).not.toBeInTheDocument()
-    // Safety Alerts must NOT appear in the top-level header bar
+    // Safety Alerts and Inbox must NOT appear in the top-level header bar
     expect(within(desktopBar).queryByRole('link', { name: 'Safety Alerts' })).not.toBeInTheDocument()
+    expect(within(desktopBar).queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument()
     expect(within(desktopBar).getByRole('link', { name: 'Tour Guides' })).toHaveAttribute('href', '/tour-guides')
     expect(within(desktopBar).getByRole('link', { name: 'Scrapbook' })).toHaveAttribute('href', '/scrapbooks')
 
@@ -327,5 +335,24 @@ describe('Header logout', () => {
       expect(screen.getAllByRole('button', { name: 'Log out' })[0]).not.toBeDisabled()
     })
     expect(mockLogout).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows Inbox with unread message badge under Your Profile in the mobile drawer and desktop Profile dropdown', async () => {
+    mockFetchUnreadMessageCount.mockResolvedValue(3)
+    renderWithAuth({
+      isAuthenticated: true,
+      isEmailVerified: true,
+      isLoading: false,
+      user: { id: '1', fullName: 'Adaeze Nwosu', email: 'adaeze@example.com', role: 'user' },
+    })
+
+    const mobileNav = screen.getByRole('navigation', { name: 'Mobile navigation' })
+    const mobileInboxLink = within(mobileNav).getByRole('link', { name: /Inbox/i })
+    expect(mobileInboxLink).toHaveAttribute('href', '/inbox')
+    expect(await within(mobileInboxLink).findByLabelText('3 unread messages')).toHaveTextContent('3')
+
+    fireEvent.click(screen.getByText('Profile'))
+    const desktopInboxLinks = screen.getAllByRole('link', { name: /Inbox/i })
+    expect(desktopInboxLinks.length).toBeGreaterThanOrEqual(2)
   })
 })

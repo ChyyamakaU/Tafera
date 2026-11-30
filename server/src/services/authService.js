@@ -7,6 +7,7 @@ const sessionService = require('./sessionService')
 const {
   emailVerificationService,
 } = require('./emailVerificationService')
+const { welcomeMessageService } = require('./welcomeMessageService')
 const { toPublicUser } = require('../utils/safeUser')
 const { getCsrfToken } = require('../utils/csrf')
 const { logSecurityEvent } = require('../utils/securityLog')
@@ -28,12 +29,19 @@ const createAuthService = ({
   passwords = passwordService,
   sessions = sessionService,
   verifications = emailVerificationService,
+  welcomeMessages,
   nodeEnv = env.NODE_ENV,
   now = () => Date.now(),
 } = {}) => {
   // Load the model registry lazily when no model is supplied so unit tests can
   // inject an isolated model without opening the default database connection.
   const userModel = User || require('../models').User
+  const activeWelcomeMessages =
+    welcomeMessages !== undefined
+      ? welcomeMessages
+      : User
+        ? null
+        : welcomeMessageService
 
   const resolveVerifiedTourGuide = async (user) => {
     if (!user || !user.id) return false
@@ -128,6 +136,25 @@ const createAuthService = ({
         },
         'warn',
       )
+    }
+
+    if (
+      activeWelcomeMessages &&
+      typeof activeWelcomeMessages.sendWelcomeMessageIfNeeded === 'function'
+    ) {
+      try {
+        await activeWelcomeMessages.sendWelcomeMessageIfNeeded(user)
+      } catch (err) {
+        logSecurityEvent(
+          'welcome_message_delivery_failed',
+          {
+            operation: 'registration',
+            outcome: 'failure',
+            errorCode: err.code || err.name || 'WELCOME_MESSAGE_ERROR',
+          },
+          'warn',
+        )
+      }
     }
 
     logSecurityEvent('auth_register', {

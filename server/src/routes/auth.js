@@ -25,6 +25,7 @@ const createAuthRouter = ({
   nodeEnv = env.NODE_ENV,
   User,
   verificationService = emailVerificationService,
+  welcomeMessages,
   redisClient = defaultRedisClient,
   rateLimitPrefix,
   resendRateLimit = {},
@@ -37,12 +38,15 @@ const createAuthRouter = ({
       User,
       sessions,
       verifications: verificationService,
+      welcomeMessages,
       nodeEnv,
     })
   const controller = createAuthController({
     authService: service,
     sessions,
     verifications: verificationService,
+    welcomeMessages:
+      welcomeMessages !== undefined ? welcomeMessages : User ? null : undefined,
     nodeEnv,
   })
   const authenticate = createAuthenticate({ User, sessions, nodeEnv })

@@ -306,6 +306,30 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: 'CASCADE',
       })
     }
+
+    if (models.Conversation) {
+      User.hasMany(models.Conversation, {
+        foreignKey: 'participantOneId',
+        as: 'conversationsAsOne',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+      User.hasMany(models.Conversation, {
+        foreignKey: 'participantTwoId',
+        as: 'conversationsAsTwo',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
+
+    if (models.DirectMessage) {
+      User.hasMany(models.DirectMessage, {
+        foreignKey: 'senderId',
+        as: 'sentMessages',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

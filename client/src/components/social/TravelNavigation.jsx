@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { fetchUnreadCount } from '../../services/notifications'
+import { fetchUnreadMessageCount } from '../../services/messages'
 
 const baseTravelLinks = [
   { label: 'My Trips', to: '/trips' },
@@ -24,6 +25,7 @@ export default function TravelNavigation() {
   const location = useLocation()
   const [expanded, setExpanded] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
   const travelLinks =
     user?.isVerifiedTourGuide === true
       ? [...baseTravelLinks, verifiedGuideLink]
@@ -70,6 +72,47 @@ export default function TravelNavigation() {
     }
   }, [isEmailVerified])
 
+  useEffect(() => {
+    if (!isEmailVerified) {
+      setUnreadMessageCount(0)
+      return undefined
+    }
+
+    let active = true
+    let requestSeq = 0
+
+    const refreshUnreadMessages = async () => {
+      const currentSeq = ++requestSeq
+      try {
+        const count = await fetchUnreadMessageCount()
+        if (active && currentSeq === requestSeq && typeof count === 'number') {
+          setUnreadMessageCount(count)
+        }
+      } catch {
+        // A failed count should never block navigation.
+      }
+    }
+
+    const handleMessagesUpdated = (event) => {
+      const detail = event?.detail
+      if (typeof detail?.unreadCount === 'number') {
+        requestSeq += 1
+        setUnreadMessageCount(Math.max(0, detail.unreadCount))
+      } else if (typeof detail?.delta === 'number') {
+        requestSeq += 1
+        setUnreadMessageCount((count) => Math.max(0, count + detail.delta))
+      }
+      refreshUnreadMessages()
+    }
+
+    refreshUnreadMessages()
+    window.addEventListener('tafera:messages-updated', handleMessagesUpdated)
+    return () => {
+      active = false
+      window.removeEventListener('tafera:messages-updated', handleMessagesUpdated)
+    }
+  }, [isEmailVerified])
+
   const travelActive = travelLinks.some((item) => location.pathname === item.to)
 
   return (
@@ -111,6 +154,20 @@ export default function TravelNavigation() {
           ))}
         </div>
       )}
+
+      <NavLink to="/inbox" className={itemClass}>
+        <span className="flex items-center justify-between gap-2">
+          <span>Inbox</span>
+          {unreadMessageCount > 0 && (
+            <span
+              className="inline-flex min-w-5 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+              aria-label={`${unreadMessageCount} unread messages`}
+            >
+              {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+            </span>
+          )}
+        </span>
+      </NavLink>
 
       <NavLink to="/notifications" className={itemClass}>
         <span className="flex items-center justify-between gap-2">

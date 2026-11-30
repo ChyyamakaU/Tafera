@@ -6,6 +6,7 @@ const { createAuthService } = require('../services/authService')
 const {
   emailVerificationService,
 } = require('../services/emailVerificationService')
+const { welcomeMessageService } = require('../services/welcomeMessageService')
 const {
   parseRegistration,
   parseLogin,
@@ -47,12 +48,25 @@ const createAuthController = ({
   authService,
   sessions = sessionService,
   verifications = emailVerificationService,
+  welcomeMessages,
   TourGuideProfile,
   nodeEnv = env.NODE_ENV,
 } = {}) => {
+  const activeWelcomeMessages =
+    welcomeMessages !== undefined
+      ? welcomeMessages
+      : verifications === emailVerificationService
+        ? welcomeMessageService
+        : null
   const service =
     authService ||
-    createAuthService({ sessions, verifications, TourGuideProfile, nodeEnv })
+    createAuthService({
+      sessions,
+      verifications,
+      welcomeMessages: activeWelcomeMessages,
+      TourGuideProfile,
+      nodeEnv,
+    })
 
   return {
     register: asyncHandler(async (req, res) => {
@@ -88,6 +102,18 @@ const createAuthController = ({
     verifyEmail: asyncHandler(async (req, res) => {
       const { token } = parseVerifyEmail(req.body)
       const { user } = await verifications.verify(token)
+
+      if (
+        activeWelcomeMessages &&
+        typeof activeWelcomeMessages.sendWelcomeMessageIfNeeded === 'function'
+      ) {
+        try {
+          await activeWelcomeMessages.sendWelcomeMessageIfNeeded(user)
+        } catch {
+          // Best-effort: email verification must never fail due to welcome DM delivery.
+        }
+      }
+
       const isVerifiedTourGuide = await resolveVerifiedTourGuideFlag(
         user,
         TourGuideProfile,

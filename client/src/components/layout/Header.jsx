@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { fetchUnreadCount } from '../../services/notifications'
+import { fetchUnreadMessageCount } from '../../services/messages'
 
 const MOBILE_MAIN_NAV = [
   { label: 'Feed', to: '/social' },
@@ -81,6 +82,7 @@ export default function Header() {
   const [desktopTravelsOpen, setDesktopTravelsOpen] = useState(false)
   const [mobileTravelsOpen, setMobileTravelsOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0)
   const [scrolled, setScrolled] = useState(false)
   const [logoutLoading, setLogoutLoading] = useState(false)
   const [resendLoading, setResendLoading] = useState(false)
@@ -238,6 +240,47 @@ export default function Header() {
     return () => {
       active = false
       window.removeEventListener('tafera:notifications-updated', handleNotificationsUpdated)
+    }
+  }, [platformAuthenticated])
+
+  useEffect(() => {
+    if (!platformAuthenticated) {
+      setUnreadMessageCount(0)
+      return undefined
+    }
+
+    let active = true
+    let requestSeq = 0
+
+    const refreshUnreadMessages = async () => {
+      const currentSeq = ++requestSeq
+      try {
+        const count = await fetchUnreadMessageCount()
+        if (active && currentSeq === requestSeq && typeof count === 'number') {
+          setUnreadMessageCount(count)
+        }
+      } catch {
+        // Unread message badge failure should never disrupt navigation.
+      }
+    }
+
+    const handleMessagesUpdated = (event) => {
+      const detail = event?.detail
+      if (typeof detail?.unreadCount === 'number') {
+        requestSeq += 1
+        setUnreadMessageCount(Math.max(0, detail.unreadCount))
+      } else if (typeof detail?.delta === 'number') {
+        requestSeq += 1
+        setUnreadMessageCount((count) => Math.max(0, count + detail.delta))
+      }
+      refreshUnreadMessages()
+    }
+
+    refreshUnreadMessages()
+    window.addEventListener('tafera:messages-updated', handleMessagesUpdated)
+    return () => {
+      active = false
+      window.removeEventListener('tafera:messages-updated', handleMessagesUpdated)
     }
   }, [platformAuthenticated])
 
@@ -437,6 +480,23 @@ export default function Header() {
               ))}
             </div>
           )}
+
+          <Link
+            key="/inbox"
+            to="/inbox"
+            onClick={closeProfileMenu}
+            className="flex items-center justify-between px-4 py-2.5 font-nav text-base font-medium text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-accent"
+          >
+            <span>Inbox</span>
+            {unreadMessageCount > 0 && (
+              <span
+                className="inline-flex min-w-5 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                aria-label={`${unreadMessageCount} unread messages`}
+              >
+                {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+              </span>
+            )}
+          </Link>
 
           <Link
             key="/safety"
@@ -782,6 +842,22 @@ export default function Header() {
                 ))}
               </div>
             )}
+
+            <Link
+              to="/inbox"
+              onClick={closeMenu}
+              className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-nav font-medium text-tafera-text transition-colors hover:bg-tafera-card hover:text-tafera-primary"
+            >
+              <span>Inbox</span>
+              {unreadMessageCount > 0 && (
+                <span
+                  className="inline-flex min-w-5 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                  aria-label={`${unreadMessageCount} unread messages`}
+                >
+                  {unreadMessageCount > 99 ? '99+' : unreadMessageCount}
+                </span>
+              )}
+            </Link>
 
             <Link
               to="/notifications"

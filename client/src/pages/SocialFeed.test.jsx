@@ -48,9 +48,11 @@ vi.mock('../services/posts', () => ({
 vi.mock('../services/destinations', () => ({ fetchFeaturedDestinations: vi.fn() }))
 vi.mock('../services/trips', () => ({ fetchPublicTrips: vi.fn() }))
 vi.mock('../services/notifications', () => ({ fetchUnreadCount: vi.fn() }))
+vi.mock('../services/messages', () => ({ fetchUnreadMessageCount: vi.fn() }))
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
 import { fetchUnreadCount } from '../services/notifications'
+import { fetchUnreadMessageCount } from '../services/messages'
 
 const user = { id: 'current-user', fullName: 'Current User', role: 'user' }
 const post = {
@@ -101,6 +103,7 @@ beforeEach(() => {
   fetchFeaturedDestinations.mockResolvedValue([])
   fetchPublicTrips.mockResolvedValue({ trips: [] })
   fetchUnreadCount.mockResolvedValue(0)
+  fetchUnreadMessageCount.mockResolvedValue(0)
   likePost.mockResolvedValue({ postId: post.id, liked: true, likeCount: 3 })
   unlikePost.mockResolvedValue({ postId: post.id, liked: false, likeCount: 2 })
   savePost.mockResolvedValue({ postId: post.id, saved: true })
