@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '../common/Button'
 import { VerifiedUserBadge } from '../common/VerifiedBadge'
 import { getErrorMessage } from '../../services/errors'
@@ -10,9 +10,16 @@ import {
 const inputClass =
   'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
 
-export default function IdentityVerificationSection({ onStatusChange }) {
-  const [verification, setVerification] = useState(null)
-  const [loading, setLoading] = useState(true)
+export default function IdentityVerificationSection({
+  onStatusChange,
+  embedded = false,
+  initialVerification = null,
+}) {
+  const [verification, setVerification] = useState(initialVerification)
+  const [loading, setLoading] = useState(!initialVerification)
+  const initialVerificationRef = useRef(initialVerification)
+  const onStatusChangeRef = useRef(onStatusChange)
+  onStatusChangeRef.current = onStatusChange
   const [nin, setNin] = useState('')
   const [selfieFile, setSelfieFile] = useState(null)
   const [selfiePreview, setSelfiePreview] = useState(null)
@@ -27,10 +34,10 @@ export default function IdentityVerificationSection({ onStatusChange }) {
       .then((data) => {
         if (!active) return
         setVerification(data)
-        if (onStatusChange) onStatusChange(data)
+        if (onStatusChangeRef.current) onStatusChangeRef.current(data)
       })
       .catch(() => {
-        if (active) {
+        if (active && !initialVerificationRef.current) {
           setVerification({ status: 'unverified', isIdentityVerified: false })
         }
       })
@@ -40,7 +47,7 @@ export default function IdentityVerificationSection({ onStatusChange }) {
     return () => {
       active = false
     }
-  }, [onStatusChange])
+  }, [])
 
   useEffect(() => {
     if (!selfieFile) {
@@ -92,7 +99,10 @@ export default function IdentityVerificationSection({ onStatusChange }) {
     }
   }
 
-  const status = verification?.status || 'unverified'
+  const status =
+    verification?.status ||
+    verification?.identityVerificationStatus ||
+    (verification?.isIdentityVerified ? 'verified' : 'unverified')
   const showForm =
     status === 'unverified' ||
     status === 'rejected' ||
@@ -102,7 +112,11 @@ export default function IdentityVerificationSection({ onStatusChange }) {
     <section
       id="identity-verification"
       aria-label="Identity Verification (NIN and Selfie)"
-      className="mt-6 rounded-xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
+      className={
+        embedded
+          ? 'rounded-xl border border-tafera-border bg-tafera-card p-5'
+          : 'mt-6 rounded-xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6'
+      }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

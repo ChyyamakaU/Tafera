@@ -222,7 +222,7 @@ describe('My Group Trips organizer dashboard', () => {
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Complete NIN & Selfie Verification' })).toHaveAttribute(
       'href',
-      '/profile#identity-verification',
+      '/settings#verification',
     )
     expect(screen.getByRole('link', { name: 'Plan a Personal Trip' })).toHaveAttribute(
       'href',

@@ -213,7 +213,7 @@ describe('Inbox page', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: /Complete NIN & Selfie verification/i }),
-    ).toHaveAttribute('href', '/profile#identity-verification')
+    ).toHaveAttribute('href', '/settings#verification')
   })
 
   it('opens New Message modal and starts a conversation with a searched member', async () => {

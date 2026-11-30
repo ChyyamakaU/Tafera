@@ -11,6 +11,10 @@ import {
   fetchSettings,
   updateSettings,
 } from '../services/settings'
+import {
+  fetchMyIdentityVerification,
+  submitIdentityVerification,
+} from '../services/identityVerification'
 
 vi.mock('../services/settings', () => ({
   changePassword: vi.fn(),
@@ -18,6 +22,11 @@ vi.mock('../services/settings', () => ({
   exportUserData: vi.fn(),
   fetchSettings: vi.fn(),
   updateSettings: vi.fn(),
+}))
+
+vi.mock('../services/identityVerification', () => ({
+  fetchMyIdentityVerification: vi.fn(),
+  submitIdentityVerification: vi.fn(),
 }))
 
 const sampleSettings = {
@@ -54,10 +63,10 @@ const sampleSettings = {
   },
 }
 
-const renderSettings = (auth = {}) =>
+const renderSettings = (auth = {}, initialEntry = '/settings') =>
   render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={['/settings']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <AuthContext.Provider
           value={{
             isAuthenticated: true,
@@ -83,6 +92,12 @@ beforeEach(() => {
   vi.resetAllMocks()
   fetchSettings.mockResolvedValue(sampleSettings)
   updateSettings.mockResolvedValue(sampleSettings)
+  fetchMyIdentityVerification.mockResolvedValue({
+    status: 'verified',
+    isIdentityVerified: true,
+    maskedNin: '*******4321',
+    rejectionReason: null,
+  })
 })
 
 describe('Settings page', () => {
@@ -93,7 +108,7 @@ describe('Settings page', () => {
     expect(container.querySelector('section > .app-container')).toBeInTheDocument()
     expect(container.querySelector('.app-container > .max-w-5xl')).not.toBeInTheDocument()
     expect(screen.getByText('Email Verified')).toBeInTheDocument()
-    expect(screen.getByText('Verified Member')).toBeInTheDocument()
+    expect(screen.getAllByText('Verified Member').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByText('Verified Tour Guide')).toBeInTheDocument()
     expect(screen.getByText(/Verified NIN: \*\*\*\*\*\*\*4321/)).toBeInTheDocument()
 
@@ -183,5 +198,64 @@ describe('Settings page', () => {
       }),
     )
     expect(mockLogout).toHaveBeenCalledTimes(1)
+  })
+
+  it('activates Verification & Credentials via /settings#verification and hosts the NIN & Selfie submission form', async () => {
+    const unverifiedSettings = {
+      ...sampleSettings,
+      verification: {
+        identityVerificationStatus: 'unverified',
+        isIdentityVerified: false,
+        maskedNin: null,
+        identityRejectionReason: null,
+        tourGuideStatus: null,
+        isVerifiedTourGuide: false,
+      },
+    }
+    fetchSettings.mockResolvedValue(unverifiedSettings)
+    fetchMyIdentityVerification.mockResolvedValue({
+      status: 'unverified',
+      isIdentityVerified: false,
+      maskedNin: null,
+      rejectionReason: null,
+    })
+    submitIdentityVerification.mockResolvedValue({
+      status: 'pending',
+      isIdentityVerified: false,
+      maskedNin: '*******6789',
+    })
+
+    renderSettings({}, '/settings#verification')
+
+    const verificationTab = await screen.findByRole('tab', {
+      name: 'Verification & Credentials',
+    })
+    expect(verificationTab).toHaveAttribute('aria-selected', 'true')
+
+    const ninInput = await screen.findByLabelText(/National Identification Number/i)
+    const selfieInput = screen.getByLabelText(/Selfie Verification Photo/i)
+    fireEvent.change(ninInput, { target: { value: '12345676789' } })
+    fireEvent.change(selfieInput, {
+      target: {
+        files: [new File(['selfie'], 'selfie.jpg', { type: 'image/jpeg' })],
+      },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Submit NIN & Selfie for Verification/i }))
+
+    await waitFor(() => {
+      expect(submitIdentityVerification).toHaveBeenCalledWith(
+        expect.objectContaining({ nin: '12345676789' }),
+      )
+    })
+    expect(await screen.findByText(/Pending Review/i)).toBeInTheDocument()
+    expect(screen.getByText('Tour Guide Credential')).toBeInTheDocument()
+  })
+
+  it('activates Verification & Credentials when navigated via /settings?tab=verification', async () => {
+    renderSettings({}, '/settings?tab=verification')
+    const verificationTab = await screen.findByRole('tab', {
+      name: 'Verification & Credentials',
+    })
+    expect(verificationTab).toHaveAttribute('aria-selected', 'true')
   })
 })

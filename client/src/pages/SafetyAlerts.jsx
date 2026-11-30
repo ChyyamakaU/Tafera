@@ -244,7 +244,7 @@ export default function SafetyAlerts() {
                   {showForm ? 'Close form' : '+ Post City Safety Update'}
                 </Button>
               ) : isAuthenticated && isEmailVerified ? (
-                <Link to="/profile#identity-verification">
+                <Link to="/settings#verification">
                   <Button variant="outline">Verify Identity to Post Updates</Button>
                 </Link>
               ) : !isAuthenticated ? (
@@ -268,7 +268,7 @@ export default function SafetyAlerts() {
               but publishing new city safety alerts requires NIN + Selfie identity verification to
               prevent misinformation.
             </p>
-            <Link to="/profile#identity-verification" className="mt-3 inline-block">
+            <Link to="/settings#verification" className="mt-3 inline-block">
               <Button size="sm">Complete NIN &amp; Selfie Verification</Button>
             </Link>
           </section>

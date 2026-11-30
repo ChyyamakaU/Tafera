@@ -207,7 +207,7 @@ export default function MyGroupTrips() {
                 {showCreate ? 'Close form' : '+ Organise a group trip'}
               </Button>
             ) : canOrganise ? (
-              <Link to="/profile#identity-verification">
+              <Link to="/settings#verification">
                 <Button>Verify Identity to Organise</Button>
               </Link>
             ) : null}
@@ -231,7 +231,7 @@ export default function MyGroupTrips() {
               remain unlocked for all email-verified members.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Link to="/profile#identity-verification">
+              <Link to="/settings#verification">
                 <Button size="sm">Complete NIN &amp; Selfie Verification</Button>
               </Link>
               <Link to="/trips">

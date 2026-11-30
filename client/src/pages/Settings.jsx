@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
-import { VerifiedGuideBadge, VerifiedUserBadge } from '../components/common/VerifiedBadge'
+import { VerifiedGuideBadge } from '../components/common/VerifiedBadge'
+import IdentityVerificationSection from '../components/profile/IdentityVerificationSection'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -54,12 +55,28 @@ const NOTIFICATION_ITEMS = [
 const inputClass =
   'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
 
+const SECTION_IDS = new Set(SECTIONS.map((s) => s.id))
+
+const resolveSectionFromLocation = (location) => {
+  const params = new URLSearchParams(location?.search || '')
+  const tabParam = (params.get('tab') || '').trim().toLowerCase()
+  if (SECTION_IDS.has(tabParam)) return tabParam
+  const hashId = (location?.hash || '').replace(/^#/, '').trim().toLowerCase()
+  if (hashId === 'identity-verification') return 'verification'
+  if (SECTION_IDS.has(hashId)) return hashId
+  return null
+}
+
 export default function Settings() {
   const { logout } = useAuth()
   const { themeMode, setTheme } = useTheme()
   const navigate = useNavigate()
+  const location = useLocation()
+  const verificationSectionRef = useRef(null)
 
-  const [activeTab, setActiveTab] = useState('account')
+  const [activeTab, setActiveTab] = useState(
+    () => resolveSectionFromLocation(location) || 'account',
+  )
   const [settings, setSettings] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -139,6 +156,58 @@ export default function Settings() {
   useEffect(() => {
     loadSettings()
   }, [loadSettings])
+
+  useEffect(() => {
+    const requestedSection = resolveSectionFromLocation(location)
+    if (requestedSection) {
+      setActiveTab(requestedSection)
+    }
+  }, [location])
+
+  useEffect(() => {
+    if (loading) return
+    const requestedSection = resolveSectionFromLocation(location)
+    if (
+      requestedSection === 'verification' &&
+      verificationSectionRef.current &&
+      typeof verificationSectionRef.current.scrollIntoView === 'function'
+    ) {
+      verificationSectionRef.current.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
+  }, [loading, location])
+
+  const handleIdentityStatusChange = useCallback((updated) => {
+    if (!updated) return
+    setSettings((current) => {
+      if (!current) return current
+      return {
+        ...current,
+        verification: {
+          ...(current.verification || {}),
+          identityVerificationStatus:
+            updated.status || current.verification?.identityVerificationStatus,
+          isIdentityVerified: Boolean(updated.isIdentityVerified),
+          maskedNin: updated.maskedNin ?? current.verification?.maskedNin ?? null,
+          identityRejectionReason:
+            updated.rejectionReason ?? current.verification?.identityRejectionReason ?? null,
+        },
+      }
+    })
+  }, [])
+
+  const initialIdentityVerification = useMemo(() => {
+    const v = settings?.verification
+    if (!v) return null
+    return {
+      status: v.identityVerificationStatus || (v.isIdentityVerified ? 'verified' : 'unverified'),
+      isIdentityVerified: Boolean(v.isIdentityVerified),
+      maskedNin: v.maskedNin || null,
+      rejectionReason: v.identityRejectionReason || null,
+    }
+  }, [settings?.verification])
 
   const handleSavePrivacy = async (event) => {
     event.preventDefault()
@@ -485,6 +554,8 @@ export default function Settings() {
 
               {/* 2. Verification & Credentials */}
               <section
+                id="verification"
+                ref={verificationSectionRef}
                 aria-label="Verification & Credentials"
                 className={`${sectionVisibilityClass('verification')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
               >
@@ -497,44 +568,14 @@ export default function Settings() {
                   Alert publishing.
                 </p>
 
-                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col rounded-xl border border-tafera-border bg-tafera-card p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-heading text-base font-bold text-tafera-text">
-                        NIN + Selfie Verification
-                      </h3>
-                      {verification?.isIdentityVerified ? (
-                        <VerifiedUserBadge compact />
-                      ) : verification?.identityVerificationStatus === 'pending' ? (
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                          Pending Review
-                        </span>
-                      ) : (
-                        <span className="rounded-full border border-tafera-border px-2.5 py-0.5 text-xs font-semibold text-tafera-text-muted">
-                          {verification?.identityVerificationStatus === 'rejected'
-                            ? 'Action Needed'
-                            : 'Not Verified'}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-2 text-xs text-tafera-text-muted">
-                      {verification?.isIdentityVerified
-                        ? `Verified NIN: ${verification.maskedNin || 'On file'}. You can organize Group Trips and post City Safety Alerts.`
-                        : verification?.identityVerificationStatus === 'pending'
-                          ? `Submitted NIN (${verification.maskedNin || 'on file'}) is under admin review.`
-                          : 'Submit your 11-digit NIN and selfie to earn your Verified Member badge.'}
-                    </p>
-                    <Link
-                      to="/profile#identity-verification"
-                      className="mt-auto pt-4 text-xs font-semibold text-tafera-primary hover:underline"
-                    >
-                      {verification?.isIdentityVerified
-                        ? 'View verification status →'
-                        : 'Go to NIN & Selfie Verification →'}
-                    </Link>
-                  </div>
+                <div className="mt-5 space-y-5">
+                  <IdentityVerificationSection
+                    embedded
+                    initialVerification={initialIdentityVerification}
+                    onStatusChange={handleIdentityStatusChange}
+                  />
 
-                  <div className="flex flex-col rounded-xl border border-tafera-border bg-tafera-card p-4">
+                  <div className="flex flex-col rounded-xl border border-tafera-border bg-tafera-card p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-heading text-base font-bold text-tafera-text">
                         Tour Guide Credential
@@ -551,12 +592,12 @@ export default function Settings() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs text-tafera-text-muted">
+                    <p className="mt-2 text-sm text-tafera-text-muted">
                       {verification?.isVerifiedTourGuide
                         ? 'You are listed in the public Tour Guides directory and can manage bookings in My Tour Guide.'
                         : 'Lead verified local experiences across Nigeria by applying as a Tafera Tour Guide.'}
                     </p>
-                    <div className="mt-auto flex flex-wrap gap-3 pt-4 text-xs font-semibold">
+                    <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold">
                       <Link to="/my-tour-guide" className="text-tafera-primary hover:underline">
                         {verification?.isVerifiedTourGuide
                           ? 'Open My Tour Guide →'

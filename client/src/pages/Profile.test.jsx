@@ -402,4 +402,49 @@ describe('Traveller profile content and photo', () => {
     })
     expect(screen.getByRole('button', { name: /0\s*Following/i })).toBeInTheDocument()
   })
+
+  it('shows a slim verification banner linking to /settings#verification when unverified and hides it once verified', async () => {
+    mockGetProfile.mockResolvedValue({
+      id: '1',
+      fullName: 'Adaeze Nwosu',
+      isIdentityVerified: false,
+      identityVerificationStatus: 'unverified',
+    })
+
+    renderProfile()
+
+    const banner = await screen.findByTestId('profile-verification-banner')
+    expect(banner).toHaveTextContent(/Verify your identity to host Group Trips & post Safety Alerts/i)
+    expect(within(banner).getByRole('link', { name: 'Get Verified' })).toHaveAttribute(
+      'href',
+      '/settings#verification',
+    )
+    // Full NIN & Selfie form must NOT be rendered on Profile
+    expect(screen.queryByLabelText(/National Identification Number/i)).not.toBeInTheDocument()
+
+    cleanup()
+
+    mockCheckAuth.mockResolvedValue({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        email: 'test@example.com',
+        fullName: 'Adaeze Nwosu',
+        emailVerified: true,
+        isIdentityVerified: true,
+        identityVerificationStatus: 'verified',
+      },
+    })
+    mockGetProfile.mockResolvedValue({
+      id: '1',
+      fullName: 'Adaeze Nwosu',
+      isIdentityVerified: true,
+      identityVerificationStatus: 'verified',
+    })
+
+    renderProfile()
+    await screen.findByRole('button', { name: 'Edit Profile' })
+    expect(screen.queryByTestId('profile-verification-banner')).not.toBeInTheDocument()
+    expect(screen.getByText('Verified Member')).toBeInTheDocument()
+  })
 })

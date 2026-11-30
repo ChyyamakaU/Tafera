@@ -404,7 +404,7 @@ export default function Inbox() {
         <p>{text}</p>
         {isVerifiedOnly && (
           <Link
-            to="/profile#identity-verification"
+            to="/settings#verification"
             className="mt-1.5 inline-block text-xs font-semibold text-tafera-primary hover:underline"
           >
             Complete NIN &amp; Selfie verification →

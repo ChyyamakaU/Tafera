@@ -149,7 +149,7 @@ describe('SafetyAlerts page', () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Complete NIN & Selfie Verification' }),
-    ).toHaveAttribute('href', '/profile#identity-verification')
+    ).toHaveAttribute('href', '/settings#verification')
     expect(
       screen.queryByRole('button', { name: '+ Post City Safety Update' }),
     ).not.toBeInTheDocument()

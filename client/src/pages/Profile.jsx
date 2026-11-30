@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
-import IdentityVerificationSection from '../components/profile/IdentityVerificationSection'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -23,7 +22,6 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export default function Profile() {
   const { user: authUser, isAuthenticated, isLoading: authLoading } = useAuth()
   const [profile, setProfile] = useState(null)
-  const [identityStatus, setIdentityStatus] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -143,6 +141,33 @@ export default function Profile() {
 
   if (loading) return <main className="app-container py-16"><div className="animate-pulse rounded-lg border border-tafera-border bg-tafera-surface p-10 text-center">Loading your traveller profile…</div></main>
 
+  const isIdentityVerified = Boolean(
+    profile?.isIdentityVerified ?? authUser?.isIdentityVerified,
+  )
+  const identityVerificationStatus =
+    profile?.identityVerificationStatus ||
+    authUser?.identityVerificationStatus ||
+    (isIdentityVerified ? 'verified' : 'unverified')
+
+  const verificationBannerCopy =
+    identityVerificationStatus === 'pending'
+      ? {
+          text: 'Verification pending review — we will update your badge once your NIN & Selfie check is complete.',
+          cta: 'View Status',
+          tone: 'border-amber-500/30 bg-amber-500/5',
+        }
+      : identityVerificationStatus === 'rejected'
+        ? {
+            text: 'Verification needs attention — update your NIN & Selfie to host Group Trips & post Safety Alerts.',
+            cta: 'View Status',
+            tone: 'border-red-500/30 bg-red-500/5',
+          }
+        : {
+            text: 'Verify your identity to host Group Trips & post Safety Alerts.',
+            cta: 'Get Verified',
+            tone: 'border-tafera-border bg-tafera-surface',
+          }
+
   return (
     <main className="app-container py-6 sm:py-10">
       <header className="mb-6 sm:mb-8"><h1 className="font-heading text-2xl font-bold text-tafera-text sm:text-3xl">Traveller profile</h1><p className="mt-1 text-sm text-tafera-text-muted sm:text-base">Share who you are and the journeys you’ve made.</p></header>
@@ -159,11 +184,7 @@ export default function Profile() {
               <h2 className="break-words font-heading text-xl font-bold text-tafera-text">{profile?.fullName}</h2>
               <VerifiedBadges
                 user={{
-                  isIdentityVerified: Boolean(
-                    identityStatus?.isIdentityVerified ??
-                      profile?.isIdentityVerified ??
-                      authUser?.isIdentityVerified,
-                  ),
+                  isIdentityVerified,
                   isVerifiedTourGuide: Boolean(
                     profile?.isVerifiedTourGuide ?? authUser?.isVerifiedTourGuide,
                   ),
@@ -215,7 +236,20 @@ export default function Profile() {
         </div>
       </section>
 
-      <IdentityVerificationSection onStatusChange={setIdentityStatus} />
+      {!isIdentityVerified && (
+        <div
+          data-testid="profile-verification-banner"
+          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${verificationBannerCopy.tone}`}
+        >
+          <p className="text-sm text-tafera-text">{verificationBannerCopy.text}</p>
+          <Link
+            to="/settings#verification"
+            className="inline-flex shrink-0 items-center justify-center rounded-md bg-tafera-accent px-3.5 py-1.5 text-xs font-semibold text-tafera-on-accent transition-colors hover:bg-tafera-accent/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+          >
+            {verificationBannerCopy.cta}
+          </Link>
+        </div>
+      )}
 
       {profile?.id && (
         <>
