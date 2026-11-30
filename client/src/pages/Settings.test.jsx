@@ -87,9 +87,11 @@ beforeEach(() => {
 
 describe('Settings page', () => {
   it('renders all six settings sections, verification credentials, and updates privacy/travel/theme preferences', async () => {
-    renderSettings()
+    const { container } = renderSettings()
 
     expect(await screen.findByText('ada@example.com')).toBeInTheDocument()
+    expect(container.querySelector('section > .app-container')).toBeInTheDocument()
+    expect(container.querySelector('.app-container > .max-w-5xl')).not.toBeInTheDocument()
     expect(screen.getByText('Email Verified')).toBeInTheDocument()
     expect(screen.getByText('Verified Member')).toBeInTheDocument()
     expect(screen.getByText('Verified Tour Guide')).toBeInTheDocument()

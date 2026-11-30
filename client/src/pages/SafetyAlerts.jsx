@@ -207,7 +207,7 @@ export default function SafetyAlerts() {
   )
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <section className="bg-tafera-bg py-2 sm:py-4">
       <div className="app-container">
         <div
           role="note"
@@ -685,6 +685,6 @@ export default function SafetyAlerts() {
           </ul>
         )}
       </div>
-    </main>
+    </section>
   )
 }

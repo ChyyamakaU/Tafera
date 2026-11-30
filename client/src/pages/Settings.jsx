@@ -289,12 +289,14 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <main className="app-container py-10">
-        <div
-          className="mx-auto max-w-5xl h-64 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface"
-          aria-label="Loading settings"
-        />
-      </main>
+      <section className="bg-tafera-bg py-2 sm:py-4">
+        <div className="app-container">
+          <div
+            className="h-64 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface"
+            aria-label="Loading settings"
+          />
+        </div>
+      </section>
     )
   }
 
@@ -302,10 +304,9 @@ export default function Settings() {
   const verification = settings?.verification
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <section className="bg-tafera-bg py-2 sm:py-4">
       <div className="app-container">
-        <div className="mx-auto max-w-5xl">
-          <header className="mb-8">
+        <header className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
               Account &amp; NDPA Privacy Controls
             </p>
@@ -859,7 +860,6 @@ export default function Settings() {
               </section>
             </div>
           </div>
-        </div>
 
         {/* Password-confirmed Delete Account Modal */}
         {deleteModalOpen && (
@@ -935,6 +935,6 @@ export default function Settings() {
           </div>
         )}
       </div>
-    </main>
+    </section>
   )
 }

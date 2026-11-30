@@ -77,8 +77,9 @@ describe('SafetyAlerts page', () => {
       myVotes: ['confirm'],
     })
 
-    renderSafetyAlerts()
+    const { container } = renderSafetyAlerts()
 
+    expect(container.querySelector('section > .app-container')).toBeInTheDocument()
     expect(screen.getByText(/Call 112 immediately/i)).toBeInTheDocument()
     expect(await screen.findByText('Heavy flooding near Lekki Phase 1 gate')).toBeInTheDocument()
     expect(screen.getByText('High Alert')).toBeInTheDocument()
