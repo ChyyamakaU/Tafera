@@ -180,6 +180,84 @@ describe('Inbox page', () => {
     expect(screen.queryByLabelText('Write a message')).not.toBeInTheDocument()
   })
 
+  it('opens a draft chat view on /inbox?user=<userId> without auto-submitting, then creates a pending request on Send', async () => {
+    vi.mocked(fetchConversations).mockResolvedValue({
+      conversations: [welcomeConversation],
+      incomingRequests: [],
+      outgoingRequests: [],
+      unreadCount: 0,
+      pendingRequestCount: 0,
+      totalUnreadCount: 0,
+    })
+    vi.mocked(getPublicProfile).mockResolvedValue({
+      id: 'user-ibrahim',
+      fullName: 'Ibrahim Danjuma',
+      username: 'ibrahim',
+      profileImage: null,
+      isIdentityVerified: true,
+      isVerifiedTourGuide: false,
+      allowPrivateMessages: true,
+    })
+    vi.mocked(startConversation).mockResolvedValue({
+      conversation: {
+        id: 'conv-ibrahim-req',
+        isSystemConversation: false,
+        status: 'pending',
+        requestedById: 'user-adaeze',
+        isIncomingRequest: false,
+        isOutgoingRequest: true,
+        recipientAcceptsPrivateMessages: true,
+        lastMessageAt: '2026-11-30T12:00:00.000Z',
+        lastMessagePreview: 'Hi Ibrahim! Are you leading a Zuma Rock hike soon?',
+        unreadCount: 0,
+        otherParticipant: {
+          id: 'user-ibrahim',
+          fullName: 'Ibrahim Danjuma',
+          username: 'ibrahim',
+          isIdentityVerified: true,
+          isVerifiedTourGuide: false,
+          isOfficialSystem: false,
+          allowPrivateMessages: true,
+        },
+      },
+      message: {
+        id: 'msg-intro-1',
+        conversationId: 'conv-ibrahim-req',
+        senderId: 'user-adaeze',
+        body: 'Hi Ibrahim! Are you leading a Zuma Rock hike soon?',
+        isOwnMessage: true,
+        createdAt: '2026-11-30T12:00:00.000Z',
+      },
+    })
+
+    renderInbox('/inbox?user=user-ibrahim')
+
+    // Opens draft chat view with working input and NO error or auto-POST on load
+    const draftNotice = await screen.findByTestId('draft-chat-notice')
+    expect(draftNotice).toHaveTextContent(/Send a message to start a chat request with Ibrahim Danjuma/i)
+    expect(startConversation).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Please write an introductory message/i)).not.toBeInTheDocument()
+
+    // Type and submit a message -> creates pending request and shows outgoing pending notice
+    const input = screen.getByLabelText('Write a message')
+    fireEvent.change(input, {
+      target: { value: 'Hi Ibrahim! Are you leading a Zuma Rock hike soon?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => {
+      expect(startConversation).toHaveBeenCalledWith({
+        recipientId: 'user-ibrahim',
+        body: 'Hi Ibrahim! Are you leading a Zuma Rock hike soon?',
+      })
+    })
+    expect(
+      screen.getAllByText('Hi Ibrahim! Are you leading a Zuma Rock hike soon?').length,
+    ).toBeGreaterThan(0)
+    expect(await screen.findByTestId('outgoing-request-notice')).toBeInTheDocument()
+  })
+
   it('displays Chats and Requests tabs and lets recipients accept an incoming chat request to unlock messaging', async () => {
     vi.mocked(fetchConversations).mockResolvedValue({
       conversations: [welcomeConversation],
@@ -269,12 +347,12 @@ describe('Inbox page', () => {
 
     renderInbox()
     expect(await screen.findByTestId('recipient-messages-paused')).toHaveTextContent(
-      /has paused private messages/i,
+      /This member has paused private messages/i,
     )
     expect(screen.queryByLabelText('Write a message')).not.toBeInTheDocument()
   })
 
-  it('sends an introductory chat request via New Message modal and shows verified-only guidance when rejected', async () => {
+  it('picking a member from New Message closes the modal into a draft chat view and surfaces verified-only guidance on Send', async () => {
     vi.mocked(fetchConversations).mockResolvedValue({
       conversations: [],
       incomingRequests: [],
@@ -310,11 +388,15 @@ describe('Inbox page', () => {
     })
     fireEvent.click(memberBtn)
 
-    const introInput = await screen.findByLabelText(/Introductory message/i)
-    fireEvent.change(introInput, {
+    // Modal closes and opens draft chat view directly in the main chat pane
+    expect(screen.queryByRole('dialog', { name: 'New Message' })).not.toBeInTheDocument()
+    expect(await screen.findByTestId('draft-chat-notice')).toBeInTheDocument()
+
+    const input = screen.getByLabelText('Write a message')
+    fireEvent.change(input, {
       target: { value: 'Hi Ibrahim! Are you leading a Zuma Rock hike soon?' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Send Request' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     expect(
       await screen.findByText(

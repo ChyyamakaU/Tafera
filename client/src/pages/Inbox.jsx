@@ -102,6 +102,7 @@ export default function Inbox() {
   const [activeConversationId, setActiveConversationId] = useState(null)
   const [mobileShowThread, setMobileShowThread] = useState(false)
   const [activeConversation, setActiveConversation] = useState(null)
+  const [draftRecipient, setDraftRecipient] = useState(null)
   const [messages, setMessages] = useState([])
   const [threadLoading, setThreadLoading] = useState(false)
   const [threadError, setThreadError] = useState(null)
@@ -111,21 +112,25 @@ export default function Inbox() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState(null)
 
-  // New Message / Chat Request modal state
+  // New Message recipient picker modal state
   const [composeOpen, setComposeOpen] = useState(false)
-  const [selectedRecipient, setSelectedRecipient] = useState(null)
-  const [introMessage, setIntroMessage] = useState('')
   const [recipientQuery, setRecipientQuery] = useState('')
   const [recipientResults, setRecipientResults] = useState([])
   const [connectionRecipients, setConnectionRecipients] = useState([])
   const [recipientsLoading, setRecipientsLoading] = useState(false)
   const [composeError, setComposeError] = useState(null)
-  const [sendingRequest, setSendingRequest] = useState(false)
 
   const messagesEndRef = useRef(null)
   const handledTargetUserRef = useRef(null)
 
   const totalUnreadCount = unreadMessageCount + pendingRequestCount
+
+  const clearUserQueryParam = useCallback(() => {
+    if (!searchParams.has('user')) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('user')
+    setSearchParams(nextParams, { replace: true })
+  }, [searchParams, setSearchParams])
 
   const syncBadgeCounts = useCallback((nextUnreadMessages, nextPendingRequests) => {
     setUnreadMessageCount(nextUnreadMessages)
@@ -133,44 +138,60 @@ export default function Inbox() {
     notifyMessagesUpdated({ unreadCount: nextUnreadMessages + nextPendingRequests })
   }, [])
 
-  const loadConversations = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) {
-      setListLoading(true)
-      setListError(null)
-    }
-    try {
-      const data = await fetchConversations()
-      const chats = data?.conversations || []
-      const incoming = data?.incomingRequests || []
-      const outgoing = data?.outgoingRequests || []
-      const unreadChats =
-        typeof data?.unreadCount === 'number'
-          ? data.unreadCount
-          : chats.reduce((sum, item) => sum + (Number(item.unreadCount) || 0), 0)
-      const pendingCount =
-        typeof data?.pendingRequestCount === 'number'
-          ? data.pendingRequestCount
-          : incoming.length
-
-      setConversations(chats)
-      setIncomingRequests(incoming)
-      setOutgoingRequests(outgoing)
-      syncBadgeCounts(unreadChats, pendingCount)
-
-      return { chats, incoming, outgoing }
-    } catch (err) {
+  const loadConversations = useCallback(
+    async ({ silent = false } = {}) => {
       if (!silent) {
-        setListError(err?.message || 'Unable to load your conversations.')
+        setListLoading(true)
+        setListError(null)
       }
-      return { chats: [], incoming: [], outgoing: [] }
-    } finally {
-      if (!silent) setListLoading(false)
-    }
-  }, [syncBadgeCounts])
+      try {
+        const data = await fetchConversations()
+        const chats = data?.conversations || []
+        const incoming = data?.incomingRequests || []
+        const outgoing = data?.outgoingRequests || []
+        const unreadChats =
+          typeof data?.unreadCount === 'number'
+            ? data.unreadCount
+            : chats.reduce((sum, item) => sum + (Number(item.unreadCount) || 0), 0)
+        const pendingCount =
+          typeof data?.pendingRequestCount === 'number'
+            ? data.pendingRequestCount
+            : incoming.length
+
+        setConversations(chats)
+        setIncomingRequests(incoming)
+        setOutgoingRequests(outgoing)
+        syncBadgeCounts(unreadChats, pendingCount)
+
+        return { chats, incoming, outgoing }
+      } catch (err) {
+        if (!silent) {
+          setListError(err?.message || 'Unable to load your conversations.')
+        }
+        return { chats: [], incoming: [], outgoing: [] }
+      } finally {
+        if (!silent) setListLoading(false)
+      }
+    },
+    [syncBadgeCounts],
+  )
+
+  const openDraftChat = useCallback((recipient) => {
+    if (!recipient?.id) return
+    setDraftRecipient(recipient)
+    setActiveConversationId(null)
+    setActiveConversation(null)
+    setMessages([])
+    setDraft('')
+    setThreadError(null)
+    setSendError(null)
+    setMobileShowThread(true)
+  }, [])
 
   const openConversation = useCallback(
     async (conversationId, { openMobile = true } = {}) => {
       if (!conversationId) return
+      setDraftRecipient(null)
       setActiveConversationId(conversationId)
       if (openMobile) setMobileShowThread(true)
       setThreadLoading(true)
@@ -186,7 +207,6 @@ export default function Inbox() {
         setActiveConversation(conv)
         setMessages(data?.messages || [])
 
-        // Only clear unread count for accepted / system chats
         if (conv && (conv.isSystemConversation || conv.status === 'accepted')) {
           setConversations((prev) => {
             let nextUnread = 0
@@ -215,9 +235,14 @@ export default function Inbox() {
     loadConversations().then(({ chats, incoming, outgoing }) => {
       if (!active) return
       if (!targetUserParam) {
-        if (chats.length > 0 && !activeConversationId) {
+        if (chats.length > 0 && !activeConversationId && !draftRecipient) {
           openConversation(chats[0].id, { openMobile: false })
-        } else if (chats.length === 0 && incoming.length > 0 && !activeConversationId) {
+        } else if (
+          chats.length === 0 &&
+          incoming.length > 0 &&
+          !activeConversationId &&
+          !draftRecipient
+        ) {
           setActiveTab('requests')
           openConversation(incoming[0].id, { openMobile: false })
         }
@@ -233,9 +258,7 @@ export default function Inbox() {
       if (existingAccepted) {
         setActiveTab('chats')
         openConversation(existingAccepted.id, { openMobile: true })
-        const nextParams = new URLSearchParams(searchParams)
-        nextParams.delete('user')
-        setSearchParams(nextParams, { replace: true })
+        clearUserQueryParam()
         return
       }
 
@@ -245,43 +268,38 @@ export default function Inbox() {
       if (existingRequest) {
         setActiveTab('requests')
         openConversation(existingRequest.id, { openMobile: true })
-        const nextParams = new URLSearchParams(searchParams)
-        nextParams.delete('user')
-        setSearchParams(nextParams, { replace: true })
+        clearUserQueryParam()
         return
       }
 
-      // Brand-new recipient: look up public profile and open chat request modal
+      // No existing conversation yet: load public profile and open a Draft Chat Thread
+      // (never auto-submit POST /api/messages/conversations on page load).
+      setThreadLoading(true)
+      setThreadError(null)
+      setSendError(null)
       ;(async () => {
         try {
           const profile = await getPublicProfile(targetUserParam)
           if (!active) return
-          if (profile?.allowPrivateMessages === false) {
-            setThreadError('This member has paused private messages.')
+          if (profile?.id) {
+            openDraftChat(profile)
+          } else {
+            setThreadError('This member could not be found.')
             setMobileShowThread(true)
-          } else if (profile?.id) {
-            setSelectedRecipient(profile)
-            setIntroMessage('')
-            setComposeError(null)
-            setComposeOpen(true)
           }
         } catch (err) {
           if (!active) return
-          setThreadError(err?.message || 'Unable to find that member.')
+          setThreadError(err?.message || 'Unable to load this member profile.')
           setMobileShowThread(true)
         } finally {
-          if (active) {
-            const nextParams = new URLSearchParams(searchParams)
-            nextParams.delete('user')
-            setSearchParams(nextParams, { replace: true })
-          }
+          if (active) setThreadLoading(false)
         }
       })()
     })
     return () => {
       active = false
     }
-    // Initial load & target user resolution
+    // Initial load & deep-link resolution
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -293,7 +311,7 @@ export default function Inbox() {
 
   // Load followers, following & community members when New Message modal opens
   useEffect(() => {
-    if (!composeOpen || !user?.id || selectedRecipient) return
+    if (!composeOpen || !user?.id) return
     let active = true
     setComposeError(null)
     setRecipientsLoading(true)
@@ -324,10 +342,10 @@ export default function Inbox() {
     return () => {
       active = false
     }
-  }, [composeOpen, user?.id, selectedRecipient])
+  }, [composeOpen, user?.id])
 
   useEffect(() => {
-    if (!composeOpen || selectedRecipient) return
+    if (!composeOpen) return
     const trimmed = recipientQuery.trim()
     if (!trimmed) {
       setRecipientResults(connectionRecipients)
@@ -351,7 +369,7 @@ export default function Inbox() {
       active = false
       clearTimeout(timer)
     }
-  }, [composeOpen, recipientQuery, connectionRecipients, selectedRecipient])
+  }, [composeOpen, recipientQuery, connectionRecipients])
 
   const allConversations = useMemo(
     () => [...conversations, ...incomingRequests, ...outgoingRequests],
@@ -368,88 +386,35 @@ export default function Inbox() {
 
   const closeComposeModal = () => {
     setComposeOpen(false)
-    setSelectedRecipient(null)
-    setIntroMessage('')
     setRecipientQuery('')
     setComposeError(null)
   }
 
   const handleChooseRecipient = (recipient) => {
-    if (!recipient?.id || recipient.allowPrivateMessages === false) return
+    if (!recipient?.id) return
+    closeComposeModal()
 
-    // If a thread with this recipient already exists, jump directly to it
     const existingChat = conversations.find(
       (c) => c.otherParticipant?.id === recipient.id,
     )
     if (existingChat) {
-      closeComposeModal()
       setActiveTab('chats')
       openConversation(existingChat.id, { openMobile: true })
+      clearUserQueryParam()
       return
     }
+
     const existingReq = [...incomingRequests, ...outgoingRequests].find(
       (c) => c.otherParticipant?.id === recipient.id,
     )
     if (existingReq) {
-      closeComposeModal()
       setActiveTab('requests')
       openConversation(existingReq.id, { openMobile: true })
+      clearUserQueryParam()
       return
     }
 
-    setSelectedRecipient(recipient)
-    setIntroMessage('')
-    setComposeError(null)
-  }
-
-  const handleSubmitChatRequest = async (event) => {
-    event.preventDefault()
-    if (!selectedRecipient?.id || sendingRequest) return
-    const body = introMessage.trim()
-    if (!body) {
-      setComposeError('Please write an introductory message to send a chat request.')
-      return
-    }
-
-    setSendingRequest(true)
-    setComposeError(null)
-    try {
-      const data = await startConversation({
-        recipientId: selectedRecipient.id,
-        body,
-      })
-      const conv = data?.conversation
-      if (conv?.id) {
-        if (conv.status === 'pending') {
-          setOutgoingRequests((prev) => [
-            conv,
-            ...prev.filter((item) => item.id !== conv.id),
-          ])
-          setActiveTab('requests')
-        } else {
-          setConversations((prev) => [
-            conv,
-            ...prev.filter((item) => item.id !== conv.id),
-          ])
-          setActiveTab('chats')
-        }
-        closeComposeModal()
-        await openConversation(conv.id, { openMobile: true })
-      }
-    } catch (err) {
-      setComposeError(
-        err?.code === 'VERIFIED_MEMBERS_ONLY'
-          ? {
-              code: 'VERIFIED_MEMBERS_ONLY',
-              message:
-                err.message ||
-                'This member only accepts messages from identity-verified members.',
-            }
-          : err?.message || 'Unable to send chat request.',
-      )
-    } finally {
-      setSendingRequest(false)
-    }
+    openDraftChat(recipient)
   }
 
   const handleAcceptRequest = async () => {
@@ -508,7 +473,58 @@ export default function Inbox() {
   const handleSendMessage = async (event) => {
     event.preventDefault()
     const body = draft.trim()
-    if (!body || !activeConversationId || sending) return
+    if (!body || sending) return
+
+    // Draft chat mode: create the pending conversation + first intro message
+    if (!selectedSummary && draftRecipient) {
+      if (draftRecipient.allowPrivateMessages === false) return
+      setSending(true)
+      setSendError(null)
+      try {
+        const data = await startConversation({
+          recipientId: draftRecipient.id,
+          body,
+        })
+        const conv = data?.conversation
+        setDraft('')
+        clearUserQueryParam()
+        if (conv?.id) {
+          setDraftRecipient(null)
+          setActiveConversationId(conv.id)
+          setActiveConversation(conv)
+          setMessages(data?.message ? [data.message] : [])
+          if (conv.status === 'pending') {
+            setOutgoingRequests((prev) => [
+              conv,
+              ...prev.filter((item) => item.id !== conv.id),
+            ])
+            setActiveTab('requests')
+          } else {
+            setConversations((prev) => [
+              conv,
+              ...prev.filter((item) => item.id !== conv.id),
+            ])
+            setActiveTab('chats')
+          }
+        }
+      } catch (err) {
+        setSendError(
+          err?.code === 'VERIFIED_MEMBERS_ONLY'
+            ? {
+                code: 'VERIFIED_MEMBERS_ONLY',
+                message:
+                  err.message ||
+                  'This member only accepts messages from identity-verified members.',
+              }
+            : err?.message || 'Failed to send chat request. Please try again.',
+        )
+      } finally {
+        setSending(false)
+      }
+      return
+    }
+
+    if (!activeConversationId) return
     if (selectedSummary?.isSystemConversation || selectedSummary?.status !== 'accepted') {
       return
     }
@@ -576,7 +592,7 @@ export default function Inbox() {
 
   const renderConversationListItem = (conv, badgeLabel = null) => {
     const other = conv.otherParticipant
-    const isSelected = conv.id === activeConversationId
+    const isSelected = conv.id === activeConversationId && !draftRecipient
     const hasUnread = Number(conv.unreadCount) > 0
     return (
       <li key={conv.id}>
@@ -640,6 +656,11 @@ export default function Inbox() {
     )
   }
 
+  const isDraftMode = !selectedSummary && Boolean(draftRecipient)
+  const headerParticipant = isDraftMode
+    ? draftRecipient
+    : selectedSummary?.otherParticipant
+
   const isSystemThread = Boolean(selectedSummary?.isSystemConversation)
   const isIncomingPending =
     !isSystemThread &&
@@ -650,10 +671,11 @@ export default function Inbox() {
     selectedSummary?.status === 'pending' &&
     Boolean(selectedSummary?.isOutgoingRequest)
   const isDeclinedThread = !isSystemThread && selectedSummary?.status === 'declined'
-  const isRecipientPaused =
-    !isSystemThread &&
-    selectedSummary?.status === 'accepted' &&
-    selectedSummary?.recipientAcceptsPrivateMessages === false
+  const isRecipientPaused = isDraftMode
+    ? draftRecipient?.allowPrivateMessages === false
+    : !isSystemThread &&
+      selectedSummary?.status === 'accepted' &&
+      selectedSummary?.recipientAcceptsPrivateMessages === false
 
   const totalRequestsCount = incomingRequests.length + outgoingRequests.length
 
@@ -680,8 +702,6 @@ export default function Inbox() {
             type="button"
             variant="primary"
             onClick={() => {
-              setSelectedRecipient(null)
-              setIntroMessage('')
               setComposeError(null)
               setComposeOpen(true)
             }}
@@ -772,7 +792,7 @@ export default function Inbox() {
                     No active chats yet
                   </p>
                   <p className="mt-1 text-sm text-tafera-text-muted">
-                    Send a chat request to connect with travelers and tour guides across Nigeria.
+                    Send a message to start a chat request with travelers and tour guides across Nigeria.
                   </p>
                   <Button
                     type="button"
@@ -827,13 +847,13 @@ export default function Inbox() {
             )}
           </aside>
 
-          {/* Right Pane: Active Thread */}
+          {/* Right Pane: Active Thread or Draft Chat Thread */}
           <div
             className={`flex min-h-[480px] flex-col ${
               mobileShowThread ? 'flex' : 'hidden md:flex'
             }`}
           >
-            {selectedSummary ? (
+            {selectedSummary || isDraftMode ? (
               <>
                 <div className="flex items-center justify-between gap-3 border-b border-tafera-border bg-tafera-surface/60 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -844,37 +864,31 @@ export default function Inbox() {
                     >
                       ← Back
                     </button>
-                    <ParticipantAvatar
-                      participant={selectedSummary.otherParticipant}
-                      size="sm"
-                    />
+                    <ParticipantAvatar participant={headerParticipant} size="sm" />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {selectedSummary.otherParticipant?.isOfficialSystem ? (
+                        {headerParticipant?.isOfficialSystem ? (
                           <>
                             <span className="truncate font-heading text-sm font-bold text-tafera-text">
-                              {selectedSummary.otherParticipant.fullName || 'Tafera Team'}
+                              {headerParticipant.fullName || 'Tafera Team'}
                             </span>
                             <OfficialBadge />
                           </>
                         ) : (
                           <>
                             <Link
-                              to={`/users/${selectedSummary.otherParticipant?.id}`}
+                              to={`/users/${headerParticipant?.id}`}
                               className="truncate font-heading text-sm font-bold text-tafera-text hover:text-tafera-primary hover:underline"
                             >
-                              {selectedSummary.otherParticipant?.fullName || 'Tafera Member'}
+                              {headerParticipant?.fullName || 'Tafera Member'}
                             </Link>
-                            <VerifiedBadges
-                              user={selectedSummary.otherParticipant}
-                              size="sm"
-                            />
+                            <VerifiedBadges user={headerParticipant} size="sm" />
                           </>
                         )}
                       </div>
-                      {selectedSummary.otherParticipant?.username && (
+                      {headerParticipant?.username && (
                         <p className="truncate text-xs text-tafera-text-muted">
-                          @{selectedSummary.otherParticipant.username}
+                          @{headerParticipant.username}
                         </p>
                       )}
                     </div>
@@ -889,6 +903,21 @@ export default function Inbox() {
                     </div>
                   ) : threadError ? (
                     renderErrorAlert(threadError)
+                  ) : isDraftMode ? (
+                    <div
+                      data-testid="draft-chat-notice"
+                      className="flex h-full flex-col items-center justify-center py-12 text-center"
+                    >
+                      <ParticipantAvatar participant={draftRecipient} />
+                      <p className="mt-3 font-heading text-base font-bold text-tafera-text">
+                        {draftRecipient.fullName}
+                      </p>
+                      <p className="mt-1 max-w-sm text-sm text-tafera-text-muted">
+                        Send a message to start a chat request with{' '}
+                        <strong>{draftRecipient.fullName}</strong>. Once they accept, the
+                        conversation moves to your Chats.
+                      </p>
+                    </div>
                   ) : messages.length === 0 ? (
                     <div className="py-12 text-center text-sm text-tafera-text-muted">
                       No messages in this thread yet.
@@ -947,7 +976,7 @@ export default function Inbox() {
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-tafera-text">
-                          Chat request from {selectedSummary.otherParticipant?.fullName || 'this member'}
+                          Chat request from {headerParticipant?.fullName || 'this member'}
                         </p>
                         <p className="text-xs text-tafera-text-muted">
                           Accept to reply and move this conversation to Chats, or decline to ignore.
@@ -978,7 +1007,7 @@ export default function Inbox() {
                       className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-tafera-text"
                     >
                       Chat request sent. You’ll be able to send more messages once{' '}
-                      <strong>{selectedSummary.otherParticipant?.fullName || 'this member'}</strong>{' '}
+                      <strong>{headerParticipant?.fullName || 'this member'}</strong>{' '}
                       accepts your request.
                     </div>
                   ) : isDeclinedThread ? (
@@ -993,8 +1022,8 @@ export default function Inbox() {
                       data-testid="recipient-messages-paused"
                       className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
                     >
-                      <strong>{selectedSummary.otherParticipant?.fullName || 'This member'}</strong>{' '}
-                      has paused private messages. Your existing chat history remains readable.
+                      This member has paused private messages.
+                      {!isDraftMode && ' Your existing chat history remains readable.'}
                     </div>
                   ) : (
                     <form onSubmit={handleSendMessage} className="space-y-2">
@@ -1009,7 +1038,11 @@ export default function Inbox() {
                           value={draft}
                           onChange={(e) => setDraft(e.target.value)}
                           onKeyDown={handleComposerKeyDown}
-                          placeholder={`Message ${selectedSummary.otherParticipant?.fullName || 'this traveler'}...`}
+                          placeholder={
+                            isDraftMode
+                              ? `Write a message to ${headerParticipant?.fullName || 'this traveler'}...`
+                              : `Message ${headerParticipant?.fullName || 'this traveler'}...`
+                          }
                           className="min-h-[44px] flex-1 resize-none rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
                         />
                         <Button
@@ -1026,7 +1059,9 @@ export default function Inbox() {
               </>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-                {threadError ? (
+                {threadLoading ? (
+                  <div className="h-20 w-64 animate-pulse rounded-xl bg-tafera-surface" />
+                ) : threadError ? (
                   <div className="max-w-md space-y-4">
                     <button
                       type="button"
@@ -1056,7 +1091,7 @@ export default function Inbox() {
         </div>
       </div>
 
-      {/* New Message / Chat Request Modal */}
+      {/* New Message Recipient Picker Modal */}
       {composeOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -1070,7 +1105,7 @@ export default function Inbox() {
                 id="new-message-modal-title"
                 className="font-heading text-lg font-bold text-tafera-text"
               >
-                {selectedRecipient ? 'Send Chat Request' : 'New Message'}
+                New Message
               </h2>
               <button
                 type="button"
@@ -1082,141 +1117,68 @@ export default function Inbox() {
               </button>
             </div>
 
-            {selectedRecipient ? (
-              <form onSubmit={handleSubmitChatRequest} className="mt-4 space-y-4">
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-tafera-border bg-tafera-surface p-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <ParticipantAvatar participant={selectedRecipient} size="sm" />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-tafera-text">
-                          {selectedRecipient.fullName}
-                        </span>
-                        <VerifiedBadges user={selectedRecipient} size="sm" />
-                      </div>
-                      {selectedRecipient.username && (
-                        <p className="truncate text-xs text-tafera-text-muted">
-                          @{selectedRecipient.username}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRecipient(null)
-                      setComposeError(null)
-                    }}
-                    className="text-xs font-semibold text-tafera-primary hover:underline"
-                  >
-                    Change
-                  </button>
-                </div>
+            <div className="mt-3">
+              <label htmlFor="recipient-search-input" className="sr-only">
+                Search members to message
+              </label>
+              <input
+                id="recipient-search-input"
+                type="search"
+                value={recipientQuery}
+                onChange={(e) => setRecipientQuery(e.target.value)}
+                placeholder="Search by name, @username, or Nigerian city..."
+                className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
+              />
+            </div>
 
-                <div>
-                  <label
-                    htmlFor="chat-request-intro"
-                    className="mb-1 block text-sm font-medium text-tafera-text"
-                  >
-                    Introductory message
-                  </label>
-                  <textarea
-                    id="chat-request-intro"
-                    rows={3}
-                    maxLength={2000}
-                    required
-                    value={introMessage}
-                    onChange={(e) => setIntroMessage(e.target.value)}
-                    placeholder={`Introduce yourself to ${selectedRecipient.fullName}...`}
-                    className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
-                  />
-                  <p className="mt-1 text-xs text-tafera-text-muted">
-                    You can send one introductory message until {selectedRecipient.fullName} accepts your request.
-                  </p>
-                </div>
+            {composeError && <div className="mt-3">{renderErrorAlert(composeError)}</div>}
 
-                {composeError && <div>{renderErrorAlert(composeError)}</div>}
-
-                <div className="flex justify-end gap-2">
-                  <Button type="button" variant="outline" onClick={closeComposeModal}>
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={sendingRequest || !introMessage.trim()}
-                  >
-                    {sendingRequest ? 'Sending...' : 'Send Request'}
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <div className="mt-3">
-                  <label htmlFor="recipient-search-input" className="sr-only">
-                    Search members to message
-                  </label>
-                  <input
-                    id="recipient-search-input"
-                    type="search"
-                    value={recipientQuery}
-                    onChange={(e) => setRecipientQuery(e.target.value)}
-                    placeholder="Search by name, @username, or Nigerian city..."
-                    className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
-                  />
-                </div>
-
-                {composeError && <div className="mt-3">{renderErrorAlert(composeError)}</div>}
-
-                <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-tafera-border rounded-lg border border-tafera-border">
-                  {recipientsLoading ? (
-                    <p className="p-4 text-center text-sm text-tafera-text-muted">
-                      Loading travelers...
-                    </p>
-                  ) : recipientResults.length === 0 ? (
-                    <p className="p-4 text-center text-sm text-tafera-text-muted">
-                      No matching members found.
-                    </p>
-                  ) : (
-                    recipientResults.map((recipient) => {
-                      const paused = recipient.allowPrivateMessages === false
-                      return (
-                        <button
-                          key={recipient.id}
-                          type="button"
-                          disabled={paused}
-                          onClick={() => handleChooseRecipient(recipient)}
-                          className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-tafera-surface disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <ParticipantAvatar participant={recipient} size="sm" />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate text-sm font-semibold text-tafera-text">
-                                  {recipient.fullName}
-                                </span>
-                                <VerifiedBadges user={recipient} size="sm" />
-                              </div>
-                              <p className="truncate text-xs text-tafera-text-muted">
-                                {[
-                                  recipient.username ? `@${recipient.username}` : null,
-                                  recipient.city || recipient.state,
-                                ]
-                                  .filter(Boolean)
-                                  .join(' · ') || 'Tafera community member'}
-                              </p>
-                            </div>
+            <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-tafera-border rounded-lg border border-tafera-border">
+              {recipientsLoading ? (
+                <p className="p-4 text-center text-sm text-tafera-text-muted">
+                  Loading travelers...
+                </p>
+              ) : recipientResults.length === 0 ? (
+                <p className="p-4 text-center text-sm text-tafera-text-muted">
+                  No matching members found.
+                </p>
+              ) : (
+                recipientResults.map((recipient) => {
+                  const paused = recipient.allowPrivateMessages === false
+                  return (
+                    <button
+                      key={recipient.id}
+                      type="button"
+                      onClick={() => handleChooseRecipient(recipient)}
+                      className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-tafera-surface"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ParticipantAvatar participant={recipient} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-tafera-text">
+                              {recipient.fullName}
+                            </span>
+                            <VerifiedBadges user={recipient} size="sm" />
                           </div>
-                          <span className="shrink-0 text-xs font-semibold text-tafera-primary">
-                            {paused ? 'Messages paused' : 'Message'}
-                          </span>
-                        </button>
-                      )
-                    })
-                  )}
-                </div>
-              </>
-            )}
+                          <p className="truncate text-xs text-tafera-text-muted">
+                            {[
+                              recipient.username ? `@${recipient.username}` : null,
+                              recipient.city || recipient.state,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ') || 'Tafera community member'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-semibold text-tafera-primary">
+                        {paused ? 'Messages paused' : 'Message'}
+                      </span>
+                    </button>
+                  )
+                })
+              )}
+            </div>
           </div>
         </div>
       )}
