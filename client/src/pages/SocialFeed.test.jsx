@@ -47,8 +47,10 @@ vi.mock('../services/posts', () => ({
 
 vi.mock('../services/destinations', () => ({ fetchFeaturedDestinations: vi.fn() }))
 vi.mock('../services/trips', () => ({ fetchPublicTrips: vi.fn() }))
+vi.mock('../services/users', () => ({ fetchDiscoverTravellers: vi.fn() }))
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
+import { fetchDiscoverTravellers } from '../services/users'
 
 const user = { id: 'current-user', fullName: 'Current User', role: 'user' }
 const post = {
@@ -98,6 +100,7 @@ beforeEach(() => {
   fetchPublicPosts.mockResolvedValue([post])
   fetchFeaturedDestinations.mockResolvedValue([])
   fetchPublicTrips.mockResolvedValue({ trips: [] })
+  fetchDiscoverTravellers.mockResolvedValue([])
   likePost.mockResolvedValue({ postId: post.id, liked: true, likeCount: 3 })
   unlikePost.mockResolvedValue({ postId: post.id, liked: false, likeCount: 2 })
   savePost.mockResolvedValue({ postId: post.id, saved: true })
@@ -137,6 +140,35 @@ describe('SocialFeed', () => {
     expect(screen.getByRole('heading', { name: 'Travellers to discover' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Popular destinations' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Group trips' })).toBeInTheDocument()
+  })
+
+  it('renders more than 3 travellers inside a vertically scrollable Travellers to discover list and excludes self and @tafera', async () => {
+    const mockTravellers = [
+      { id: user.id, fullName: 'Current User', username: 'me' },
+      { id: 'sys-tafera', fullName: 'Tafera Team', username: 'tafera' },
+      { id: 'trav-1', fullName: 'Adaeze Nwosu', username: 'adaeze', city: 'Lagos', state: 'Lagos' },
+      { id: 'trav-2', fullName: 'Chinedu Okafor', username: 'chinedu', city: 'Enugu', state: 'Enugu' },
+      { id: 'trav-3', fullName: 'Amina Bello', username: 'amina', city: 'Abuja', state: 'FCT' },
+      { id: 'trav-4', fullName: 'Tunde Bakare', username: 'tunde', city: 'Ibadan', state: 'Oyo' },
+      { id: 'trav-5', fullName: 'Kemi Adeyemi', username: 'kemi', city: 'Calabar', state: 'Cross River' },
+      { id: 'trav-6', fullName: 'Ibrahim Danjuma', username: 'ibrahim', city: 'Kano', state: 'Kano' },
+    ]
+    fetchDiscoverTravellers.mockResolvedValueOnce(mockTravellers)
+
+    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+
+    const listContainer = await screen.findByTestId('discover-travellers-list')
+    expect(listContainer.className).toContain('overflow-y-auto')
+    expect(listContainer.className).toContain('max-h-56')
+    expect(fetchDiscoverTravellers).toHaveBeenCalledWith(20)
+
+    const links = listContainer.querySelectorAll('a[href^="/users/"]')
+    expect(links.length).toBe(7) // 6 travellers + 1 unique story author (author-1)
+    expect(listContainer).toHaveTextContent('Adaeze Nwosu')
+    expect(listContainer).toHaveTextContent('Kemi Adeyemi')
+    expect(listContainer).toHaveTextContent('Ibrahim Danjuma')
+    expect(listContainer).not.toHaveTextContent('Tafera Team')
+    expect(listContainer).not.toHaveTextContent('Current User')
   })
 
   it('shows an empty state and an error state', async () => {

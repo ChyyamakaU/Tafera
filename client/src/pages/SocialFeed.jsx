@@ -26,6 +26,7 @@ import {
 import { getErrorMessage } from '../services/errors'
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
+import { fetchDiscoverTravellers } from '../services/users'
 
 const MAX_POST_IMAGES = 10
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -813,7 +814,7 @@ export default function SocialFeed() {
   const [postPhotos, setPostPhotos] = useState([])
   const [uploadStatus, setUploadStatus] = useState('')
   const [posting, setPosting] = useState(false)
-  const [discovery, setDiscovery] = useState({ destinations: [], groups: [], stories: [] })
+  const [discovery, setDiscovery] = useState({ destinations: [], groups: [], stories: [], travellers: [] })
   const postPhotosRef = useRef([])
   postPhotosRef.current = postPhotos
 
@@ -823,15 +824,16 @@ export default function SocialFeed() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setDiscovery({ destinations: [], groups: [], stories: [] })
+      setDiscovery({ destinations: [], groups: [], stories: [], travellers: [] })
       return
     }
     let active = true
     Promise.allSettled([
       fetchFeaturedDestinations(3),
       fetchPublicTrips({ page: 1, limit: 6 }),
-      fetchPublicPosts(8),
-    ]).then(([destinationsResult, groupsResult, storiesResult]) => {
+      fetchPublicPosts(20),
+      fetchDiscoverTravellers(20),
+    ]).then(([destinationsResult, groupsResult, storiesResult, travellersResult]) => {
       if (!active) return
       setDiscovery({
         destinations: destinationsResult.status === 'fulfilled' ? destinationsResult.value : [],
@@ -839,6 +841,7 @@ export default function SocialFeed() {
           ? (groupsResult.value.trips || []).filter((trip) => trip.tripType === 'group').slice(0, 3)
           : [],
         stories: storiesResult.status === 'fulfilled' ? storiesResult.value : [],
+        travellers: travellersResult.status === 'fulfilled' ? travellersResult.value : [],
       })
     })
     return () => { active = false }
@@ -1242,13 +1245,59 @@ export default function SocialFeed() {
           <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-heading font-bold text-tafera-text">Travellers to discover</h2><Link to="/social" className="text-xs font-medium text-tafera-primary hover:underline">Stories</Link></div>
           {(() => {
             const seen = new Set([user?.id])
-            const people = discovery.stories.filter((post) => {
-              const author = post.author
-              if (!author?.id || seen.has(author.id)) return false
-              seen.add(author.id)
+            const candidates = [
+              ...(discovery.travellers || []),
+              ...(discovery.stories || []).map((post) => post.author),
+            ]
+            const people = candidates.filter((person) => {
+              if (!person?.id || seen.has(person.id)) return false
+              if (person.username === 'tafera') return false
+              seen.add(person.id)
               return true
-            }).slice(0, 4)
-            return people.length ? <ul className="space-y-3">{people.map((post) => <li key={post.author.id} className="flex min-w-0 items-center gap-3"><Link to={`/users/${post.author.id}`} className="flex min-w-0 items-center gap-2 hover:underline"><span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tafera-bg font-semibold text-tafera-primary">{post.author.profileImage ? <img className="h-full w-full object-cover" src={post.author.profileImage} alt="" /> : post.author.fullName?.slice(0, 1) || '?'}</span><span className="truncate text-sm font-medium text-tafera-text">{post.author.fullName}</span></Link></li>)}</ul> : <p className="text-sm text-tafera-text-muted">Traveller profiles will appear here as public community stories become available.</p>
+            })
+            return people.length ? (
+              <div
+                data-testid="discover-travellers-list"
+                className="max-h-56 overflow-y-auto overscroll-contain pr-1"
+              >
+                <ul className="space-y-2.5">
+                  {people.map((person) => (
+                    <li key={person.id} className="flex min-w-0 items-center gap-3">
+                      <Link
+                        to={`/users/${person.id}`}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 hover:underline"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-tafera-bg font-semibold text-tafera-primary"
+                        >
+                          {person.profileImage ? (
+                            <img className="h-full w-full object-cover" src={person.profileImage} alt="" />
+                          ) : (
+                            person.fullName?.slice(0, 1) || '?'
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1.5">
+                            <span className="truncate text-sm font-medium text-tafera-text">
+                              {person.fullName}
+                            </span>
+                            <VerifiedBadges user={person} compact />
+                          </span>
+                          {(person.city || person.state) && (
+                            <span className="block truncate text-xs text-tafera-text-muted">
+                              {[person.city, person.state].filter(Boolean).join(', ')}
+                            </span>
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="text-sm text-tafera-text-muted">Traveller profiles will appear here as public community stories become available.</p>
+            )
           })()}
           <p className="mt-3 text-xs text-tafera-text-muted">Open a profile to learn more and follow their journeys.</p>
         </section>

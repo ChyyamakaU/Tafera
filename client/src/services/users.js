@@ -8,6 +8,14 @@ export async function getPublicProfile(userId) {
   return data.user
 }
 
+export async function fetchDiscoverTravellers(limit = 20) {
+  const qs = new URLSearchParams({ limit: String(limit) })
+  const { data } = await request(`/api/users/discover?${qs}`, {
+    method: 'GET',
+  })
+  return data.users || []
+}
+
 export async function fetchUserComments(userId, { page = 1, limit = 20 } = {}) {
   const { data } = await request(`/api/users/${userId}/comments?page=${page}&limit=${limit}`)
   return data

@@ -280,3 +280,36 @@ test('profile updates pass only the validated input to the user record', async (
   assert.equal(result, user)
   assert.deepEqual(updates, [{ fullName: 'Grace Hopper', bio: null }])
 })
+
+test('discoverTravellers fetches up to 20 active travellers and excludes viewer and official @tafera account', async () => {
+  const calls = []
+  const viewerId = '00000000-0000-0000-0000-000000000001'
+  const User = {
+    async findAll(options) {
+      calls.push(options)
+      return [
+        buildUser({ id: viewerId, fullName: 'Current Viewer', username: 'viewer' }),
+        buildUser({
+          id: '00000000-0000-0000-0000-000000000099',
+          fullName: 'Tafera Team',
+          username: 'tafera',
+          email: 'welcome@tafera.app',
+        }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000002', fullName: 'Chidi Okafor', username: 'chidi' }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000003', fullName: 'Amina Bello', username: 'amina' }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000004', fullName: 'Tunde Bakare', username: 'tunde' }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000005', fullName: 'Zainab Musa', username: 'zainab' }),
+      ]
+    },
+  }
+
+  const service = createProfileService({ User })
+  const discovered = await service.discoverTravellers({ viewerUserId: viewerId })
+
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].limit, 20)
+  assert.deepEqual(
+    discovered.map((u) => u.fullName),
+    ['Chidi Okafor', 'Amina Bello', 'Tunde Bakare', 'Zainab Musa'],
+  )
+})

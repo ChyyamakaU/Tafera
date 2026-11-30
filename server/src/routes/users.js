@@ -59,7 +59,8 @@ const createUsersRouter = ({
 
   const router = express.Router()
 
-  // /me must be registered before /:userId so it is never treated as an ID.
+  // /me and /discover must be registered before /:userId so they are never treated as IDs.
+  router.get('/discover', optionalAuthenticate, controller.discover)
   router.get('/me', authenticate, requireVerifiedEmail, controller.me)
   router.post('/me/profile-image', authenticate, csrfProtection, requireVerifiedEmail, destinationImageUpload, controller.uploadProfileImage)
   // Updating a profile is account management, not a protected community

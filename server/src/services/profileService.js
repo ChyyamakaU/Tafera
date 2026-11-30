@@ -1,14 +1,24 @@
 'use strict'
 
+const { Op } = require('sequelize')
 const { ProfileNotFoundError } = require('../utils/profileErrors')
 const { ValidationError } = require('../utils/authErrors')
 const {
   PUBLIC_PROFILE_FIELDS,
+  PUBLIC_PROFILE_QUERY_ATTRIBUTES,
   toPublicProfile,
 } = require('../utils/safeUser')
+const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
+const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 
-const createProfileService = ({ User } = {}) => {
+const createProfileService = ({ User, TourGuideProfile } = {}) => {
   const userModel = User || require('../models').User
+  const tourGuideModel =
+    TourGuideProfile !== undefined
+      ? TourGuideProfile
+      : User
+        ? null
+        : require('../models').TourGuideProfile
 
   const getPublicProfile = async (userId) => {
     // Suspended accounts are treated as missing so public lookups cannot be
@@ -23,6 +33,50 @@ const createProfileService = ({ User } = {}) => {
     }
 
     return toPublicProfile(user)
+  }
+
+  const discoverTravellers = async ({ viewerUserId = null, limit = 20 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50)
+    const where = {
+      status: 'active',
+      username: {
+        [Op.or]: [{ [Op.is]: null }, { [Op.ne]: OFFICIAL_SYSTEM_USERNAME }],
+      },
+      email: { [Op.ne]: SYSTEM_USER_EMAIL },
+    }
+    if (viewerUserId) {
+      where.id = { [Op.ne]: viewerUserId }
+    }
+
+    const include = tourGuideModel
+      ? [
+          {
+            model: tourGuideModel,
+            as: 'tourGuideProfile',
+            attributes: ['verificationStatus'],
+            required: false,
+          },
+        ]
+      : []
+
+    const rows = await userModel.findAll({
+      where,
+      attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES],
+      include,
+      order: [['createdAt', 'DESC']],
+      limit: safeLimit,
+    })
+
+    return rows
+      .filter(
+        (row) =>
+          row &&
+          row.id !== viewerUserId &&
+          row.username !== OFFICIAL_SYSTEM_USERNAME &&
+          row.email !== SYSTEM_USER_EMAIL,
+      )
+      .slice(0, safeLimit)
+      .map((row) => toPublicProfile(row))
   }
 
   // Authentication middleware is authoritative for the current account ID.
@@ -51,6 +105,7 @@ const createProfileService = ({ User } = {}) => {
 
   return {
     getPublicProfile,
+    discoverTravellers,
     getUserById,
     updateOwnProfile,
   }

@@ -94,6 +94,18 @@ const createProfileController = ({ profileService, commentService, cloudinaryCli
     noStore(res).status(200).json({ data: { user: toPublicUser(user) } })
   }),
 
+  discover: asyncHandler(async (req, res) => {
+    const { limit } = parsePaginationQuery(req.query)
+    const users = await profileService.discoverTravellers({
+      viewerUserId: req.auth?.userId || null,
+      limit,
+    })
+
+    noStore(res).status(200).json({
+      data: { users },
+    })
+  }),
+
   publicProfile: asyncHandler(async (req, res) => {
     const { userId } = parseUserId(req.params)
     const profile = await profileService.getPublicProfile(userId)
