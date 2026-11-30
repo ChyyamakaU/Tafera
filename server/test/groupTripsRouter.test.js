@@ -191,7 +191,17 @@ test('tripService.listMyGroupTrips returns organizer-scoped group trips with pen
 
 test('groupTrips router separates public discovery, organizer dashboard, and enforces organizer-only mutations', async () => {
   const users = new Map([
-    [ORGANIZER_ID, { id: ORGANIZER_ID, role: 'user', status: 'active', authVersion: 1, emailVerifiedAt: new Date() }],
+    [
+      ORGANIZER_ID,
+      {
+        id: ORGANIZER_ID,
+        role: 'user',
+        status: 'active',
+        authVersion: 1,
+        emailVerifiedAt: new Date(),
+        identityVerificationStatus: 'verified',
+      },
+    ],
     [MEMBER_ID, { id: MEMBER_ID, role: 'user', status: 'active', authVersion: 1, emailVerifiedAt: new Date() }],
     [UNVERIFIED_ID, { id: UNVERIFIED_ID, role: 'user', status: 'active', authVersion: 1, emailVerifiedAt: null }],
   ])

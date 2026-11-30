@@ -79,16 +79,55 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: true,
         defaultValue: null,
       },
+      identityVerificationStatus: {
+        type: DataTypes.ENUM('unverified', 'pending', 'verified', 'rejected'),
+        allowNull: false,
+        defaultValue: 'unverified',
+      },
+      identityNinLast4: {
+        type: DataTypes.STRING(4),
+        allowNull: true,
+        defaultValue: null,
+      },
+      identityNinHash: {
+        type: DataTypes.STRING(128),
+        allowNull: true,
+        defaultValue: null,
+      },
+      identitySelfieUrl: {
+        type: DataTypes.STRING(500),
+        allowNull: true,
+        defaultValue: null,
+      },
+      identitySelfiePublicId: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        defaultValue: null,
+      },
+      identityRejectionReason: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+        defaultValue: null,
+      },
+      identityVerifiedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        defaultValue: null,
+      },
+      identityVerifiedBy: {
+        type: DataTypes.UUID,
+        allowNull: true,
+        defaultValue: null,
+      },
     },
     {
       tableName: 'users',
       underscored: true,
       timestamps: true,
-      // Ordinary queries never load the password hash. Authentication code
-      // must opt in explicitly with User.scope('withPassword').
+      // Ordinary queries never load passwordHash or identityNinHash.
       defaultScope: {
         attributes: {
-          exclude: ['passwordHash'],
+          exclude: ['passwordHash', 'identityNinHash'],
         },
       },
       scopes: {

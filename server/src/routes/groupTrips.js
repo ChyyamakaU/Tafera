@@ -17,6 +17,9 @@ const {
   createRequireVerifiedEmail,
   createOptionalVerifiedSession,
 } = require('../middlewares/requireVerifiedEmail')
+const {
+  createRequireIdentityVerified,
+} = require('../middlewares/requireIdentityVerified')
 
 const createGroupTripsRouter = ({
   tripService,
@@ -39,6 +42,7 @@ const createGroupTripsRouter = ({
   const csrfProtection = createCsrfProtection()
   const requireVerifiedEmail = createRequireVerifiedEmail({ User })
   const optionalVerifiedSession = createOptionalVerifiedSession({ User })
+  const requireIdentityVerified = createRequireIdentityVerified({ User })
 
   const protectWrite = [
     authenticate,
@@ -69,8 +73,13 @@ const createGroupTripsRouter = ({
     controller.listMyGroupTrips,
   )
 
-  // Verified users can organize a new group trip (defaults to published).
-  router.post('/', ...protectWrite, controller.createGroupTrip)
+  // Only NIN + Selfie verified members can organize a new group trip.
+  router.post(
+    '/',
+    ...protectWrite,
+    requireIdentityVerified,
+    controller.createGroupTrip,
+  )
 
   // Group trip detail (published trips readable by anyone; drafts owner-only).
   router.get(

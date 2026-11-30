@@ -74,7 +74,7 @@ describe('TourGuides community directory page', () => {
     renderTourGuides()
 
     expect(await screen.findByText('Ekaette Bassey')).toBeInTheDocument()
-    expect(screen.getByText('Verified Guide')).toBeInTheDocument()
+    expect(screen.getByText('Verified Tour Guide')).toBeInTheDocument()
     expect(screen.getByText('Calabar, Cross River')).toBeInTheDocument()
     expect(screen.getByText('Nature & Waterfalls')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Become a Tour Guide' })).toHaveAttribute(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
 import {
   fetchPublicGroupTrips,
@@ -345,19 +346,22 @@ export default function GroupTravel() {
                         </span>
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-xs text-tafera-text-muted">
-                          Organised by{' '}
-                          {trip.creator?.id ? (
-                            <Link
-                              to={`/users/${trip.creator.id}`}
-                              className="font-semibold text-tafera-text hover:text-tafera-primary"
-                            >
-                              {creatorName}
-                            </Link>
-                          ) : (
-                            <span className="font-semibold text-tafera-text">{creatorName}</span>
-                          )}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-tafera-text-muted">
+                          <span className="truncate">
+                            Organised by{' '}
+                            {trip.creator?.id ? (
+                              <Link
+                                to={`/users/${trip.creator.id}`}
+                                className="font-semibold text-tafera-text hover:text-tafera-primary"
+                              >
+                                {creatorName}
+                              </Link>
+                            ) : (
+                              <span className="font-semibold text-tafera-text">{creatorName}</span>
+                            )}
+                          </span>
+                          <VerifiedBadges user={trip.creator} compact />
+                        </div>
                         <p className="text-xs font-medium text-tafera-text">
                           {trip.maxParticipants === null
                             ? 'Unlimited places'

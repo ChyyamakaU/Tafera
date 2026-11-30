@@ -178,7 +178,8 @@ describe('MyTourGuide application and approved guide dashboard', () => {
       user: { id: 'user-1', fullName: 'Ada Guide', isVerifiedTourGuide: true },
     })
 
-    expect(await screen.findByText('Verified Guide')).toBeInTheDocument()
+    expect(await screen.findByText('Verified Tour Guide')).toBeInTheDocument()
+    expect(screen.getByText('Verified Member')).toBeInTheDocument()
     expect(screen.getByText('Chidi Okafor')).toBeInTheDocument()
     expect(screen.getByText('Amina Bello')).toBeInTheDocument()
     expect(screen.getByText('Femi Ade')).toBeInTheDocument()

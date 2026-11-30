@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
 import {
   createPost,
@@ -88,12 +89,15 @@ const formatDate = (value) => {
 
 function Author({ author }) {
   return (
-    <Link
-      to={`/users/${author.id}`}
-      className="font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
-    >
-      {author.fullName}
-    </Link>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Link
+        to={`/users/${author.id}`}
+        className="font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+      >
+        {author.fullName}
+      </Link>
+      <VerifiedBadges user={author} compact />
+    </span>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedGuideBadge } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
 import { getErrorMessage } from '../services/errors'
 import {
@@ -389,9 +390,7 @@ export default function TourGuides() {
                         <h2 className="truncate font-heading text-lg font-bold text-tafera-text">
                           {name}
                         </h2>
-                        <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          Verified Guide
-                        </span>
+                        <VerifiedGuideBadge compact />
                       </div>
                       <p className="mt-0.5 text-sm text-tafera-text-muted">
                         {guide.city}, {guide.state}

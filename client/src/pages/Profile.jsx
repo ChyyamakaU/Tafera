@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import IdentityVerificationSection from '../components/profile/IdentityVerificationSection'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -19,8 +21,9 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export default function Profile() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth()
+  const { user: authUser, isAuthenticated, isLoading: authLoading } = useAuth()
   const [profile, setProfile] = useState(null)
+  const [identityStatus, setIdentityStatus] = useState(null)
   const [form, setForm] = useState(initialForm)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -152,7 +155,22 @@ export default function Profile() {
           <div className="-mt-12 sm:-mt-16">
             {profile?.profileImage ? <img src={profile.profileImage} alt={`${profile?.fullName || 'Your'} profile photo`} className="h-24 w-24 rounded-full border-4 border-tafera-surface bg-tafera-card object-cover sm:h-32 sm:w-32" /> : <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-tafera-surface bg-tafera-card text-3xl font-bold text-tafera-primary sm:h-32 sm:w-32">{profile?.fullName?.slice(0, 1) || 'T'}</div>}
             <p className="mt-4 text-sm text-tafera-text-muted">Your traveller card</p>
-            <h2 className="mt-1 break-words font-heading text-xl font-bold text-tafera-text">{profile?.fullName}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h2 className="break-words font-heading text-xl font-bold text-tafera-text">{profile?.fullName}</h2>
+              <VerifiedBadges
+                user={{
+                  isIdentityVerified: Boolean(
+                    identityStatus?.isIdentityVerified ??
+                      profile?.isIdentityVerified ??
+                      authUser?.isIdentityVerified,
+                  ),
+                  isVerifiedTourGuide: Boolean(
+                    profile?.isVerifiedTourGuide ?? authUser?.isVerifiedTourGuide,
+                  ),
+                }}
+                compact
+              />
+            </div>
             {profile?.username && <p className="text-sm text-tafera-text-muted">@{profile.username}</p>}
             {(profile?.city || profile?.state) && <p className="mt-2 text-sm text-tafera-text-muted">{[profile.city, profile.state, 'Nigeria'].filter(Boolean).join(', ')}</p>}
             {profile?.bio && <p className="mt-3 whitespace-pre-wrap text-sm text-tafera-text">{profile.bio}</p>}
@@ -196,6 +214,8 @@ export default function Profile() {
           </form>}
         </div>
       </section>
+
+      <IdentityVerificationSection onStatusChange={setIdentityStatus} />
 
       {profile?.id && (
         <>

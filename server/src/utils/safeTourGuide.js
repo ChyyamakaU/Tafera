@@ -1,5 +1,10 @@
 'use strict'
 
+const {
+  resolveIsIdentityVerified,
+  resolveIsVerifiedTourGuide,
+} = require('./safeUser')
+
 const toPlain = (value) => {
   if (!value || typeof value !== 'object') return null
   return typeof value.get === 'function' ? value.get({ plain: true }) : value
@@ -10,7 +15,7 @@ const normalizeStringArray = (value) => {
   return value.filter((item) => typeof item === 'string' && item.trim().length > 0)
 }
 
-const toSafeGuideUser = (user) => {
+const toSafeGuideUser = (user, overrides = {}) => {
   const source = toPlain(user)
   if (!source) return null
   return {
@@ -19,6 +24,10 @@ const toSafeGuideUser = (user) => {
     username: source.username ?? null,
     profileImage: source.profileImage ?? null,
     bio: source.bio ?? null,
+    isIdentityVerified:
+      overrides.isIdentityVerified ?? resolveIsIdentityVerified(source),
+    isVerifiedTourGuide:
+      overrides.isVerifiedTourGuide ?? resolveIsVerifiedTourGuide(source),
   }
 }
 
@@ -50,7 +59,10 @@ const toPublicTourGuide = (profile) => {
     verificationStatus: 'verified',
     isVerified: true,
     verifiedAt: source.verifiedAt ?? null,
-    user: toSafeGuideUser(source.user),
+    user: toSafeGuideUser(source.user, {
+      isIdentityVerified: true,
+      isVerifiedTourGuide: true,
+    }),
     createdAt: source.createdAt ?? null,
     updatedAt: source.updatedAt ?? null,
   }
@@ -82,7 +94,9 @@ const toOwnerTourGuide = (profile) => {
     maskedNin: maskNin(source.ninLast4),
     selfieImageUrl: source.selfieImageUrl ?? null,
     verifiedAt: source.verifiedAt ?? null,
-    user: toSafeGuideUser(source.user),
+    user: toSafeGuideUser(source.user, {
+      isVerifiedTourGuide: source.verificationStatus === 'verified',
+    }),
     createdAt: source.createdAt ?? null,
     updatedAt: source.updatedAt ?? null,
   }

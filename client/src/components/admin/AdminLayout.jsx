@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: '/admin/moderation', label: 'Moderation' },
   { to: '/admin/trips', label: 'Group Trips' },
   { to: '/admin/tour-guides', label: 'Tour Guides' },
+  { to: '/admin/identity-verifications', label: 'Identity Verification' },
   { to: '/admin/stories', label: 'Homepage Stories' },
 ]
 

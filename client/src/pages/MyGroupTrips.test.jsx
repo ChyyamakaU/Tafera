@@ -69,7 +69,7 @@ const renderMyGroupTrips = (auth = {}) => render(
         isAuthenticated: true,
         isEmailVerified: true,
         isLoading: false,
-        user: { id: 'organizer-1', fullName: 'Ada Organiser' },
+        user: { id: 'organizer-1', fullName: 'Ada Organiser', isIdentityVerified: true },
         ...auth,
       }}
     >
@@ -209,5 +209,25 @@ describe('My Group Trips organizer dashboard', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete trip' })[0])
     await waitFor(() => expect(deleteTrip).toHaveBeenCalledWith('group-1'))
     expect(screen.queryByText('Obudu Mountain Resort Getaway')).not.toBeInTheDocument()
+  })
+
+  it('gates Group Trip creation for email-verified users who have not completed NIN + Selfie verification', async () => {
+    fetchMyGroupTrips.mockResolvedValueOnce({ trips: [], pagination: { page: 1, limit: 50, total: 0 } })
+    renderMyGroupTrips({
+      user: { id: 'member-1', fullName: 'Email Only Member', isIdentityVerified: false },
+    })
+
+    expect(
+      await screen.findByText('Complete NIN + Selfie verification to organize Group Trips'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Complete NIN & Selfie Verification' })).toHaveAttribute(
+      'href',
+      '/profile#identity-verification',
+    )
+    expect(screen.getByRole('link', { name: 'Plan a Personal Trip' })).toHaveAttribute(
+      'href',
+      '/trips',
+    )
+    expect(screen.queryByRole('button', { name: '+ Organise a group trip' })).not.toBeInTheDocument()
   })
 })

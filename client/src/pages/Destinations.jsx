@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { Button } from '../components/common/Button'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { useAuth } from '../contexts/AuthContext'
@@ -348,12 +349,15 @@ export default function Destinations() {
                           )}
                           <div className="min-w-0 flex-1">
                             {creator?.id ? (
-                              <Link
-                                to={`/users/${creator.id}`}
-                                className="block truncate text-xs font-semibold text-tafera-text hover:text-tafera-primary"
-                              >
-                                {creator.fullName || 'Tafera traveller'}
-                              </Link>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Link
+                                  to={`/users/${creator.id}`}
+                                  className="block truncate text-xs font-semibold text-tafera-text hover:text-tafera-primary"
+                                >
+                                  {creator.fullName || 'Tafera traveller'}
+                                </Link>
+                                <VerifiedBadges user={creator} compact />
+                              </div>
                             ) : (
                               <p className="truncate text-xs font-semibold text-tafera-text">
                                 Tafera Community

@@ -527,6 +527,33 @@ const createTourGuideService = ({
 
     await profile.update(nextValues)
 
+    // Coupling: approving a Tour Guide application (which already required NIN +
+    // Selfie) automatically verifies the user's community identity as well.
+    if (status === 'verified' && profile.userId) {
+      const identityPatch = {
+        identityVerificationStatus: 'verified',
+        identityVerifiedAt: nextValues.verifiedAt,
+        identityVerifiedBy: adminId,
+        identityRejectionReason: null,
+        ...(profile.ninLast4 ? { identityNinLast4: profile.ninLast4 } : {}),
+        ...(profile.selfieImageUrl ? { identitySelfieUrl: profile.selfieImageUrl } : {}),
+        ...(profile.selfiePublicId ? { identitySelfiePublicId: profile.selfiePublicId } : {}),
+      }
+
+      if (profile.user && typeof profile.user.update === 'function') {
+        await profile.user.update(identityPatch)
+      } else if (typeof userModel?.update === 'function') {
+        await userModel.update(identityPatch, { where: { id: profile.userId } })
+      } else if (typeof userModel?.findByPk === 'function') {
+        const applicantUser = await userModel.findByPk(profile.userId)
+        if (applicantUser && typeof applicantUser.update === 'function') {
+          await applicantUser.update(identityPatch)
+        } else if (applicantUser) {
+          Object.assign(applicantUser, identityPatch)
+        }
+      }
+    }
+
     const audit = getAuditService()
     if (audit && typeof audit.recordAction === 'function') {
       try {

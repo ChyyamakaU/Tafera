@@ -17,7 +17,11 @@ const {
   toTripSummary,
 } = require('../utils/safeTrip')
 const { toTripParticipant } = require('../utils/safeTripParticipant')
-const { PUBLIC_PROFILE_FIELDS } = require('../utils/safeUser')
+const {
+  PUBLIC_PROFILE_FIELDS,
+  resolveIsIdentityVerified,
+  resolveIsVerifiedTourGuide,
+} = require('../utils/safeUser')
 const {
   TripActivityNotFoundError,
   TripDatesConflictError,
@@ -311,7 +315,7 @@ const createTripService = ({
           'username',
           'profileImage',
           'bio',
-          'emailVerifiedAt',
+          'identityVerificationStatus',
           'status',
         ],
         where: { status: 'active' },
@@ -376,7 +380,8 @@ const createTripService = ({
               username: plain.creator.username ?? null,
               profileImage: plain.creator.profileImage ?? null,
               bio: plain.creator.bio ?? null,
-              emailVerified: plain.creator.emailVerifiedAt !== null,
+              isIdentityVerified: resolveIsIdentityVerified(plain.creator),
+              isVerifiedTourGuide: resolveIsVerifiedTourGuide(plain.creator),
             }
           : null
 
@@ -516,7 +521,7 @@ const createTripService = ({
             'fullName',
             'profileImage',
             'bio',
-            'emailVerifiedAt',
+            'identityVerificationStatus',
           ],
         },
       ],
@@ -546,7 +551,8 @@ const createTripService = ({
             fullName: plain.creator.fullName,
             profileImage: plain.creator.profileImage,
             bio: plain.creator.bio,
-            emailVerified: plain.creator.emailVerifiedAt !== null,
+            isIdentityVerified: resolveIsIdentityVerified(plain.creator),
+            isVerifiedTourGuide: resolveIsVerifiedTourGuide(plain.creator),
           },
           spotsRemaining,
         }

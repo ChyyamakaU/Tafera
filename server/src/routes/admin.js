@@ -7,6 +7,12 @@ const { createAdminService } = require('../services/adminService')
 const { createAdminController } = require('../controllers/adminController')
 const { createTourGuideService } = require('../services/tourGuideService')
 const { createTourGuideController } = require('../controllers/tourGuideController')
+const {
+  createIdentityVerificationService,
+  parseAdminIdentityVerificationsQuery,
+  parseAdminVerifyIdentity,
+  parseIdentityUserIdParam,
+} = require('../services/identityVerificationService')
 const { createAuthenticate } = require('../middlewares/authenticate')
 const { createCsrfProtection } = require('../middlewares/csrfProtection')
 const { createRequireVerifiedEmail } = require('../middlewares/requireVerifiedEmail')
@@ -15,6 +21,7 @@ const { createRequireAdmin } = require('../middlewares/requireAdmin')
 const createAdminRouter = ({
   adminService,
   tourGuideService,
+  identityVerificationService,
   sessions = sessionService,
   nodeEnv = env.NODE_ENV,
   User,
@@ -35,6 +42,9 @@ const createAdminRouter = ({
   const guideController = createTourGuideController({
     tourGuideService: guideService,
   })
+  const identityService =
+    identityVerificationService ||
+    createIdentityVerificationService({ User, AdminAuditLog })
 
   const authenticate = createAuthenticate({ User, sessions, nodeEnv })
   const csrfProtection = createCsrfProtection()
@@ -103,6 +113,35 @@ const createAdminRouter = ({
     '/tour-guides/:guideId/verify',
     ...protectAdminWrite,
     guideController.adminVerify,
+  )
+
+  // Member NIN + Selfie identity verification
+  router.get('/identity-verifications', ...protectAdminRead, (req, res, next) => {
+    Promise.resolve()
+      .then(async () => {
+        const filters = parseAdminIdentityVerificationsQuery(req.query)
+        const result = await identityService.listAdminIdentityVerifications(filters)
+        res.set('Cache-Control', 'no-store').status(200).json({ data: result })
+      })
+      .catch(next)
+  })
+  router.patch(
+    '/identity-verifications/:userId/verify',
+    ...protectAdminWrite,
+    (req, res, next) => {
+      Promise.resolve()
+        .then(async () => {
+          const { userId } = parseIdentityUserIdParam(req.params)
+          const input = parseAdminVerifyIdentity(req.body)
+          const verification = await identityService.verifyAdminIdentity(
+            req.auth.userId,
+            userId,
+            input,
+          )
+          res.set('Cache-Control', 'no-store').status(200).json({ data: { verification } })
+        })
+        .catch(next)
+    },
   )
 
   return router

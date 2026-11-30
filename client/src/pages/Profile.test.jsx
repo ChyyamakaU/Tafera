@@ -53,6 +53,13 @@ vi.mock('../services/posts', () => ({
   deletePostComment: vi.fn(),
 }))
 
+vi.mock('../services/identityVerification', () => ({
+  fetchMyIdentityVerification: vi.fn(() =>
+    Promise.resolve({ status: 'unverified', isIdentityVerified: false }),
+  ),
+  submitIdentityVerification: vi.fn(),
+}))
+
 const mockGetProfile = vi.mocked(getProfile)
 const mockUpdateProfile = vi.mocked(updateProfile)
 const mockUploadProfileImage = vi.mocked(uploadProfileImage)

@@ -30,6 +30,7 @@ import AdminDestinations from './pages/admin/AdminDestinations'
 import AdminModeration from './pages/admin/AdminModeration'
 import AdminTrips from './pages/admin/AdminTrips'
 import AdminTourGuides from './pages/admin/AdminTourGuides'
+import AdminIdentityVerifications from './pages/admin/AdminIdentityVerifications'
 import Notifications from './pages/Notifications'
 import NotFound from './pages/NotFound'
 import { RequireAdmin } from './components/auth/RequireAuth'
@@ -81,6 +82,7 @@ function App() {
         <Route path="moderation" element={<AdminModeration />} />
         <Route path="trips" element={<AdminTrips />} />
         <Route path="tour-guides" element={<AdminTourGuides />} />
+        <Route path="identity-verifications" element={<AdminIdentityVerifications />} />
         <Route path="stories" element={<Admin />} />
       </Route>
       <Route path="*" element={<NotFound />} />

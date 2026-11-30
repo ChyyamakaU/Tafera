@@ -23,6 +23,9 @@ const {
   createRequireVerifiedEmail,
   createOptionalVerifiedSession,
 } = require('../middlewares/requireVerifiedEmail')
+const {
+  createRequireIdentityVerifiedForGroupTrips,
+} = require('../middlewares/requireIdentityVerified')
 
 const createTripsRouter = ({
   tripService,
@@ -47,6 +50,8 @@ const createTripsRouter = ({
   const csrfProtection = createCsrfProtection()
   const requireVerifiedEmail = createRequireVerifiedEmail({ User })
   const optionalVerifiedSession = createOptionalVerifiedSession({ User })
+  const requireIdentityVerifiedForGroupTrips =
+    createRequireIdentityVerifiedForGroupTrips({ User })
 
   const protectWrite = [
     authenticate,
@@ -56,7 +61,12 @@ const createTripsRouter = ({
 
   const router = express.Router()
 
-  router.post('/', ...protectWrite, controller.create)
+  router.post(
+    '/',
+    ...protectWrite,
+    requireIdentityVerifiedForGroupTrips,
+    controller.create,
+  )
   router.get('/', authenticate, requireVerifiedEmail, controller.list)
   // Public listing: published trips are readable by anyone, while an
   // authenticated owner may also read their own drafts.
@@ -64,7 +74,12 @@ const createTripsRouter = ({
   // Public detail: non-draft trips are readable by anyone, while an
   // authenticated owner may also read a draft.
   router.get('/:tripId', optionalAuthenticate, optionalVerifiedSession, controller.detail)
-  router.patch('/:tripId', ...protectWrite, controller.update)
+  router.patch(
+    '/:tripId',
+    ...protectWrite,
+    requireIdentityVerifiedForGroupTrips,
+    controller.update,
+  )
   router.delete('/:tripId', ...protectWrite, controller.remove)
 
   router.post('/:tripId/stops', ...protectWrite, controller.addStop)

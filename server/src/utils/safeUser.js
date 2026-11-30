@@ -37,8 +37,27 @@ const toSafeUser = (user) => {
   return safeUser
 }
 
-// Adds a derived, non-sensitive verification flag for API responses. The raw
-// emailVerifiedAt timestamp is still never exposed.
+const resolveIsIdentityVerified = (source) => {
+  if (!source || typeof source !== 'object') return false
+  if (typeof source.isIdentityVerified === 'boolean') {
+    return source.isIdentityVerified
+  }
+  return source.identityVerificationStatus === 'verified'
+}
+
+const resolveIsVerifiedTourGuide = (source) => {
+  if (!source || typeof source !== 'object') return false
+  if (typeof source.isVerifiedTourGuide === 'boolean') {
+    return source.isVerifiedTourGuide
+  }
+  if (source.tourGuideProfile !== undefined) {
+    return source.tourGuideProfile?.verificationStatus === 'verified'
+  }
+  return false
+}
+
+// Adds derived, non-sensitive verification flags for API responses. The raw
+// emailVerifiedAt timestamp, NIN digits/hash, and selfie URL are never exposed.
 const toPublicUser = (user) => {
   const safeUser = toSafeUser(user)
 
@@ -51,21 +70,21 @@ const toPublicUser = (user) => {
     safeUser.emailVerified = source.emailVerifiedAt !== null
   }
 
-  if (typeof source.isVerifiedTourGuide === 'boolean') {
-    safeUser.isVerifiedTourGuide = source.isVerifiedTourGuide
-  } else if (source.tourGuideProfile !== undefined) {
-    safeUser.isVerifiedTourGuide =
-      source.tourGuideProfile?.verificationStatus === 'verified'
-  } else {
-    safeUser.isVerifiedTourGuide = false
-  }
+  safeUser.isIdentityVerified = resolveIsIdentityVerified(source)
+  safeUser.identityVerificationStatus =
+    source.identityVerificationStatus ||
+    (safeUser.isIdentityVerified ? 'verified' : 'unverified')
+  safeUser.isVerifiedTourGuide = resolveIsVerifiedTourGuide(source)
 
   return safeUser
 }
 
 // Public profiles are read by anyone, so they use a much smaller allowlist than
-// the authenticated user representation. Email, role, status, verification
-// state, authVersion and activity timestamps are deliberately excluded.
+// the authenticated user representation. Email, role, status, email verification
+// state, NIN/selfie details, authVersion and activity timestamps are excluded.
+// NOTE: PUBLIC_PROFILE_FIELDS contains real User model attributes safe for
+// Sequelize `attributes` queries; derived badge booleans are appended in
+// toPublicProfile().
 const PUBLIC_PROFILE_FIELDS = Object.freeze([
   'id',
   'fullName',
@@ -79,6 +98,17 @@ const PUBLIC_PROFILE_FIELDS = Object.freeze([
   'tiktokUrl',
   'youtubeUrl',
   'createdAt',
+])
+
+const PUBLIC_PROFILE_QUERY_ATTRIBUTES = Object.freeze([
+  ...PUBLIC_PROFILE_FIELDS,
+  'identityVerificationStatus',
+])
+
+const PUBLIC_PROFILE_RESPONSE_FIELDS = Object.freeze([
+  ...PUBLIC_PROFILE_FIELDS,
+  'isIdentityVerified',
+  'isVerifiedTourGuide',
 ])
 
 const toPublicProfile = (user) => {
@@ -95,12 +125,19 @@ const toPublicProfile = (user) => {
     }
   }
 
+  profile.isIdentityVerified = resolveIsIdentityVerified(source)
+  profile.isVerifiedTourGuide = resolveIsVerifiedTourGuide(source)
+
   return profile
 }
 
 module.exports = {
   SAFE_USER_FIELDS,
   PUBLIC_PROFILE_FIELDS,
+  PUBLIC_PROFILE_QUERY_ATTRIBUTES,
+  PUBLIC_PROFILE_RESPONSE_FIELDS,
+  resolveIsIdentityVerified,
+  resolveIsVerifiedTourGuide,
   toSafeUser,
   toPublicUser,
   toPublicProfile,

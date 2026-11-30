@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
 import { getErrorMessage } from '../services/errors'
 import { fetchPublicScrapbooks } from '../services/scrapbooks'
@@ -233,6 +234,7 @@ export default function Scrapbooks() {
                             <span className="truncate font-medium text-tafera-text">
                               {authorName}
                             </span>
+                            <VerifiedBadges user={journal.author} compact />
                           </div>
                           {createdDate && (
                             <span className="shrink-0">{createdDate}</span>

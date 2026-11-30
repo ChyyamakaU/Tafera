@@ -6,6 +6,7 @@ class TourGuideError extends Error {
     this.name = this.constructor.name
     this.status = status
     this.code = code
+    this.expose = status < 500
     if (details !== undefined) {
       this.details = details
     }

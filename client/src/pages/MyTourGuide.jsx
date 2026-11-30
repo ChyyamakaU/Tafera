@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import { VerifiedGuideBadge, VerifiedUserBadge } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
 import { getErrorMessage } from '../services/errors'
 import {
@@ -316,21 +317,24 @@ export default function MyTourGuide() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
-                      profile.verificationStatus === 'verified'
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : profile.verificationStatus === 'rejected'
+                  {profile.verificationStatus === 'verified' ? (
+                    <>
+                      <VerifiedGuideBadge />
+                      <VerifiedUserBadge />
+                    </>
+                  ) : (
+                    <span
+                      className={`rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                        profile.verificationStatus === 'rejected'
                           ? 'bg-red-500/15 text-red-700 dark:text-red-300'
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                    }`}
-                  >
-                    {profile.verificationStatus === 'verified'
-                      ? 'Verified Guide'
-                      : profile.verificationStatus === 'rejected'
+                      }`}
+                    >
+                      {profile.verificationStatus === 'rejected'
                         ? 'Action Needed'
                         : 'Pending Review'}
-                  </span>
+                    </span>
+                  )}
                   <span className="text-sm font-semibold text-tafera-text">
                     {profile.city}, {profile.state}
                   </span>

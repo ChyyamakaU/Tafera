@@ -31,7 +31,7 @@ const participantInitial = (user) =>
   (user?.fullName || user?.username || 'T').slice(0, 1).toUpperCase()
 
 export default function MyGroupTrips() {
-  const { isAuthenticated, isEmailVerified, isLoading: authLoading } = useAuth()
+  const { user, isAuthenticated, isEmailVerified, isLoading: authLoading } = useAuth()
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -44,6 +44,8 @@ export default function MyGroupTrips() {
   const [busyId, setBusyId] = useState(null)
 
   const canOrganise = isAuthenticated && isEmailVerified
+  const isIdentityVerified = Boolean(user?.isIdentityVerified)
+  const canCreateGroupTrips = canOrganise && isIdentityVerified
 
   const loadMyGroupTrips = useCallback(async () => {
     if (!canOrganise) {
@@ -200,13 +202,46 @@ export default function MyGroupTrips() {
             <Link to="/group-travel">
               <Button variant="outline">Browse community Group Trips</Button>
             </Link>
-            {canOrganise && (
+            {canCreateGroupTrips ? (
               <Button onClick={() => setShowCreate((open) => !open)}>
                 {showCreate ? 'Close form' : '+ Organise a group trip'}
               </Button>
-            )}
+            ) : canOrganise ? (
+              <Link to="/profile#identity-verification">
+                <Button>Verify Identity to Organise</Button>
+              </Link>
+            ) : null}
           </div>
         </header>
+
+        {canOrganise && !isIdentityVerified && (
+          <section
+            aria-label="Identity verification required for group trips"
+            className="mb-8 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 shadow-soft sm:p-6"
+          >
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">
+              NIN &amp; Selfie Verification Required
+            </p>
+            <h2 className="mt-1 font-heading text-lg font-bold text-tafera-text">
+              Complete NIN + Selfie verification to organize Group Trips
+            </h2>
+            <p className="mt-1.5 text-sm text-tafera-text-muted">
+              To keep community group trips safe for every traveller, only NIN and selfie
+              verified members can publish and host multi-person group trips. Personal trips
+              remain unlocked for all email-verified members.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link to="/profile#identity-verification">
+                <Button size="sm">Complete NIN &amp; Selfie Verification</Button>
+              </Link>
+              <Link to="/trips">
+                <Button size="sm" variant="outline">
+                  Plan a Personal Trip
+                </Button>
+              </Link>
+            </div>
+          </section>
+        )}
 
         {notice && (
           <div
@@ -241,7 +276,7 @@ export default function MyGroupTrips() {
           </div>
         )}
 
-        {showCreate && canOrganise && (
+        {showCreate && canCreateGroupTrips && (
           <section
             aria-label="Organise a group trip"
             className="mx-auto mb-10 max-w-2xl rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7"
@@ -300,7 +335,7 @@ export default function MyGroupTrips() {
                 ? 'Create your first community getaway — such as Obudu Mountain Resort, Yankari Game Reserve, or Erin Ijesha Waterfalls — and review join requests here.'
                 : 'Switch filter tabs to view your other group trips.'}
             </p>
-            {trips.length === 0 && canOrganise && (
+            {trips.length === 0 && canCreateGroupTrips && (
               <Button className="mt-6" onClick={() => setShowCreate(true)}>
                 + Organise a group trip
               </Button>

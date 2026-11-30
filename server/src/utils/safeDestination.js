@@ -1,5 +1,10 @@
 'use strict'
 
+const {
+  resolveIsIdentityVerified,
+  resolveIsVerifiedTourGuide,
+} = require('./safeUser')
+
 // Public destination responses use explicit allowlists. Internal ownership,
 // publication state, activity timestamps and Cloudinary identifiers are never
 // serialized, even when the model instance contains them.
@@ -65,6 +70,8 @@ const toPublicDestinationImage = (image) => {
           fullName: source.contributor.fullName,
           username: source.contributor.username ?? null,
           profileImage: source.contributor.profileImage ?? null,
+          isIdentityVerified: resolveIsIdentityVerified(source.contributor),
+          isVerifiedTourGuide: resolveIsVerifiedTourGuide(source.contributor),
         }
       : null,
   }
@@ -102,6 +109,8 @@ const toDestinationCreator = (user) => {
     fullName: source.fullName,
     username: source.username ?? null,
     profileImage: source.profileImage ?? null,
+    isIdentityVerified: resolveIsIdentityVerified(source),
+    isVerifiedTourGuide: resolveIsVerifiedTourGuide(source),
   }
 }
 

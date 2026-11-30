@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
+import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import {
@@ -195,9 +196,12 @@ export default function PublicProfile() {
                 className="w-24 h-24 rounded-full border border-tafera-border object-cover mb-4"
               />
             )}
-            <h1 className="text-2xl font-heading font-bold text-tafera-text sm:text-3xl">
-              {profile.fullName}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-heading font-bold text-tafera-text sm:text-3xl">
+                {profile.fullName}
+              </h1>
+              <VerifiedBadges user={profile} />
+            </div>
             {profile.username && <p className="mt-1 text-sm text-tafera-text-muted">@{profile.username}</p>}
             {(profile.city || profile.state) && <p className="mt-1 text-sm text-tafera-text-muted">{[profile.city, profile.state, 'Nigeria'].filter(Boolean).join(', ')}</p>}
             {profile.bio && (

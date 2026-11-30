@@ -189,3 +189,18 @@ export async function verifyAdminTourGuide(guideId, { status, rejectionReason = 
   )
   return data.application
 }
+
+// Member NIN + Selfie Identity Verification
+export async function fetchAdminIdentityVerifications(params = {}) {
+  const { data } = await request(`/api/admin/identity-verifications${buildQuery(params)}`)
+  return data
+}
+
+export async function verifyAdminIdentity(userId, { status, rejectionReason = null }) {
+  const { data } = await csrfJsonRequest(
+    `/api/admin/identity-verifications/${encodeURIComponent(userId)}/verify`,
+    'PATCH',
+    { status, rejectionReason },
+  )
+  return data.verification
+}

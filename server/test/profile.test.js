@@ -19,6 +19,7 @@ const {
 } = require('../src/services/profileService')
 const {
   PUBLIC_PROFILE_FIELDS,
+  PUBLIC_PROFILE_RESPONSE_FIELDS,
   toPublicProfile,
   toPublicUser,
 } = require('../src/utils/safeUser')
@@ -170,7 +171,7 @@ test('public profile serialization exposes only the public allowlist', () => {
 
   assert.deepEqual(
     Object.keys(profile).sort(),
-    [...PUBLIC_PROFILE_FIELDS].sort(),
+    [...PUBLIC_PROFILE_RESPONSE_FIELDS].sort(),
   )
   assert.deepEqual(profile, {
     id: '00000000-0000-0000-0000-000000000001',
@@ -185,6 +186,8 @@ test('public profile serialization exposes only the public allowlist', () => {
     tiktokUrl: null,
     youtubeUrl: null,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    isIdentityVerified: false,
+    isVerifiedTourGuide: false,
   })
 
   const serialized = JSON.stringify(profile)
