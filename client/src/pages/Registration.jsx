@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { PasswordInput } from '../components/common/PasswordInput'
 import { useAuth } from '../contexts/AuthContext'
@@ -9,6 +9,10 @@ import {
   clearPendingAction,
 } from '../services/auth'
 import { getErrorMessage, getFieldErrors } from '../services/errors'
+import {
+  buildAuthLinkWithRedirect,
+  getSafeRedirectPath,
+} from '../utils/safeRedirect'
 
 export default function Registration() {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
@@ -20,8 +24,10 @@ export default function Registration() {
   const [registrationComplete, setRegistrationComplete] = useState(false)
   const [emailVerificationSent, setEmailVerificationSent] = useState(null)
   const [resendMessage, setResendMessage] = useState(null)
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { register: authRegister, resendVerification: authResendVerification } = useAuth()
+  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'))
 
   useEffect(() => {
     const action = getPendingAction()
@@ -183,10 +189,14 @@ export default function Registration() {
               className="w-full sm:w-auto"
               onClick={() => {
                 if (pendingAction) clearPendingAction()
-                navigate(pendingAction?.returnTo || '/')
+                navigate(
+                  safeRedirect ||
+                    getSafeRedirectPath(pendingAction?.returnTo) ||
+                    '/',
+                )
               }}
             >
-              {pendingAction ? 'Continue' : 'Continue to home'}
+              {safeRedirect || pendingAction ? 'Continue' : 'Continue to home'}
             </Button>
           </div>
         </div>
@@ -293,7 +303,10 @@ export default function Registration() {
         </Button>
         <p className="mt-4 text-sm text-center text-tafera-text-muted">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-tafera-primary hover:underline">
+          <Link
+            to={buildAuthLinkWithRedirect('/login', safeRedirect)}
+            className="font-medium text-tafera-primary hover:underline"
+          >
             Log in
           </Link>
         </p>

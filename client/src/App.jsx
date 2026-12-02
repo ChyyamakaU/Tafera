@@ -10,6 +10,7 @@ import TourGuides from './pages/TourGuides'
 import MyTourGuide from './pages/MyTourGuide'
 import SafetyAlerts from './pages/SafetyAlerts'
 import SocialFeed from './pages/SocialFeed'
+import PostDetail from './pages/PostDetail'
 import TripDetail from './pages/TripDetail'
 import DestinationDetail from './pages/DestinationDetail'
 import MyDestinations from './pages/MyDestinations'
@@ -60,6 +61,7 @@ function App() {
         <Route path="safety" element={<SafetyAlerts />} />
         <Route path="social" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
         <Route path="feed" element={<RequireVerifiedEmail><SocialFeed /></RequireVerifiedEmail>} />
+        <Route path="posts/:postId" element={<PostDetail />} />
         <Route path="scrapbooks" element={<Scrapbooks />} />
         <Route path="scrapbooks/:journalId" element={<ScrapbookDetail />} />
         <Route path="my-scrapbooks" element={<RequireVerifiedEmail><MyScrapbooks /></RequireVerifiedEmail>} />

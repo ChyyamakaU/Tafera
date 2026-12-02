@@ -9,6 +9,7 @@ const sessionMiddleware = require('./config/session')
 const sessionPolicy = require('./middlewares/sessionPolicy')
 const createApiLimiter = require('./config/rateLimiter')
 const routes = require('./routes')
+const shareRoutes = require('./routes/share')
 const notFound = require('./middlewares/notFound')
 const errorHandler = require('./middlewares/errorHandler')
 
@@ -39,6 +40,7 @@ app.use(sessionMiddleware)
 app.use(sessionPolicy)
 
 app.use('/api', routes)
+app.use('/share', shareRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

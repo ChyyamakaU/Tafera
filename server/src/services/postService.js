@@ -265,7 +265,32 @@ const createPostService = ({
 
   const getPost = async (postId, viewerUserId = null) => {
     const post = await findVisiblePost(postId)
-    const [serialized] = await enrichPosts(post ? [post] : [], viewerUserId)
+    const authorId = post?.author?.id || post?.userId || null
+
+    const followedAuthorIds = new Set()
+    if (viewerUserId && authorId && authorId !== viewerUserId && followModel) {
+      if (typeof followModel.findOne === 'function') {
+        const match = await followModel.findOne({
+          where: { followerId: viewerUserId, followingId: authorId },
+          attributes: ['id'],
+        })
+        if (match) followedAuthorIds.add(authorId)
+      } else if (typeof followModel.findAll === 'function') {
+        const rows = await followModel.findAll({
+          where: { followerId: viewerUserId, followingId: authorId },
+          attributes: ['followingId'],
+        })
+        for (const row of rows || []) {
+          if (row?.followingId === authorId) followedAuthorIds.add(authorId)
+        }
+      }
+    }
+
+    const [serialized] = await enrichPosts(
+      post ? [post] : [],
+      viewerUserId,
+      { followedAuthorIds },
+    )
 
     if (!serialized) {
       throw new PostNotFoundError()
@@ -404,10 +429,14 @@ const createPostService = ({
 
     const user = await userModel.findOne({
       where: { id: userId, status: 'active' },
-      attributes: ['id'],
+      attributes: ['id', 'username', 'email'],
     })
 
-    if (!user) {
+    if (
+      !user ||
+      user.username === OFFICIAL_SYSTEM_USERNAME ||
+      user.email === SYSTEM_USER_EMAIL
+    ) {
       throw new ProfileNotFoundError()
     }
 

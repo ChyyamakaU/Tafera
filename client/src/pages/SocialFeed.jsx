@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
+import ShareButton from '../components/common/ShareButton'
 import ReportModal from '../components/safety/ReportModal'
 import BlockConfirmModal from '../components/safety/BlockConfirmModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -870,6 +871,17 @@ function PostCard({
             <BookmarkIcon filled={isSaved} />
             <span>{isSaved ? 'Saved' : 'Save'}</span>
           </button>
+
+          <ShareButton
+            url={`/share/posts/${encodeURIComponent(detail.id)}`}
+            title={
+              detail.location
+                ? `${detail.author?.fullName || 'Traveller'} in ${detail.location} — Tafera`
+                : `${detail.author?.fullName || 'Traveller'} on Tafera`
+            }
+            text={String(detail.content || '').slice(0, 140)}
+            ariaLabel={`Share ${detail.author?.fullName || 'this'} post`}
+          />
 
           <span className="ml-1 text-tafera-text-muted">
             {expanded ? `${commentPagination?.total ?? comments.length} comments` : 'Comments'}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import ShareButton from '../components/common/ShareButton'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -222,6 +223,15 @@ export default function Profile() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button onClick={() => { setError(null); setIsEditing(true) }}>Edit Profile</Button>
+              {profile?.id && (
+                <ShareButton
+                  url={`/share/users/${encodeURIComponent(profile.id)}`}
+                  title={`${profile.fullName || 'My profile'}${profile.username ? ` (@${profile.username})` : ''} on Tafera`}
+                  text={profile.bio || `Check out ${profile.fullName || 'my'} travel stories on Tafera.`}
+                  size="md"
+                  ariaLabel="Share your profile link"
+                />
+              )}
               <Button
                 type="button"
                 variant="outline"

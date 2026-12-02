@@ -28,10 +28,10 @@ function LocationProbe() {
   return <span data-testid="current-route">{location.pathname}</span>
 }
 
-const renderLogin = () => {
+const renderLogin = (initialEntry = '/login') => {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Login />
         <Header />
         <LocationProbe />
@@ -223,6 +223,28 @@ describe('Login redirect behavior', () => {
     fireEvent.submit(screen.getByRole('button', { name: 'Log in' }).closest('form'))
     await waitFor(() => {
       expect(mockClearPendingAction).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('redirects to a safe internal ?redirect= path after login', async () => {
+    mockLogin.mockResolvedValue({ user: { id: '1', email: 'test@example.com' }, csrfToken: 'csrf-token-123' })
+    renderLogin('/login?redirect=%2Fposts%2Fpost-42')
+    fireEvent.input(screen.getByLabelText('Email address'), { target: { value: 'test@example.com' } })
+    fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'password12345' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Log in' }).closest('form'))
+    await waitFor(() => {
+      expect(screen.getByTestId('current-route')).toHaveTextContent('/posts/post-42')
+    })
+  })
+
+  it('blocks unsafe external or protocol-relative ?redirect= values like //evil.com', async () => {
+    mockLogin.mockResolvedValue({ user: { id: '1', email: 'test@example.com' }, csrfToken: 'csrf-token-123' })
+    renderLogin('/login?redirect=%2F%2Fevil.com%2Fphish')
+    fireEvent.input(screen.getByLabelText('Email address'), { target: { value: 'test@example.com' } })
+    fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'password12345' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Log in' }).closest('form'))
+    await waitFor(() => {
+      expect(screen.getByTestId('current-route')).toHaveTextContent('/social')
     })
   })
 })

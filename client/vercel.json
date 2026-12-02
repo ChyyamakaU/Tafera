@@ -5,6 +5,10 @@
       "destination": "https://ttafera-api.onrender.com/api/:path*"
     },
     {
+      "source": "/share/:path*",
+      "destination": "https://ttafera-api.onrender.com/share/:path*"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

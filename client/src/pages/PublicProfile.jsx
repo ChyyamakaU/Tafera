@@ -4,10 +4,12 @@ import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
+import ShareButton from '../components/common/ShareButton'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import ReportModal from '../components/safety/ReportModal'
 import BlockConfirmModal from '../components/safety/BlockConfirmModal'
+import { buildAuthLinkWithRedirect } from '../utils/safeRedirect'
 import {
   getPublicProfile,
   followUser,
@@ -334,6 +336,13 @@ export default function PublicProfile() {
               <span className="text-sm font-bold text-tafera-text">{followingTotal}</span>
               <span className="text-xs font-medium text-tafera-text-muted">Following</span>
             </button>
+            <ShareButton
+              url={`/share/users/${encodeURIComponent(profile.id || userId)}`}
+              title={`${profile.fullName || 'Traveller'}${profile.username ? ` (@${profile.username})` : ''} on Tafera`}
+              text={profile.bio || `Check out ${profile.fullName || 'this traveller'} on Tafera.`}
+              size="md"
+              ariaLabel="Share profile link"
+            />
             {!isOwner && isAuthenticated && (
               <>
                 <Button
@@ -416,6 +425,41 @@ export default function PublicProfile() {
           </div>
         </div>
       </div>
+
+      {!isAuthenticated && (
+        <section
+          data-testid="profile-guest-cta"
+          aria-label="Join Tafera"
+          className="mb-6 rounded-2xl border border-tafera-border bg-tafera-card p-5 shadow-soft sm:flex sm:items-center sm:justify-between sm:gap-5"
+        >
+          <div>
+            <p className="font-heading text-base font-bold text-tafera-text">
+              Join Tafera to follow {profile.fullName || 'this traveller'} or send a message
+            </p>
+            <p className="mt-1 text-sm text-tafera-text-muted">
+              Sign in or create a free account to connect with verified travellers across Nigeria.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-0 sm:shrink-0">
+            <Link
+              to={buildAuthLinkWithRedirect(
+                '/register',
+                `/users/${profile.id || userId}`,
+              )}
+            >
+              <Button variant="primary">Create account</Button>
+            </Link>
+            <Link
+              to={buildAuthLinkWithRedirect(
+                '/login',
+                `/users/${profile.id || userId}`,
+              )}
+            >
+              <Button variant="outline">Sign in</Button>
+            </Link>
+          </div>
+        </section>
+      )}
 
       {followNotice && (
         <div

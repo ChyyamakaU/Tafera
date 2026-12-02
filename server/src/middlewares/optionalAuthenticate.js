@@ -30,6 +30,7 @@ const createOptionalAuthenticate = ({
       typeof session.userId !== 'string' ||
       !isManagedSession(session)
     ) {
+      req.user = null
       next()
       return
     }
@@ -44,6 +45,7 @@ const createOptionalAuthenticate = ({
         error instanceof AuthError &&
         (error.status === 401 || error.status === 403)
       ) {
+        req.user = null
         next()
         return
       }

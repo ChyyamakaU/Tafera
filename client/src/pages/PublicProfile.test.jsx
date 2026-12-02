@@ -409,4 +409,43 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
     await waitFor(() => expect(blockUser).toHaveBeenCalledWith('user-1'))
     expect(await screen.findByText('You blocked Ada Lovelace')).toBeInTheDocument()
   })
+
+  it('renders public profile preview with Share button and sign-in/join CTA for logged-out visitors', async () => {
+    mockCheckAuth.mockResolvedValue({ isAuthenticated: false, user: null })
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+      bio: 'Road tripping across Nigeria',
+      city: 'Lagos',
+      state: 'Lagos',
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 4 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 2 } })
+    mockFetchUserPosts.mockResolvedValue({
+      posts: [{ id: 'p-1', content: 'Weekend in Tarkwa Bay', createdAt: '2026-11-20', likeCount: 3 }],
+      pagination: { page: 1, limit: 20, total: 1, hasNextPage: false },
+    })
+
+    renderPublicProfile('user-1')
+
+    expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeInTheDocument()
+    expect(screen.getByText('Road tripping across Nigeria')).toBeInTheDocument()
+    expect(await screen.findByText('Weekend in Tarkwa Bay')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Share profile link' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Follow' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Message' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More profile options' })).not.toBeInTheDocument()
+
+    const guestCta = screen.getByTestId('profile-guest-cta')
+    expect(guestCta).toHaveTextContent(/Join Tafera to follow Ada Lovelace/i)
+    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute(
+      'href',
+      '/register?redirect=%2Fusers%2Fuser-1',
+    )
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/login?redirect=%2Fusers%2Fuser-1',
+    )
+  })
 })

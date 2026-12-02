@@ -1,10 +1,14 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { Button } from '../components/common/Button'
 import { PasswordInput } from '../components/common/PasswordInput'
 import { useAuth } from '../contexts/AuthContext'
 import { getPendingAction, clearPendingAction } from '../services/auth'
 import { getErrorMessage, getFieldErrors } from '../services/errors'
+import {
+  buildAuthLinkWithRedirect,
+  getSafeRedirectPath,
+} from '../utils/safeRedirect'
 
 export default function Login() {
   const [pendingAction, setPendingAction] = useState(null)
@@ -12,8 +16,10 @@ export default function Login() {
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [password, setPassword] = useState('')
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { login: authLogin } = useAuth()
+  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'))
 
   useEffect(() => {
     const action = getPendingAction()
@@ -53,8 +59,11 @@ export default function Login() {
     try {
       await authLogin({ email, password })
 
-      if (pendingAction?.returnTo) {
-        navigate(pendingAction.returnTo)
+      const safePendingReturn = getSafeRedirectPath(pendingAction?.returnTo)
+      if (safeRedirect) {
+        navigate(safeRedirect, { replace: true })
+      } else if (safePendingReturn) {
+        navigate(safePendingReturn)
       } else {
         navigate('/social')
       }
@@ -170,8 +179,11 @@ export default function Login() {
           {loading ? 'Signing in...' : 'Log in'}
         </Button>
         <p className="mt-4 text-center text-sm text-tafera-text-muted sm:text-base">
-          Don't have an account?{' '}
-          <Link to="/register" className="font-medium text-tafera-primary hover:underline">
+          Don&apos;t have an account?{' '}
+          <Link
+            to={buildAuthLinkWithRedirect('/register', safeRedirect)}
+            className="font-medium text-tafera-primary hover:underline"
+          >
             Create an account
           </Link>
         </p>

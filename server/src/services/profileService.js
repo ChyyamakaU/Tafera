@@ -46,12 +46,29 @@ const createProfileService = ({ User, TourGuideProfile, Follow, UserBlock } = {}
 
     // Suspended accounts are treated as missing so public lookups cannot be
     // used to enumerate moderation state.
+    const include =
+      tourGuideModel && userModel.associations?.tourGuideProfile
+        ? [
+            {
+              model: tourGuideModel,
+              as: 'tourGuideProfile',
+              attributes: ['verificationStatus'],
+              required: false,
+            },
+          ]
+        : []
+
     const user = await userModel.findOne({
       where: { id: userId, status: 'active' },
       attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES],
+      ...(include.length > 0 ? { include } : {}),
     })
 
-    if (!user) {
+    if (
+      !user ||
+      user.username === OFFICIAL_SYSTEM_USERNAME ||
+      user.email === SYSTEM_USER_EMAIL
+    ) {
       throw new ProfileNotFoundError()
     }
 
