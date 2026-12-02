@@ -50,7 +50,12 @@ const createPostController = ({ postService }) => ({
     )
 
     noStore(res).status(200).json({
-      data: { posts, pagination, tab: filters.tab },
+      data: {
+        posts,
+        pagination,
+        tab: filters.tab,
+        ...(filters.location ? { location: filters.location } : {}),
+      },
     })
   }),
 

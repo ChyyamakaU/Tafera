@@ -4,6 +4,7 @@ const { z } = require('zod')
 const { parseWith } = require('./auth')
 
 const POST_CONTENT_MAX_LENGTH = 5000
+const POST_LOCATION_MAX_LENGTH = 100
 const COMMENT_CONTENT_MAX_LENGTH = 1000
 const POST_IMAGE_ALT_MAX_LENGTH = 255
 const MAX_POST_IMAGES = 10
@@ -51,17 +52,40 @@ const optionalDestinationIdSchema = z
   )
   .optional()
 
+const optionalLocationSchema = z
+  .preprocess(
+    (value) => {
+      if (value === undefined) return undefined
+      if (value === null) return null
+      if (typeof value === 'string') {
+        const trimmed = value.trim()
+        return trimmed === '' ? null : trimmed
+      }
+      return value
+    },
+    z
+      .string({ message: 'Location must be a string.' })
+      .max(
+        POST_LOCATION_MAX_LENGTH,
+        `Location must be at most ${POST_LOCATION_MAX_LENGTH} characters long.`,
+      )
+      .nullable(),
+  )
+  .optional()
+
 // Zod objects strip unknown keys. Ownership IDs, timestamps and every other
 // field outside these explicit shapes can never reach the service.
 const createPostSchema = z.object({
   content: postContentSchema,
   destinationId: optionalDestinationIdSchema,
+  location: optionalLocationSchema,
 })
 
 const updatePostSchema = z
   .object({
     content: postContentSchema.optional(),
     destinationId: optionalDestinationIdSchema,
+    location: optionalLocationSchema,
   })
   .refine((input) => Object.keys(input).length > 0, {
     message: 'Provide at least one post field to update.',
@@ -122,8 +146,27 @@ const feedTabSchema = z.preprocess(
   z.enum(['following', 'discover']).default('following'),
 )
 
+const optionalLocationFilterSchema = z.preprocess(
+  (value) => {
+    if (value === undefined || value === null) return undefined
+    if (typeof value === 'string') {
+      const trimmed = value.trim()
+      return trimmed === '' ? undefined : trimmed
+    }
+    return value
+  },
+  z
+    .string({ message: 'Location filter must be a string.' })
+    .max(
+      POST_LOCATION_MAX_LENGTH,
+      `Location filter must be at most ${POST_LOCATION_MAX_LENGTH} characters long.`,
+    )
+    .optional(),
+)
+
 const feedQuerySchema = paginationQuerySchema.extend({
   tab: feedTabSchema,
+  location: optionalLocationFilterSchema,
 })
 
 const userIdParamsSchema = z.object({
@@ -203,6 +246,7 @@ module.exports = {
   MAX_POST_IMAGES,
   POST_CONTENT_MAX_LENGTH,
   POST_IMAGE_ALT_MAX_LENGTH,
+  POST_LOCATION_MAX_LENGTH,
   UUID_PATTERN,
   commentContentSchema,
   commentIdParamsSchema,

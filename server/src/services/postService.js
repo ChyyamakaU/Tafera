@@ -270,6 +270,23 @@ const createPostService = ({
     return serialized
   }
 
+  const escapeLikePattern = (value) =>
+    String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`)
+
+  const buildLocationWhere = (locationFilter) => {
+    if (!locationFilter) return {}
+    const dialect =
+      typeof postModel?.sequelize?.getDialect === 'function'
+        ? postModel.sequelize.getDialect()
+        : 'postgres'
+    const likeOp = dialect === 'sqlite' ? Op.like : Op.iLike
+    return {
+      location: {
+        [likeOp]: `%${escapeLikePattern(locationFilter)}%`,
+      },
+    }
+  }
+
   const listVisiblePosts = async ({
     where,
     filters,
@@ -277,6 +294,7 @@ const createPostService = ({
     authorIncludeOverride = authorInclude,
     followedAuthorIds = null,
     excludeSystemAuthor = false,
+    locationFilter = null,
   }) => {
     const { count, rows } = await postModel.findAndCountAll({
       where,
@@ -295,7 +313,7 @@ const createPostService = ({
       distinct: true,
     })
 
-    const filteredRows = excludeSystemAuthor
+    let filteredRows = excludeSystemAuthor
       ? rows.filter((row) => {
           const author = row?.author
           return (
@@ -304,6 +322,13 @@ const createPostService = ({
           )
         })
       : rows
+
+    if (locationFilter) {
+      const needle = locationFilter.toLowerCase()
+      filteredRows = filteredRows.filter((row) =>
+        String(row?.location || '').toLowerCase().includes(needle),
+      )
+    }
 
     return {
       posts: await enrichPosts(filteredRows, viewerUserId, { followedAuthorIds }),
@@ -375,30 +400,34 @@ const createPostService = ({
 
   const listFeedPosts = async (viewerUserId, filters = {}) => {
     const tab = filters.tab === 'discover' ? 'discover' : 'following'
+    const locationFilter = filters.location || null
     const paginationFilters = {
       page: filters.page || 1,
       limit: filters.limit || 20,
     }
     const followedIds = await getActiveFollowedIds(viewerUserId)
     const followedAuthorIds = new Set(followedIds)
+    const locationWhere = buildLocationWhere(locationFilter)
 
     if (tab === 'discover') {
       return listVisiblePosts({
-        where: {},
+        where: { ...locationWhere },
         filters: paginationFilters,
         viewerUserId,
         authorIncludeOverride: discoverAuthorInclude,
         followedAuthorIds,
         excludeSystemAuthor: true,
+        locationFilter,
       })
     }
 
     const authorIds = [...new Set([...followedIds, viewerUserId])]
     return listVisiblePosts({
-      where: { userId: { [Op.in]: authorIds } },
+      where: { userId: { [Op.in]: authorIds }, ...locationWhere },
       filters: paginationFilters,
       viewerUserId,
       followedAuthorIds,
+      locationFilter,
     })
   }
 

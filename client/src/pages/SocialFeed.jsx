@@ -139,6 +139,30 @@ function BookmarkIcon({ filled }) {
   )
 }
 
+function MapPinIcon({ className = 'h-4 w-4 shrink-0' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
+      />
+    </svg>
+  )
+}
+
 function FeedSkeleton({ label = 'Loading feed' }) {
   return (
     <div className="space-y-3 sm:space-y-4" aria-label={label} aria-busy="true">
@@ -179,6 +203,7 @@ function PostCard({
   onPostUpdated,
   onPostDeleted,
   onUnsaveFromSavedView,
+  onSelectLocation,
   showFollowButton = false,
   followingPending = false,
   onFollowAuthor,
@@ -195,6 +220,7 @@ function PostCard({
   const [actionError, setActionError] = useState(null)
   const [editing, setEditing] = useState(false)
   const [editText, setEditText] = useState(post.content)
+  const [editLocation, setEditLocation] = useState(post.location || '')
   const [editAltTexts, setEditAltTexts] = useState({})
   const [editNewPhotos, setEditNewPhotos] = useState([])
   const [editImageError, setEditImageError] = useState(null)
@@ -354,6 +380,7 @@ function PostCard({
     const nextEditing = !editing
     if (nextEditing) {
       setEditText(detail.content)
+      setEditLocation(detail.location || '')
       setEditAltTexts(
         Object.fromEntries(
           (detail.images || []).map((image) => [image.id, image.altText || '']),
@@ -394,7 +421,13 @@ function PostCard({
     setError(null)
     setEditImageError(null)
     try {
-      let updated = await updatePost(post.id, { content: editText.trim() })
+      const nextLocation = editLocation.trim()
+      const prevLocation = (detail.location || '').trim()
+      const updatePayload = { content: editText.trim() }
+      if (nextLocation !== prevLocation) {
+        updatePayload.location = nextLocation || null
+      }
+      let updated = await updatePost(post.id, updatePayload)
       const currentImages = Array.isArray(updated.images) ? [...updated.images] : [...(detail.images || [])]
       const updatedImages = []
 
@@ -536,10 +569,23 @@ function PostCard({
           </span>
           <div className="min-w-0">
             <Author author={post.author} />
-            <p className="text-xs text-tafera-text-muted">
-              <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
-              {post.updatedAt !== post.createdAt && ' · edited'}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-xs text-tafera-text-muted">
+                <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
+                {post.updatedAt !== post.createdAt && ' · edited'}
+              </p>
+              {detail.location && (
+                <button
+                  type="button"
+                  onClick={() => onSelectLocation?.(detail.location)}
+                  aria-label={`Filter stories by location ${detail.location}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-bg px-2 py-0.5 text-xs font-medium text-tafera-primary transition-colors hover:border-tafera-primary hover:bg-tafera-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                >
+                  <MapPinIcon className="h-3 w-3 shrink-0" />
+                  <span className="max-w-[12rem] truncate">{detail.location}</span>
+                </button>
+              )}
+            </div>
           </div>
         </div>
         {isOwner && canWrite ? (
@@ -568,6 +614,21 @@ function PostCard({
         <form className="mt-4 space-y-3" onSubmit={savePost}>
           <label className="sr-only" htmlFor={`edit-post-${post.id}`}>Edit post</label>
           <textarea id={`edit-post-${post.id}`} className={inputClass} rows="4" maxLength="5000" required value={editText} onChange={(event) => setEditText(event.target.value)} />
+          <div className="relative flex items-center">
+            <label className="sr-only" htmlFor={`edit-post-location-${post.id}`}>Edit destination</label>
+            <span className="pointer-events-none absolute left-3 text-tafera-text-muted">
+              <MapPinIcon className="h-4 w-4 shrink-0" />
+            </span>
+            <input
+              id={`edit-post-location-${post.id}`}
+              type="text"
+              maxLength="100"
+              placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
+              value={editLocation}
+              onChange={(event) => setEditLocation(event.target.value)}
+              className={`${inputClass} pl-9 text-sm`}
+            />
+          </div>
 
           {editImageError && (
             <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-tafera-text">
@@ -825,11 +886,12 @@ export default function SocialFeed() {
   const canWrite = isAuthenticated && isEmailVerified
   const targetPostId = searchParams.get('post')?.trim() || ''
   const shouldOpenComments = searchParams.get('openComments') === '1'
+  const activeLocation = searchParams.get('location')?.trim() || ''
   const rawTab = searchParams.get('tab')
   const activeTab =
     canWrite && !targetPostId && rawTab === 'saved'
       ? 'saved'
-      : rawTab === 'discover'
+      : rawTab === 'discover' || (activeLocation && rawTab !== 'following')
         ? 'discover'
         : 'following'
   const feedTab = activeTab === 'discover' ? 'discover' : 'following'
@@ -857,6 +919,7 @@ export default function SocialFeed() {
   const savedRequestId = useRef(0)
 
   const [content, setContent] = useState('')
+  const [location, setLocation] = useState('')
   const [postPhotos, setPostPhotos] = useState([])
   const [uploadStatus, setUploadStatus] = useState('')
   const [posting, setPosting] = useState(false)
@@ -892,7 +955,7 @@ export default function SocialFeed() {
     return () => { active = false }
   }, [isAuthenticated])
 
-  const loadFeed = useCallback(async (requestedPage = 1, append = false, requestedTab = feedTab) => {
+  const loadFeed = useCallback(async (requestedPage = 1, append = false, requestedTab = feedTab, requestedLocation = activeLocation) => {
     if (!isAuthenticated) {
       setPosts([])
       setPagination(null)
@@ -904,7 +967,9 @@ export default function SocialFeed() {
     else setLoading(true)
     setError(null)
     try {
-      const result = await fetchFeedPosts({ tab: requestedTab, page: requestedPage })
+      const params = { tab: requestedTab, page: requestedPage }
+      if (requestedLocation) params.location = requestedLocation
+      const result = await fetchFeedPosts(params)
       if (requestId !== feedRequestId.current) return
       setPosts((current) => {
         if (!append) return result.posts
@@ -925,7 +990,7 @@ export default function SocialFeed() {
         setLoadingMore(false)
       }
     }
-  }, [isAuthenticated, feedTab])
+  }, [isAuthenticated, feedTab, activeLocation])
 
   const loadSavedPosts = useCallback(async (requestedPage = 1, append = false) => {
     if (!canWrite) {
@@ -962,9 +1027,9 @@ export default function SocialFeed() {
 
   useEffect(() => {
     if (!authLoading && activeTab !== 'saved') {
-      loadFeed(1, false, feedTab)
+      loadFeed(1, false, feedTab, activeLocation)
     }
-  }, [authLoading, activeTab, feedTab, loadFeed])
+  }, [authLoading, activeTab, feedTab, activeLocation, loadFeed])
 
   useEffect(() => {
     if (!authLoading && activeTab === 'saved') {
@@ -1034,6 +1099,19 @@ export default function SocialFeed() {
     const nextParams = new URLSearchParams(searchParams)
     if (nextTab === 'saved' || nextTab === 'discover') nextParams.set('tab', nextTab)
     else nextParams.delete('tab')
+    if (nextTab !== 'discover') nextParams.delete('location')
+    setSearchParams(nextParams, { replace: true })
+  }
+
+  const selectLocationFilter = (nextLocation) => {
+    const trimmed = (nextLocation || '').trim()
+    const nextParams = new URLSearchParams(searchParams)
+    if (trimmed) {
+      nextParams.set('tab', 'discover')
+      nextParams.set('location', trimmed)
+    } else {
+      nextParams.delete('location')
+    }
     setSearchParams(nextParams, { replace: true })
   }
 
@@ -1074,7 +1152,10 @@ export default function SocialFeed() {
     setError(null)
     setUploadStatus('')
     try {
-      let post = await createPost({ content: content.trim() })
+      const trimmedLocation = location.trim()
+      const createPayload = { content: content.trim() }
+      if (trimmedLocation) createPayload.location = trimmedLocation
+      let post = await createPost(createPayload)
       setPosts((current) => [post, ...current.filter((item) => item.id !== post.id)])
       if (postPhotos.length > 0) {
         const failed = []
@@ -1104,6 +1185,7 @@ export default function SocialFeed() {
       // potentially the current user); show the successful post immediately.
       setPosts((current) => [post, ...current.filter((item) => item.id !== post.id)])
       setContent('')
+      setLocation('')
       for (const item of postPhotos) revokePreviewUrl(item.previewUrl)
       setPostPhotos([])
     } catch (err) {
@@ -1253,6 +1335,7 @@ export default function SocialFeed() {
                     setSavedPosts((current) => current.filter((item) => item.id !== id))
                   }}
                   onUnsaveFromSavedView={handleUnsaveFromSavedView}
+                  onSelectLocation={selectLocationFilter}
                 />
               ))}
               {savedPagination?.hasNextPage && (
@@ -1271,6 +1354,23 @@ export default function SocialFeed() {
             <form onSubmit={submitPost} className="mb-5 rounded-lg border border-tafera-border bg-tafera-surface p-4 shadow-soft sm:mb-6 sm:p-6">
               <label htmlFor="new-post" className="mb-2 block font-semibold text-tafera-text">Share a travel update</label>
               <textarea id="new-post" className={inputClass} rows="3" maxLength="5000" placeholder="What are you exploring?" value={content} onChange={(event) => setContent(event.target.value)} required />
+              <div className="mt-3">
+                <label htmlFor="new-post-location" className="sr-only">Add destination</label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3 text-tafera-text-muted">
+                    <MapPinIcon className="h-4 w-4 shrink-0" />
+                  </span>
+                  <input
+                    id="new-post-location"
+                    type="text"
+                    maxLength="100"
+                    placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    className={`${inputClass} pl-9 text-sm`}
+                  />
+                </div>
+              </div>
               <label className="mt-3 block text-sm text-tafera-text-muted">
                 Attach travel photos (up to {MAX_POST_IMAGES}, JPEG, PNG or WebP, max 5 MB each)
                 <input
@@ -1349,6 +1449,28 @@ export default function SocialFeed() {
             </div>
           ) : null}
 
+          {activeLocation && (
+            <div
+              data-testid="active-location-filter"
+              className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-tafera-primary/30 bg-tafera-primary/5 px-3.5 py-2 text-sm text-tafera-text"
+            >
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
+                <MapPinIcon className="h-4 w-4 shrink-0 text-tafera-primary" />
+                <span className="truncate">
+                  Showing stories in &quot;{activeLocation}&quot;
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => selectLocationFilter('')}
+                aria-label="Clear location filter"
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-surface hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {error && (
             <div role="alert" className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">
               <p>{error}</p>
@@ -1366,8 +1488,24 @@ export default function SocialFeed() {
             isAuthenticated && (
               activeTab === 'discover' ? (
                 <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
-                  <h2 className="font-heading text-lg font-bold text-tafera-text">No community stories yet</h2>
-                  <p className="mt-2 text-sm text-tafera-text-muted">Be the first to share a travel update with the Tafera community.</p>
+                  <h2 className="font-heading text-lg font-bold text-tafera-text">
+                    {activeLocation ? `No stories in "${activeLocation}" yet` : 'No community stories yet'}
+                  </h2>
+                  <p className="mt-2 text-sm text-tafera-text-muted">
+                    {activeLocation
+                      ? 'Try clearing the destination filter or share the first story from this place.'
+                      : 'Be the first to share a travel update with the Tafera community.'}
+                  </p>
+                  {activeLocation && (
+                    <Button
+                      className="mt-4"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => selectLocationFilter('')}
+                    >
+                      Clear filter
+                    </Button>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
@@ -1397,6 +1535,7 @@ export default function SocialFeed() {
                   showFollowButton={activeTab === 'discover'}
                   followingPending={Boolean(post.author?.id && followingUserIds[post.author.id])}
                   onFollowAuthor={handleFollowTraveller}
+                  onSelectLocation={selectLocationFilter}
                   isHighlighted={highlightedPostId === post.id}
                   autoOpenComments={autoOpenTarget?.postId === post.id ? autoOpenTarget.nonce : 0}
                   onPostUpdated={updateInFeed}
@@ -1408,7 +1547,7 @@ export default function SocialFeed() {
               ))}
               {pagination?.hasNextPage && (
                 <div className="flex justify-center">
-                  <Button variant="outline" disabled={loadingMore} onClick={() => loadFeed(page + 1, true, feedTab)}>
+                  <Button variant="outline" disabled={loadingMore} onClick={() => loadFeed(page + 1, true, feedTab, activeLocation)}>
                     {loadingMore ? 'Loading...' : 'Load more posts'}
                   </Button>
                 </div>

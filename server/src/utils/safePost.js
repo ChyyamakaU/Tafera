@@ -9,6 +9,7 @@ const { toPublicProfile } = require('./safeUser')
 const PUBLIC_POST_FIELDS = Object.freeze([
   'id',
   'content',
+  'location',
   'createdAt',
   'updatedAt',
 ])
@@ -49,6 +50,7 @@ const toPost = (post, engagement = {}) => {
   return {
     id: source.id,
     content: source.content,
+    location: source.location ?? null,
     author: toPublicProfile(author),
     destination: toPostDestination(source.destination),
     images: (Array.isArray(source.images) ? source.images : []).map((image) => ({

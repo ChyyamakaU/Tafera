@@ -25,6 +25,7 @@ vi.mock('../services/users', () => ({
   fetchUserMedia: vi.fn(),
 }))
 vi.mock('../services/posts', () => ({
+  fetchSavedPosts: vi.fn(),
   fetchUserPosts: vi.fn(),
   likePost: vi.fn(),
   unlikePost: vi.fn(),

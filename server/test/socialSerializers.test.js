@@ -47,10 +47,14 @@ const DESTINATION = {
 }
 
 const PUBLIC_AUTHOR_KEYS = [
+  'allowPrivateMessages',
   'bio',
   'createdAt',
   'fullName',
   'id',
+  'isIdentityVerified',
+  'isOnline',
+  'isVerifiedTourGuide',
   'profileImage',
 ]
 
@@ -195,6 +199,10 @@ test('follow serialization prefers followedAt and resolves nested users', () => 
     profileImage: AUTHOR.profileImage,
     bio: AUTHOR.bio,
     createdAt: AUTHOR.createdAt,
+    isIdentityVerified: false,
+    isVerifiedTourGuide: false,
+    allowPrivateMessages: true,
+    isOnline: false,
   })
 })
 

@@ -13,17 +13,22 @@ export async function fetchFollowingPosts({ page = 1, limit = 20 } = {}) {
   return { posts: data.posts || [], pagination: data.pagination }
 }
 
-export async function fetchFeedPosts({ tab = 'following', page = 1, limit = 20 } = {}) {
+export async function fetchFeedPosts({ tab = 'following', page = 1, limit = 20, location = '' } = {}) {
   const qs = new URLSearchParams({
     tab: tab === 'discover' ? 'discover' : 'following',
     page: String(page),
     limit: String(limit),
   })
+  const trimmedLocation = typeof location === 'string' ? location.trim() : ''
+  if (trimmedLocation) {
+    qs.set('location', trimmedLocation)
+  }
   const { data } = await request(`/api/posts/feed?${qs}`)
   return {
     posts: data.posts || [],
     pagination: data.pagination,
     tab: data.tab || (tab === 'discover' ? 'discover' : 'following'),
+    location: data.location || trimmedLocation || null,
   }
 }
 
@@ -140,22 +145,29 @@ export async function deletePostImage(postId, imageId) {
   )
 }
 
-export async function createPost({ content, destinationId = null }) {
+export async function createPost({ content, destinationId = null, location = null }) {
   const csrfToken = await fetchCsrfToken()
+  const payload = { content, destinationId }
+  if (location !== undefined && location !== null && String(location).trim()) {
+    payload.location = String(location).trim()
+  }
   const { data } = await request('/api/posts', {
     method: 'POST',
     headers: { 'X-CSRF-Token': csrfToken },
-    body: JSON.stringify({ content, destinationId }),
+    body: JSON.stringify(payload),
   })
   return data.post
 }
 
-export async function updatePost(postId, { content }) {
+export async function updatePost(postId, { content, location }) {
   const csrfToken = await fetchCsrfToken()
+  const payload = {}
+  if (content !== undefined) payload.content = content
+  if (location !== undefined) payload.location = location
   const { data } = await request(`/api/posts/${postId}`, {
     method: 'PATCH',
     headers: { 'X-CSRF-Token': csrfToken },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify(payload),
   })
   return data.post
 }

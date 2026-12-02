@@ -6,6 +6,7 @@ import { fetchUserComments, fetchUserMedia } from '../../services/users'
 import {
   deletePost,
   deletePostComment,
+  fetchSavedPosts,
   fetchUserPosts,
   likePost,
   savePost,
@@ -16,10 +17,12 @@ import {
 } from '../../services/posts'
 import { getErrorMessage } from '../../services/errors'
 
-const FILTER_TABS = ['All', 'Posts', 'Media', 'Comments']
+const PUBLIC_FILTER_TABS = ['All', 'Posts', 'Media', 'Comments']
+const OWN_FILTER_TABS = ['All', 'Posts', 'Saved', 'Media', 'Comments']
 const PAGE_LIMIT = 20
 const OVERVIEW_LIMITS = {
   Posts: 4,
+  Saved: 4,
   Media: 8,
   Comments: 5,
 }
@@ -75,6 +78,30 @@ function BookmarkIcon({ filled }) {
         strokeLinecap="round"
         strokeLinejoin="round"
         d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0z"
+      />
+    </svg>
+  )
+}
+
+function MapPinIcon({ className = 'h-3.5 w-3.5 shrink-0' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"
       />
     </svg>
   )
@@ -142,9 +169,11 @@ export default function ProfileActivitySections({
   const { isAuthenticated, isEmailVerified } = useAuth()
   const canInteract = isAuthenticated && isEmailVerified
 
+  const filterTabs = isOwnProfile ? OWN_FILTER_TABS : PUBLIC_FILTER_TABS
   const [activeFilter, setActiveFilter] = useState('All')
   const [sections, setSections] = useState({
     Posts: createEmptySection(),
+    Saved: { ...createEmptySection(), loading: isOwnProfile },
     Media: createEmptySection(),
     Comments: createEmptySection(),
   })
@@ -181,14 +210,16 @@ export default function ProfileActivitySections({
         const result =
           sectionKey === 'Posts'
             ? await fetchUserPosts(targetUserId, { page, limit: PAGE_LIMIT })
-            : sectionKey === 'Media'
-              ? await fetchUserMedia(targetUserId, { page, limit: PAGE_LIMIT })
-              : await fetchUserComments(targetUserId, { page, limit: PAGE_LIMIT })
+            : sectionKey === 'Saved'
+              ? await fetchSavedPosts({ page, limit: PAGE_LIMIT })
+              : sectionKey === 'Media'
+                ? await fetchUserMedia(targetUserId, { page, limit: PAGE_LIMIT })
+                : await fetchUserComments(targetUserId, { page, limit: PAGE_LIMIT })
 
         if (requestVersionRef.current !== activeVersion) return
 
         const incoming =
-          sectionKey === 'Posts'
+          sectionKey === 'Posts' || sectionKey === 'Saved'
             ? result?.posts || []
             : sectionKey === 'Media'
               ? result?.media || []
@@ -242,16 +273,20 @@ export default function ProfileActivitySections({
     setLightboxMedia(null)
     setSections({
       Posts: createEmptySection(),
+      Saved: { ...createEmptySection(), loading: Boolean(isOwnProfile && canInteract) },
       Media: createEmptySection(),
       Comments: createEmptySection(),
     })
 
-    // Fire all three requests independently so each section resolves and renders
+    // Fire requests independently so each section resolves and renders
     // as soon as its own response arrives, and an error in one never blocks the others.
     loadSection('Posts', userId, { page: 1, append: false, version })
+    if (isOwnProfile && canInteract) {
+      loadSection('Saved', userId, { page: 1, append: false, version })
+    }
     loadSection('Media', userId, { page: 1, append: false, version })
     loadSection('Comments', userId, { page: 1, append: false, version })
-  }, [userId, loadSection])
+  }, [userId, isOwnProfile, canInteract, loadSection])
 
   useEffect(() => {
     if (!lightboxMedia) return undefined
@@ -271,43 +306,36 @@ export default function ProfileActivitySections({
 
     setBusyActionKey(`like-${post.id}`)
     setActionErrors((current) => ({ ...current, [`post-${post.id}`]: null }))
+    const applyLike = (items, liked, count) =>
+      items.map((item) =>
+        item.id === post.id ? { ...item, isLiked: liked, likeCount: count } : item,
+      )
     setSections((current) => ({
       ...current,
-      Posts: {
-        ...current.Posts,
-        items: current.Posts.items.map((item) =>
-          item.id === post.id ? { ...item, isLiked: nextLiked, likeCount: nextCount } : item,
-        ),
-      },
+      Posts: { ...current.Posts, items: applyLike(current.Posts.items, nextLiked, nextCount) },
+      Saved: { ...current.Saved, items: applyLike(current.Saved.items, nextLiked, nextCount) },
     }))
 
     try {
       const response = nextLiked ? await likePost(post.id) : await unlikePost(post.id)
+      const reconciledLiked = typeof response?.liked === 'boolean' ? response.liked : nextLiked
+      const reconciledCount = typeof response?.likeCount === 'number' ? response.likeCount : nextCount
       setSections((current) => ({
         ...current,
         Posts: {
           ...current.Posts,
-          items: current.Posts.items.map((item) =>
-            item.id === post.id
-              ? {
-                  ...item,
-                  isLiked: typeof response?.liked === 'boolean' ? response.liked : nextLiked,
-                  likeCount:
-                    typeof response?.likeCount === 'number' ? response.likeCount : nextCount,
-                }
-              : item,
-          ),
+          items: applyLike(current.Posts.items, reconciledLiked, reconciledCount),
+        },
+        Saved: {
+          ...current.Saved,
+          items: applyLike(current.Saved.items, reconciledLiked, reconciledCount),
         },
       }))
     } catch (err) {
       setSections((current) => ({
         ...current,
-        Posts: {
-          ...current.Posts,
-          items: current.Posts.items.map((item) =>
-            item.id === post.id ? { ...item, isLiked: wasLiked, likeCount: prevCount } : item,
-          ),
-        },
+        Posts: { ...current.Posts, items: applyLike(current.Posts.items, wasLiked, prevCount) },
+        Saved: { ...current.Saved, items: applyLike(current.Saved.items, wasLiked, prevCount) },
       }))
       setActionErrors((current) => ({
         ...current,
@@ -322,45 +350,102 @@ export default function ProfileActivitySections({
     if (!canInteract || busyActionKey === `save-${post.id}`) return
     const wasSaved = Boolean(post.isSaved)
     const nextSaved = !wasSaved
+    const previousSavedIndex = sections.Saved.items.findIndex((item) => item.id === post.id)
 
     setBusyActionKey(`save-${post.id}`)
     setActionErrors((current) => ({ ...current, [`post-${post.id}`]: null }))
-    setSections((current) => ({
-      ...current,
-      Posts: {
-        ...current.Posts,
-        items: current.Posts.items.map((item) =>
-          item.id === post.id ? { ...item, isSaved: nextSaved } : item,
-        ),
-      },
-    }))
+    setSections((current) => {
+      const nextPosts = current.Posts.items.map((item) =>
+        item.id === post.id ? { ...item, isSaved: nextSaved } : item,
+      )
+      let nextSavedItems = current.Saved.items
+      let nextSavedPagination = current.Saved.pagination
+      if (isOwnProfile) {
+        if (nextSaved) {
+          const exists = current.Saved.items.some((item) => item.id === post.id)
+          if (!exists) {
+            nextSavedItems = [{ ...post, isSaved: true }, ...current.Saved.items]
+            if (nextSavedPagination && typeof nextSavedPagination.total === 'number') {
+              nextSavedPagination = { ...nextSavedPagination, total: nextSavedPagination.total + 1 }
+            }
+          }
+        } else {
+          const existed = current.Saved.items.some((item) => item.id === post.id)
+          nextSavedItems = current.Saved.items.filter((item) => item.id !== post.id)
+          if (existed && nextSavedPagination && typeof nextSavedPagination.total === 'number') {
+            nextSavedPagination = {
+              ...nextSavedPagination,
+              total: Math.max(0, nextSavedPagination.total - 1),
+            }
+          }
+        }
+      }
+      return {
+        ...current,
+        Posts: { ...current.Posts, items: nextPosts },
+        Saved: { ...current.Saved, items: nextSavedItems, pagination: nextSavedPagination },
+      }
+    })
 
     try {
       const response = nextSaved ? await savePost(post.id) : await unsavePost(post.id)
+      const reconciledSaved = typeof response?.saved === 'boolean' ? response.saved : nextSaved
       setSections((current) => ({
         ...current,
         Posts: {
           ...current.Posts,
           items: current.Posts.items.map((item) =>
-            item.id === post.id
-              ? {
-                  ...item,
-                  isSaved: typeof response?.saved === 'boolean' ? response.saved : nextSaved,
-                }
-              : item,
+            item.id === post.id ? { ...item, isSaved: reconciledSaved } : item,
           ),
+        },
+        Saved: {
+          ...current.Saved,
+          items: reconciledSaved
+            ? current.Saved.items.map((item) =>
+                item.id === post.id ? { ...item, isSaved: true } : item,
+              )
+            : current.Saved.items.filter((item) => item.id !== post.id),
         },
       }))
     } catch (err) {
-      setSections((current) => ({
-        ...current,
-        Posts: {
-          ...current.Posts,
-          items: current.Posts.items.map((item) =>
-            item.id === post.id ? { ...item, isSaved: wasSaved } : item,
-          ),
-        },
-      }))
+      setSections((current) => {
+        let restoredSavedItems = current.Saved.items
+        let restoredPagination = current.Saved.pagination
+        if (isOwnProfile) {
+          if (wasSaved && !current.Saved.items.some((item) => item.id === post.id)) {
+            const copy = [...current.Saved.items]
+            const insertAt =
+              previousSavedIndex >= 0 ? Math.min(previousSavedIndex, copy.length) : 0
+            copy.splice(insertAt, 0, { ...post, isSaved: true })
+            restoredSavedItems = copy
+            if (restoredPagination && typeof restoredPagination.total === 'number') {
+              restoredPagination = { ...restoredPagination, total: restoredPagination.total + 1 }
+            }
+          } else if (!wasSaved && current.Saved.items.some((item) => item.id === post.id)) {
+            restoredSavedItems = current.Saved.items.filter((item) => item.id !== post.id)
+            if (restoredPagination && typeof restoredPagination.total === 'number') {
+              restoredPagination = {
+                ...restoredPagination,
+                total: Math.max(0, restoredPagination.total - 1),
+              }
+            }
+          }
+        }
+        return {
+          ...current,
+          Posts: {
+            ...current.Posts,
+            items: current.Posts.items.map((item) =>
+              item.id === post.id ? { ...item, isSaved: wasSaved } : item,
+            ),
+          },
+          Saved: {
+            ...current.Saved,
+            items: restoredSavedItems,
+            pagination: restoredPagination,
+          },
+        }
+      })
       setActionErrors((current) => ({
         ...current,
         [`post-${post.id}`]: getErrorMessage(err),
@@ -487,6 +572,7 @@ export default function ProfileActivitySections({
   }
 
   const showPosts = activeFilter === 'All' || activeFilter === 'Posts'
+  const showSaved = isOwnProfile && activeFilter === 'Saved'
   const showMedia = activeFilter === 'All' || activeFilter === 'Media'
   const showComments = activeFilter === 'All' || activeFilter === 'Comments'
 
@@ -587,7 +673,7 @@ export default function ProfileActivitySections({
         aria-label="Traveller content"
         className="flex overflow-x-auto border-b border-tafera-border"
       >
-        {FILTER_TABS.map((tab) => {
+        {filterTabs.map((tab) => {
           const count = tab === 'All' ? null : getSectionCount(tab)
           const selected = activeFilter === tab
           return (
@@ -729,14 +815,25 @@ export default function ProfileActivitySections({
                           </div>
                         )}
 
-                        {post.destination?.slug && (
-                          <div className="mt-3">
-                            <Link
-                              to={`/destinations/${post.destination.slug}`}
-                              className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
-                            >
-                              {post.destination.name}
-                            </Link>
+                        {(post.location || post.destination?.slug) && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            {post.location && (
+                              <Link
+                                to={`/feed?tab=discover&location=${encodeURIComponent(post.location)}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                              >
+                                <MapPinIcon className="h-3 w-3 shrink-0" />
+                                <span>{post.location}</span>
+                              </Link>
+                            )}
+                            {post.destination?.slug && (
+                              <Link
+                                to={`/destinations/${post.destination.slug}`}
+                                className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                              >
+                                {post.destination.name}
+                              </Link>
+                            )}
                           </div>
                         )}
 
@@ -838,6 +935,161 @@ export default function ProfileActivitySections({
                   })}
                 </ul>
                 {renderLoadMore('Posts', 'Load more posts')}
+              </>
+            )}
+          </section>
+        )}
+
+        {showSaved && (
+          <section aria-label="Saved posts" className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-6">
+            {renderSectionHeader('Saved', 'Saved', 'Bookmarked travel stories only visible to you.')}
+            {sections.Saved.loading ? (
+              <SectionSkeleton variant="Posts" />
+            ) : sections.Saved.error ? (
+              renderSectionError('Saved')
+            ) : sections.Saved.items.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center">
+                <p className="text-sm font-medium text-tafera-text">No saved posts yet</p>
+                <p className="mt-1 text-xs text-tafera-text-muted">
+                  Bookmark travel stories from the feed to revisit them here.
+                </p>
+                <Link
+                  to="/feed"
+                  className="mt-3 inline-flex items-center rounded-md border border-tafera-border bg-tafera-surface px-3 py-1.5 text-xs font-semibold text-tafera-primary hover:border-tafera-primary"
+                >
+                  Browse feed
+                </Link>
+              </div>
+            ) : (
+              <>
+                <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {sections.Saved.items.map((post) => {
+                    const postError = actionErrors[`post-${post.id}`]
+                    const likeCount = Number(post.likeCount || 0)
+                    const isLiked = Boolean(post.isLiked)
+                    return (
+                      <li
+                        key={post.id}
+                        className="flex flex-col rounded-lg border border-tafera-border bg-tafera-card p-4 shadow-soft"
+                      >
+                        {post.author?.id && (
+                          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                            <Link
+                              to={`/users/${post.author.id}`}
+                              className="font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+                            >
+                              {post.author.fullName}
+                            </Link>
+                            <span className="text-tafera-text-muted">
+                              {formatShortDate(post.createdAt)}
+                            </span>
+                          </div>
+                        )}
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                          {post.content}
+                        </p>
+
+                        {post.images?.length > 0 && (
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            {post.images.map((image) => (
+                              <button
+                                key={image.id}
+                                type="button"
+                                onClick={() =>
+                                  setLightboxMedia({
+                                    imageUrl: image.imageUrl,
+                                    altText: image.altText || 'Shared travel photo',
+                                    post: { id: post.id, content: post.content },
+                                  })
+                                }
+                                className="group block overflow-hidden rounded-md border border-tafera-border bg-tafera-bg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                                aria-label={`Open photo: ${image.altText || 'Shared travel photo'}`}
+                              >
+                                <img
+                                  src={image.imageUrl}
+                                  alt={image.altText || ''}
+                                  className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                  loading="lazy"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {(post.location || post.destination?.slug) && (
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            {post.location && (
+                              <Link
+                                to={`/feed?tab=discover&location=${encodeURIComponent(post.location)}`}
+                                className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                              >
+                                <MapPinIcon className="h-3 w-3 shrink-0" />
+                                <span>{post.location}</span>
+                              </Link>
+                            )}
+                            {post.destination?.slug && (
+                              <Link
+                                to={`/destinations/${post.destination.slug}`}
+                                className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                              >
+                                {post.destination.name}
+                              </Link>
+                            )}
+                          </div>
+                        )}
+
+                        {postError && (
+                          <p
+                            role="alert"
+                            className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-tafera-text"
+                          >
+                            {postError}
+                          </p>
+                        )}
+
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-tafera-border pt-3 text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleLike(post)}
+                              disabled={!canInteract || busyActionKey === `like-${post.id}`}
+                              aria-pressed={canInteract ? isLiked : undefined}
+                              aria-label={isLiked ? 'Unlike post' : 'Like post'}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                isLiked
+                                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
+                                  : 'border-tafera-border bg-tafera-bg text-tafera-text hover:text-tafera-primary'
+                              }`}
+                            >
+                              <HeartIcon filled={isLiked} />
+                              <span>{likeCount}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleSave({ ...post, isSaved: true })}
+                              disabled={!canInteract || busyActionKey === `save-${post.id}`}
+                              aria-pressed="true"
+                              aria-label="Remove saved post"
+                              className="inline-flex items-center gap-1 rounded-md border border-tafera-primary bg-tafera-bg px-2 py-1 text-xs font-medium text-tafera-primary transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <BookmarkIcon filled />
+                              <span>Saved</span>
+                            </button>
+
+                            <Link
+                              to={`/feed?post=${encodeURIComponent(post.id)}`}
+                              className="ml-1 font-medium text-tafera-primary hover:underline"
+                            >
+                              View post
+                            </Link>
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {renderLoadMore('Saved', 'Load more saved posts')}
               </>
             )}
           </section>

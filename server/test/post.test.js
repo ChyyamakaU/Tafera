@@ -856,3 +856,212 @@ test('GET /api/posts/feed routes tab=following, tab=discover, defaults to follow
     await new Promise((resolve) => server.close(resolve))
   }
 })
+
+test('post location validation trims strings, normalizes empty to null, rejects >100 chars, and persists cleanly', async () => {
+  const {
+    parseCreatePost,
+    parseUpdatePost,
+    parseFeedQuery,
+  } = require('../src/validators/social')
+  const { ValidationError } = require('../src/utils/authErrors')
+
+  assert.deepEqual(
+    parseCreatePost({ content: 'Sunrise at Lekki', location: '  Lagos, Nigeria  ' }),
+    { content: 'Sunrise at Lekki', location: 'Lagos, Nigeria' },
+  )
+  assert.deepEqual(
+    parseCreatePost({ content: 'No tag', location: '   ' }),
+    { content: 'No tag', location: null },
+  )
+  assert.deepEqual(
+    parseUpdatePost({ location: '  Obudu Mountain Resort  ' }),
+    { location: 'Obudu Mountain Resort' },
+  )
+  assert.deepEqual(
+    parseFeedQuery({ tab: 'discover', location: '  Zanzibar  ' }),
+    { page: 1, limit: 20, tab: 'discover', location: 'Zanzibar' },
+  )
+  assert.throws(
+    () => parseCreatePost({ content: 'Too long', location: 'a'.repeat(101) }),
+    ValidationError,
+  )
+
+  const createdRecord = createPostRecord({ location: 'Lagos, Nigeria' })
+  const { service, calls } = createService({ post: createdRecord })
+  const created = await service.createPost(OWNER_ID, {
+    content: 'Sunrise at Lekki',
+    location: 'Lagos, Nigeria',
+  })
+
+  assert.equal(calls.postCreate[0].location, 'Lagos, Nigeria')
+  assert.equal(created.location, 'Lagos, Nigeria')
+})
+
+test('listFeedPosts filters case-insensitively by location on Discover (Postgres iLike and SQLite like)', async () => {
+  const lagosPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444471',
+    location: 'Lagos, Nigeria',
+  })
+  const abujaPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444472',
+    location: 'Abuja',
+  })
+
+  const { service, calls } = createService({
+    postsResult: { count: 1, rows: [lagosPost, abujaPost] },
+  })
+
+  const pgResult = await service.listFeedPosts(OWNER_ID, {
+    tab: 'discover',
+    location: 'lagos',
+    page: 1,
+    limit: 20,
+  })
+  assert.equal(calls.postFindAndCountAll[0].where.location[Op.iLike], '%lagos%')
+  assert.equal(pgResult.posts.length, 1)
+  assert.equal(pgResult.posts[0].location, 'Lagos, Nigeria')
+
+  // Verify SQLite dialect fallback uses Op.like
+  const sqliteCalls = []
+  const sqliteService = createPostService({
+    Post: {
+      sequelize: { getDialect: () => 'sqlite' },
+      async findAndCountAll(options) {
+        sqliteCalls.push(options)
+        return { count: 1, rows: [lagosPost] }
+      },
+    },
+    Follow: { async findAll() { return [] } },
+    User: {},
+    Destination: {},
+    DestinationImage: {},
+  })
+  const sqliteResult = await sqliteService.listFeedPosts(OWNER_ID, {
+    tab: 'discover',
+    location: 'Lagos',
+    page: 1,
+    limit: 20,
+  })
+  assert.equal(sqliteCalls[0].where.location[Op.like], '%Lagos%')
+  assert.equal(sqliteResult.posts.length, 1)
+})
+
+test('authenticated non-identity-verified users can save, list saved posts with location, and unsave posts', async () => {
+  const http = require('node:http')
+  const express = require('express')
+  const { createPostsRouter } = require('../src/routes/posts')
+  const { getCsrfToken } = require('../src/utils/csrf')
+  const errorHandler = require('../src/middlewares/errorHandler')
+
+  const savedPostId = '44444444-4444-4444-8444-444444444444'
+  const savedSet = new Set()
+  const postRecord = createPostRecord({
+    id: savedPostId,
+    location: 'Zanzibar',
+  })
+  const unverifiedIdentityUser = {
+    id: OWNER_ID,
+    role: 'user',
+    status: 'active',
+    authVersion: 1,
+    emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
+    identityVerificationStatus: 'unverified',
+  }
+
+  const realPostService = createPostService({
+    Post: {
+      async findOne({ where }) {
+        return where.id === savedPostId ? postRecord : null
+      },
+    },
+    PostLike: { async findAll() { return [] } },
+    SavedPost: {
+      async findOrCreate({ where }) {
+        savedSet.add(where.postId)
+        return [where, true]
+      },
+      async destroy({ where }) {
+        return savedSet.delete(where.postId) ? 1 : 0
+      },
+      async findAll() {
+        return [...savedSet].map((id) => ({ postId: id }))
+      },
+      async findAndCountAll() {
+        const rows = savedSet.has(savedPostId)
+          ? [{ id: 'save-row-1', postId: savedPostId, post: postRecord }]
+          : []
+        return { count: rows.length, rows }
+      },
+    },
+    Follow: {},
+    User: {},
+    Destination: {},
+    DestinationImage: {},
+  })
+
+  const csrfSecret = 'b'.repeat(64)
+  const csrfToken = getCsrfToken({ csrfSecret })
+  const router = createPostsRouter({
+    User: {
+      async findByPk(id) {
+        return id === OWNER_ID ? unverifiedIdentityUser : null
+      },
+    },
+    postService: realPostService,
+    commentService: {},
+    sessions: { async destroySession() { return { destroyed: true } } },
+    nodeEnv: 'test',
+  })
+
+  const app = express()
+  app.use(express.json())
+  app.use((req, _res, next) => {
+    const now = Date.now()
+    req.session = {
+      userId: OWNER_ID,
+      roleAtLogin: 'user',
+      authVersion: 1,
+      createdAt: now,
+      lastSeenAt: now,
+      absoluteExpiresAt: now + 60_000,
+      csrfSecret,
+    }
+    next()
+  })
+  app.use('/api/posts', router)
+  app.use(errorHandler)
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s))
+  })
+
+  const send = (method, path, headers = {}) =>
+    new Promise((resolve, reject) => {
+      const { port } = server.address()
+      const req = http.request({ hostname: '127.0.0.1', port, path, method, headers }, (res) => {
+        let raw = ''
+        res.on('data', (chunk) => { raw += chunk })
+        res.on('end', () => resolve({ status: res.statusCode, json: raw ? JSON.parse(raw) : null }))
+      })
+      req.on('error', reject)
+      req.end()
+    })
+
+  try {
+    const saveRes = await send('POST', `/api/posts/${savedPostId}/save`, { 'X-CSRF-Token': csrfToken })
+    assert.equal(saveRes.status, 200)
+    assert.equal(saveRes.json.data.saved, true)
+
+    const listRes = await send('GET', '/api/posts/saved')
+    assert.equal(listRes.status, 200)
+    assert.equal(listRes.json.data.posts.length, 1)
+    assert.equal(listRes.json.data.posts[0].location, 'Zanzibar')
+    assert.equal(listRes.json.data.posts[0].isSaved, true)
+
+    const unsaveRes = await send('DELETE', `/api/posts/${savedPostId}/save`, { 'X-CSRF-Token': csrfToken })
+    assert.equal(unsaveRes.status, 200)
+    assert.equal(unsaveRes.json.data.saved, false)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})

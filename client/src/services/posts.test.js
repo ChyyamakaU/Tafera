@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  createPost,
   deletePostImage,
   fetchFeedPosts,
   fetchPersonalizedPosts,
@@ -62,6 +63,24 @@ describe('fetchFeedPosts', () => {
     expect(following.tab).toBe('following')
     expect(discover.tab).toBe('discover')
     expect(discover.posts).toEqual([discoverPost])
+  })
+
+  it('passes optional location filter to /api/posts/feed and optional location to createPost', async () => {
+    request
+      .mockResolvedValueOnce({ data: { posts: [], pagination: { page: 1, limit: 20, hasNextPage: false }, tab: 'discover', location: 'Lagos' } })
+      .mockResolvedValueOnce({ data: { post: { id: 'p-1', content: 'Hello', location: 'Obudu' } } })
+
+    const filtered = await fetchFeedPosts({ tab: 'discover', location: '  Lagos  ' })
+    expect(request).toHaveBeenNthCalledWith(1, '/api/posts/feed?tab=discover&page=1&limit=20&location=Lagos')
+    expect(filtered.location).toBe('Lagos')
+
+    const created = await createPost({ content: 'Hello', location: '  Obudu  ' })
+    expect(request).toHaveBeenNthCalledWith(2, '/api/posts', {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': 'csrf-token-123' },
+      body: JSON.stringify({ content: 'Hello', destinationId: null, location: 'Obudu' }),
+    })
+    expect(created.location).toBe('Obudu')
   })
 })
 

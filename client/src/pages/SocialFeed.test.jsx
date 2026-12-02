@@ -568,4 +568,64 @@ describe('SocialFeed', () => {
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
     await waitFor(() => expect(screen.getByTestId('feed-location').textContent).toBe('/feed'))
   })
+
+  it('creates a post with an optional destination tag, renders a clickable location pill, and filters Discover by location', async () => {
+    const taggedPost = {
+      ...post,
+      id: 'post-lagos',
+      content: 'Evening breeze along Tarkwa Bay',
+      location: 'Lagos',
+    }
+    createPost.mockResolvedValueOnce(taggedPost)
+    fetchFeedPosts.mockImplementation(async ({ tab, location }) => {
+      if (tab === 'discover' && location === 'Lagos') {
+        return { posts: [taggedPost], pagination, tab: 'discover', location: 'Lagos' }
+      }
+      return { posts: [post], pagination, tab }
+    })
+
+    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+    await screen.findByText('A trip to Kyoto')
+
+    fireEvent.change(screen.getByLabelText('Share a travel update'), {
+      target: { value: 'Evening breeze along Tarkwa Bay' },
+    })
+    fireEvent.change(screen.getByLabelText('Add destination'), {
+      target: { value: 'Lagos' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Publish post' }))
+
+    await waitFor(() =>
+      expect(createPost).toHaveBeenCalledWith({
+        content: 'Evening breeze along Tarkwa Bay',
+        location: 'Lagos',
+      }),
+    )
+
+    const locationPill = await screen.findByRole('button', {
+      name: 'Filter stories by location Lagos',
+    })
+    expect(locationPill).toHaveTextContent('Lagos')
+
+    // Clicking the destination pill switches to Discover filtered by Lagos
+    fireEvent.click(locationPill)
+
+    const filterBanner = await screen.findByTestId('active-location-filter')
+    expect(filterBanner).toHaveTextContent('Showing stories in "Lagos"')
+    await waitFor(() =>
+      expect(fetchFeedPosts).toHaveBeenCalledWith({
+        tab: 'discover',
+        page: 1,
+        location: 'Lagos',
+      }),
+    )
+    expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+
+    // Clearing the filter removes the banner and reloads unfiltered Discover
+    fireEvent.click(screen.getByRole('button', { name: 'Clear location filter' }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('active-location-filter')).not.toBeInTheDocument()
+    })
+    expect(fetchFeedPosts).toHaveBeenCalledWith({ tab: 'discover', page: 1 })
+  })
 })

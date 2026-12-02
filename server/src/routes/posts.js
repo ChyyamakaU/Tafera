@@ -64,6 +64,8 @@ const createPostsRouter = ({
   router.get('/', optionalAuthenticate, controller.list)
   // Static collection routes (/feed, /following, /saved) are registered before
   // /:postId so they are never treated as a post ID.
+  // Bookmarks (/saved, /:postId/save) are private to the viewer and intentionally
+  // never gated behind identity verification (NIN/Selfie).
   router.get('/feed', authenticate, requireVerifiedEmail, controller.feed)
   router.get('/following', authenticate, requireVerifiedEmail, controller.following)
   router.get('/saved', authenticate, requireVerifiedEmail, controller.saved)

@@ -16,7 +16,7 @@ import {
   getFollowing,
   unfollowUser,
 } from '../services/users'
-import { fetchUserPosts } from '../services/posts'
+import { fetchSavedPosts, fetchUserPosts, unsavePost } from '../services/posts'
 
 vi.mock('../services/auth', () => ({
   checkAuth: vi.fn(),
@@ -42,6 +42,7 @@ vi.mock('../services/users', () => ({
   unfollowUser: vi.fn(),
 }))
 vi.mock('../services/posts', () => ({
+  fetchSavedPosts: vi.fn(),
   fetchUserPosts: vi.fn(),
   likePost: vi.fn(),
   unlikePost: vi.fn(),
@@ -65,6 +66,8 @@ const mockUpdateProfile = vi.mocked(updateProfile)
 const mockUploadProfileImage = vi.mocked(uploadProfileImage)
 const mockCheckAuth = vi.mocked(checkAuth)
 const mockFetchUserPosts = vi.mocked(fetchUserPosts)
+const mockFetchSavedPosts = vi.mocked(fetchSavedPosts)
+const mockUnsavePost = vi.mocked(unsavePost)
 const mockFetchUserMedia = vi.mocked(fetchUserMedia)
 const mockFetchUserComments = vi.mocked(fetchUserComments)
 const mockGetFollowers = vi.mocked(getFollowers)
@@ -89,6 +92,8 @@ beforeEach(() => {
     user: { id: '1', email: 'test@example.com', fullName: 'Test User', emailVerified: true },
   })
   mockFetchUserPosts.mockResolvedValue({ posts: [], pagination: { page: 1, limit: 20, total: 0, hasNextPage: false } })
+  mockFetchSavedPosts.mockResolvedValue({ posts: [], pagination: { page: 1, limit: 20, total: 0, hasNextPage: false } })
+  mockUnsavePost.mockResolvedValue({ postId: 'saved-1', saved: false })
   mockFetchUserMedia.mockResolvedValue({ media: [], pagination: { page: 1, limit: 20, total: 0, hasNextPage: false } })
   mockFetchUserComments.mockResolvedValue({ comments: [], pagination: { page: 1, limit: 20, total: 0, hasNextPage: false } })
   mockGetFollowers.mockResolvedValue({ followers: [], pagination: { page: 1, limit: 20, total: 0, hasNextPage: false } })
@@ -447,5 +452,50 @@ describe('Traveller profile content and photo', () => {
     expect(screen.getByRole('button', { name: /Switch to (dark|light) mode/i })).toBeInTheDocument()
     expect(screen.queryByTestId('profile-verification-banner')).not.toBeInTheDocument()
     expect(screen.getByText('Verified Member')).toBeInTheDocument()
+  })
+
+  it('renders Posts and Saved tabs on own profile, shows bookmarked stories with location pills, and removes unbookmarked posts immediately', async () => {
+    mockGetProfile.mockResolvedValue({
+      id: '1',
+      fullName: 'Adaeze Nwosu',
+      isIdentityVerified: false,
+      identityVerificationStatus: 'unverified',
+    })
+    mockFetchSavedPosts.mockResolvedValue({
+      posts: [
+        {
+          id: 'saved-1',
+          content: 'Sunrise hike in Obudu Cattle Ranch',
+          location: 'Obudu',
+          author: { id: 'author-2', fullName: 'Tunde Bakare' },
+          likeCount: 7,
+          isLiked: false,
+          isSaved: true,
+          createdAt: '2026-11-25T09:00:00.000Z',
+        },
+      ],
+      pagination: { page: 1, limit: 20, total: 1, hasNextPage: false },
+    })
+
+    renderProfile()
+
+    const postsTab = await screen.findByRole('tab', { name: 'Posts' })
+    const savedTab = screen.getByRole('tab', { name: 'Saved' })
+    expect(postsTab).toBeInTheDocument()
+    expect(savedTab).toBeInTheDocument()
+
+    fireEvent.click(savedTab)
+
+    expect(await screen.findByText('Sunrise hike in Obudu Cattle Ranch')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Obudu' })).toHaveAttribute(
+      'href',
+      '/feed?tab=discover&location=Obudu',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove saved post' }))
+
+    await waitFor(() => expect(mockUnsavePost).toHaveBeenCalledWith('saved-1'))
+    expect(screen.queryByText('Sunrise hike in Obudu Cattle Ranch')).not.toBeInTheDocument()
+    expect(await screen.findByText('No saved posts yet')).toBeInTheDocument()
   })
 })
