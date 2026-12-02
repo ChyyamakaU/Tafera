@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { getErrorMessage } from '../services/errors'
+import { buildAuthLinkWithRedirect, getSafeRedirectPath } from '../utils/safeRedirect'
 
 export default function VerifyEmail() {
   const [loading, setLoading] = useState(true)
@@ -23,6 +24,7 @@ export default function VerifyEmail() {
 
   const searchParams = new URLSearchParams(window.location.search)
   const token = searchParams.get('token')
+  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'))
 
   useEffect(() => {
     if (!token) {
@@ -37,9 +39,14 @@ export default function VerifyEmail() {
     setError(null)
 
     authVerifyEmail({ token })
-      .then(() => {
+      .then((response) => {
         setVerified(true)
         setLoading(false)
+        if (response?.user?.onboardingCompleted === false) {
+          navigate(buildAuthLinkWithRedirect('/onboarding', safeRedirect), {
+            replace: true,
+          })
+        }
       })
       .catch((err) => {
         setError(getErrorMessage(err))

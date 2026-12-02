@@ -21,6 +21,7 @@ import MyScrapbooks from './pages/MyScrapbooks'
 import Login from './pages/Login'
 import Registration from './pages/Registration'
 import VerifyEmail from './pages/VerifyEmail'
+import Onboarding from './pages/Onboarding'
 import Profile from './pages/Profile'
 import Settings from './pages/Settings'
 import PublicProfile from './pages/PublicProfile'
@@ -72,6 +73,7 @@ function App() {
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Registration />} />
         <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="onboarding" element={<RequireVerifiedEmail><Onboarding /></RequireVerifiedEmail>} />
         <Route path="profile" element={<RequireVerifiedEmail><Profile /></RequireVerifiedEmail>} />
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="users/:userId" element={<PublicProfile />} />

@@ -120,6 +120,7 @@ const toPublicUser = (user) => {
     source.identityVerificationStatus ||
     (safeUser.isIdentityVerified ? 'verified' : 'unverified')
   safeUser.isVerifiedTourGuide = resolveIsVerifiedTourGuide(source)
+  safeUser.onboardingCompleted = Boolean(source.onboardingCompleted)
 
   return safeUser
 }

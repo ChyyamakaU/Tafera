@@ -8,6 +8,7 @@ import {
   resendVerification as resendVerificationService,
 } from '../services/auth'
 import { pingPresence } from '../services/users'
+import { completeOnboarding as completeOnboardingService } from '../services/profile'
 
 const PRESENCE_PING_INTERVAL_MS = 3 * 60 * 1000
 
@@ -109,6 +110,21 @@ export function AuthProvider({ children }) {
     return response
   }
 
+  const updateUser = (nextUser) => {
+    if (!nextUser) return
+    setUser((current) => ({ ...(current || {}), ...nextUser }))
+  }
+
+  const completeOnboarding = async () => {
+    const updatedUser = await completeOnboardingService()
+    setUser((current) => ({
+      ...(current || {}),
+      ...(updatedUser || {}),
+      onboardingCompleted: true,
+    }))
+    return updatedUser
+  }
+
   const value = {
     user,
     isAuthenticated,
@@ -119,6 +135,8 @@ export function AuthProvider({ children }) {
     logout,
     verifyEmail,
     resendVerification,
+    updateUser,
+    completeOnboarding,
     checkAuth: checkAuthService,
   }
 

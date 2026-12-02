@@ -153,13 +153,32 @@ const createProfileService = ({
       .filter(
         (row) =>
           row &&
+          (!row.status || row.status === 'active') &&
           !excludedIds.has(row.id) &&
           row.username !== OFFICIAL_SYSTEM_USERNAME &&
           row.email !== SYSTEM_USER_EMAIL,
       )
       .map((row) => toPublicProfile(row))
-      .sort((a, b) => Number(b.isOnline) - Number(a.isOnline))
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.isVerifiedTourGuide)) -
+            Number(Boolean(a.isVerifiedTourGuide)) ||
+          Number(Boolean(b.isOnline)) - Number(Boolean(a.isOnline)),
+      )
       .slice(0, safeLimit)
+  }
+
+  const getOnboardingSuggestions = async ({ viewerUserId = null, limit = 10 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 10)
+    return discoverTravellers({ viewerUserId, limit: safeLimit })
+  }
+
+  const completeOnboarding = async (user) => {
+    if (!user) throw new ProfileNotFoundError()
+    if (user.onboardingCompleted !== true) {
+      await user.update({ onboardingCompleted: true })
+    }
+    return user
   }
 
   const touchPresence = async (user) => {
@@ -199,6 +218,8 @@ const createProfileService = ({
   return {
     getPublicProfile,
     discoverTravellers,
+    getOnboardingSuggestions,
+    completeOnboarding,
     touchPresence,
     getUserById,
     updateOwnProfile,

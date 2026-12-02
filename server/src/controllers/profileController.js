@@ -112,6 +112,30 @@ const createProfileController = ({ profileService, commentService, cloudinaryCli
     })
   }),
 
+  onboardingSuggestions: asyncHandler(async (req, res) => {
+    const rawLimit = Number(req.query?.limit)
+    const limit = Number.isFinite(rawLimit)
+      ? Math.min(Math.max(Math.floor(rawLimit), 1), 10)
+      : 10
+    const users = await profileService.getOnboardingSuggestions({
+      viewerUserId: req.auth?.userId || null,
+      limit,
+    })
+
+    noStore(res).status(200).json({
+      data: { users },
+    })
+  }),
+
+  completeOnboarding: asyncHandler(async (req, res) => {
+    const user = req.user || (await profileService.getUserById(req.auth.userId))
+    const updated = await profileService.completeOnboarding(user)
+
+    noStore(res).status(200).json({
+      data: { user: toPublicUser(updated) },
+    })
+  }),
+
   publicProfile: asyncHandler(async (req, res) => {
     const { userId } = parseUserId(req.params)
     const viewerUserId = req.auth ? req.auth.userId : null

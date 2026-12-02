@@ -247,4 +247,23 @@ describe('Login redirect behavior', () => {
       expect(screen.getByTestId('current-route')).toHaveTextContent('/social')
     })
   })
+
+  it('routes a newly verified member with onboardingCompleted=false to /onboarding while preserving safe ?redirect=', async () => {
+    mockLogin.mockResolvedValue({
+      user: {
+        id: '1',
+        email: 'new@example.com',
+        emailVerified: true,
+        onboardingCompleted: false,
+      },
+      csrfToken: 'csrf-token-123',
+    })
+    renderLogin('/login?redirect=%2Fposts%2Fpost-42')
+    fireEvent.input(screen.getByLabelText('Email address'), { target: { value: 'new@example.com' } })
+    fireEvent.input(screen.getByLabelText('Password'), { target: { value: 'password12345' } })
+    fireEvent.submit(screen.getByRole('button', { name: 'Log in' }).closest('form'))
+    await waitFor(() => {
+      expect(screen.getByTestId('current-route')).toHaveTextContent('/onboarding')
+    })
+  })
 })

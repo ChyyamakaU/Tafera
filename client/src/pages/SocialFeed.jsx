@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
 import ShareButton from '../components/common/ShareButton'
 import ReportModal from '../components/safety/ReportModal'
 import BlockConfirmModal from '../components/safety/BlockConfirmModal'
+import { buildAuthLinkWithRedirect } from '../utils/safeRedirect'
 import { useAuth } from '../contexts/AuthContext'
 import {
   createPost,
@@ -964,10 +965,30 @@ function PostCard({
 
 export default function SocialFeed() {
   const { user, isAuthenticated, isEmailVerified, isLoading: authLoading } = useAuth()
+  const navigate = useNavigate()
+  const routerLocation = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const canWrite = isAuthenticated && isEmailVerified
   const targetPostId = searchParams.get('post')?.trim() || ''
   const shouldOpenComments = searchParams.get('openComments') === '1'
+
+  // Redirect newly verified members who haven't completed onboarding yet once to /onboarding.
+  useEffect(() => {
+    if (canWrite && user?.onboardingCompleted === false) {
+      const currentTarget = routerLocation.search
+        ? `${routerLocation.pathname}${routerLocation.search}`
+        : null
+      navigate(buildAuthLinkWithRedirect('/onboarding', currentTarget), {
+        replace: true,
+      })
+    }
+  }, [
+    canWrite,
+    user?.onboardingCompleted,
+    navigate,
+    routerLocation.pathname,
+    routerLocation.search,
+  ])
   const activeLocation = searchParams.get('location')?.trim() || ''
   const rawTab = searchParams.get('tab')
   const activeTab =

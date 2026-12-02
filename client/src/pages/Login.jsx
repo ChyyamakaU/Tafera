@@ -57,10 +57,19 @@ export default function Login() {
     const email = document.getElementById('email').value.trim().toLowerCase()
 
     try {
-      await authLogin({ email, password })
+      const response = await authLogin({ email, password })
 
       const safePendingReturn = getSafeRedirectPath(pendingAction?.returnTo)
-      if (safeRedirect) {
+      const targetAfterAuth = safeRedirect || safePendingReturn
+
+      if (
+        response?.user?.emailVerified &&
+        response?.user?.onboardingCompleted === false
+      ) {
+        navigate(buildAuthLinkWithRedirect('/onboarding', targetAfterAuth), {
+          replace: true,
+        })
+      } else if (safeRedirect) {
         navigate(safeRedirect, { replace: true })
       } else if (safePendingReturn) {
         navigate(safePendingReturn)
