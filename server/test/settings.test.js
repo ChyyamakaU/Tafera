@@ -70,15 +70,23 @@ const requestJson = (server, { method = 'GET', path, headers = {}, body } = {}) 
 
 test('userPreferences normalizes defaults and safely merges partial updates', () => {
   assert.deepEqual(normalizeUserPreferences(null), DEFAULT_USER_PREFERENCES)
+  assert.equal(DEFAULT_USER_PREFERENCES.emailMessageAlerts, true)
 
   const merged = mergeUserPreferences(
     { homeState: 'Lagos', notifications: { social: false } },
-    { currency: 'USD', showOnlineStatus: false, allowPrivateMessages: false, notifications: { safetyAlerts: false } },
+    {
+      currency: 'USD',
+      showOnlineStatus: false,
+      allowPrivateMessages: false,
+      emailMessageAlerts: false,
+      notifications: { safetyAlerts: false },
+    },
   )
   assert.equal(merged.homeState, 'Lagos')
   assert.equal(merged.currency, 'USD')
   assert.equal(merged.showOnlineStatus, false)
   assert.equal(merged.allowPrivateMessages, false)
+  assert.equal(merged.emailMessageAlerts, false)
   assert.equal(merged.notifications.social, false)
   assert.equal(merged.notifications.safetyAlerts, false)
   assert.equal(merged.notifications.groupTrips, true)

@@ -25,6 +25,7 @@ const updateSettingsSchema = z
     defaultAnonymousSafetyAlerts: z.boolean().optional(),
     allowPrivateMessages: z.boolean().optional(),
     showOnlineStatus: z.boolean().optional(),
+    emailMessageAlerts: z.boolean().optional(),
     allowRequestsFromVerifiedOnly: z.boolean().optional(),
     homeState: z
       .preprocess(

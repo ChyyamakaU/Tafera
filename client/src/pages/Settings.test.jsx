@@ -308,4 +308,39 @@ describe('Settings page', () => {
       /haven't blocked anyone/i,
     )
   })
+
+  it('renders and persists the Email alerts for offline messages toggle under Notifications', async () => {
+    renderSettings({}, '/settings#notifications')
+
+    const notificationsTab = await screen.findByRole('tab', {
+      name: 'Notifications',
+    })
+    expect(notificationsTab).toHaveAttribute('aria-selected', 'true')
+
+    const offlineAlertsCheckbox = screen.getByRole('checkbox', {
+      name: /Email alerts for offline messages/i,
+    })
+    expect(offlineAlertsCheckbox).toBeChecked()
+    expect(
+      screen.getByText(
+        /Get an email when someone sends you a message request or reply while you're away from Tafera\./i,
+      ),
+    ).toBeInTheDocument()
+
+    fireEvent.click(offlineAlertsCheckbox)
+    expect(offlineAlertsCheckbox).not.toBeChecked()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Notification Preferences' }))
+
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenCalledWith(
+        expect.objectContaining({
+          emailMessageAlerts: false,
+          notifications: expect.objectContaining({
+            groupTrips: true,
+          }),
+        }),
+      ),
+    )
+  })
 })

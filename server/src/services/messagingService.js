@@ -34,6 +34,9 @@ const {
 } = require('../utils/messageErrors')
 const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
 
+const OFFLINE_ACTIVE_WINDOW_MS = 5 * 60 * 1000
+const EMAIL_ALERT_COOLDOWN_MS = 30 * 60 * 1000
+
 const isOfficialSystemUser = (user) => {
   if (!user || typeof user !== 'object') return false
   return (
@@ -48,6 +51,43 @@ const getConversationStatus = (conversation) => {
   return conversation.status || 'accepted'
 }
 
+const getAlertFieldForRecipient = (participantOneId, recipientId) =>
+  participantOneId === recipientId
+    ? 'participantOneLastEmailAlertAt'
+    : 'participantTwoLastEmailAlertAt'
+
+const isUserOfflineForEmailAlert = (user, nowMs) => {
+  if (!user || !user.lastActiveAt) return true
+  const activeMs = new Date(user.lastActiveAt).getTime()
+  if (!Number.isFinite(activeMs)) return true
+  return nowMs - activeMs > OFFLINE_ACTIVE_WINDOW_MS
+}
+
+const shouldSendOfflineEmailAlert = ({ recipient, lastAlertAt, nowDate }) => {
+  if (!recipient || recipient.status !== 'active') return false
+  if (isOfficialSystemUser(recipient)) return false
+  if (!recipient.email || !String(recipient.email).trim()) return false
+  if (!recipient.emailVerifiedAt) return false
+
+  const prefs = normalizeUserPreferences(recipient.preferences)
+  if (prefs.emailMessageAlerts === false) return false
+
+  const nowMs = nowDate instanceof Date ? nowDate.getTime() : Date.now()
+  if (!isUserOfflineForEmailAlert(recipient, nowMs)) return false
+
+  if (lastAlertAt) {
+    const lastAlertMs = new Date(lastAlertAt).getTime()
+    if (
+      Number.isFinite(lastAlertMs) &&
+      nowMs - lastAlertMs < EMAIL_ALERT_COOLDOWN_MS
+    ) {
+      return false
+    }
+  }
+
+  return true
+}
+
 const createMessagingService = ({
   User,
   Conversation,
@@ -55,8 +95,41 @@ const createMessagingService = ({
   TourGuideProfile,
   Follow,
   UserBlock,
+  emailService,
   now = () => new Date(),
 } = {}) => {
+  const resolveEmailService = () => {
+    if (emailService !== undefined) return emailService
+    if (User && Conversation && DirectMessage) return null
+    return require('./emailService').emailService
+  }
+
+  const dispatchOfflineEmailAlert = ({
+    recipient,
+    sender,
+    preview,
+    conversationId,
+    kind,
+  }) => {
+    const mailer = resolveEmailService()
+    if (!mailer || typeof mailer.sendMessageAlertEmail !== 'function') return
+    Promise.resolve()
+      .then(() =>
+        mailer.sendMessageAlertEmail({
+          recipient,
+          sender,
+          preview,
+          conversationId,
+          kind,
+        }),
+      )
+      .catch((err) => {
+        console.warn(
+          '[messaging] failed to send offline email alert:',
+          err?.code || err?.message || 'unknown error',
+        )
+      })
+  }
   const getModels = () => {
     if (User && Conversation && DirectMessage) {
       return {
@@ -466,6 +539,16 @@ const createMessagingService = ({
       }
 
       const timestamp = now()
+      const mailer = resolveEmailService()
+      const alertField = getAlertFieldForRecipient(participantOneId, recipient.id)
+      const sendRequestAlert =
+        Boolean(mailer) &&
+        shouldSendOfflineEmailAlert({
+          recipient,
+          lastAlertAt: null,
+          nowDate: timestamp,
+        })
+
       try {
         conversation = await models.Conversation.create({
           participantOneId,
@@ -476,6 +559,7 @@ const createMessagingService = ({
           respondedAt: null,
           lastMessageAt: timestamp,
           lastMessagePreview: buildMessagePreview(body),
+          ...(sendRequestAlert ? { [alertField]: timestamp } : {}),
         })
       } catch (err) {
         if (err && err.name === 'SequelizeUniqueConstraintError') {
@@ -493,6 +577,16 @@ const createMessagingService = ({
         body,
         readAt: null,
       })
+
+      if (sendRequestAlert) {
+        dispatchOfflineEmailAlert({
+          recipient,
+          sender,
+          preview: body,
+          conversationId: conversation.id,
+          kind: 'request',
+        })
+      }
 
       const hydrated =
         (await loadConversationWithParticipants(models, conversation.id)) ||
@@ -538,10 +632,36 @@ const createMessagingService = ({
         readAt: null,
       })
 
+      const mailer = resolveEmailService()
+      const alertField = getAlertFieldForRecipient(
+        conversation.participantOneId,
+        recipient.id,
+      )
+      const sendReplyAlert =
+        Boolean(mailer) &&
+        shouldSendOfflineEmailAlert({
+          recipient,
+          lastAlertAt: conversation[alertField],
+          nowDate: timestamp,
+        })
+
       conversation.lastMessageAt = timestamp
       conversation.lastMessagePreview = buildMessagePreview(body)
+      if (sendReplyAlert) {
+        conversation[alertField] = timestamp
+      }
       if (typeof conversation.save === 'function') {
         await conversation.save()
+      }
+
+      if (sendReplyAlert) {
+        dispatchOfflineEmailAlert({
+          recipient,
+          sender,
+          preview: body,
+          conversationId: conversation.id,
+          kind: 'reply',
+        })
       }
 
       const plainMsg =
@@ -624,10 +744,36 @@ const createMessagingService = ({
       readAt: null,
     })
 
+    const mailer = resolveEmailService()
+    const alertField = getAlertFieldForRecipient(
+      conversation.participantOneId,
+      recipient.id,
+    )
+    const sendReplyAlert =
+      Boolean(mailer) &&
+      shouldSendOfflineEmailAlert({
+        recipient,
+        lastAlertAt: conversation[alertField],
+        nowDate: timestamp,
+      })
+
     conversation.lastMessageAt = timestamp
     conversation.lastMessagePreview = buildMessagePreview(body)
+    if (sendReplyAlert) {
+      conversation[alertField] = timestamp
+    }
     if (typeof conversation.save === 'function') {
       await conversation.save()
+    }
+
+    if (sendReplyAlert) {
+      dispatchOfflineEmailAlert({
+        recipient,
+        sender,
+        preview: body,
+        conversationId: conversation.id,
+        kind: 'reply',
+      })
     }
 
     const hydrated =

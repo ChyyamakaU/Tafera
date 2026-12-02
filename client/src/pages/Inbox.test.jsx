@@ -463,4 +463,42 @@ describe('Inbox page', () => {
     })
     expect(screen.getAllByText('Yes! Packing my bags now.').length).toBeGreaterThan(0)
   })
+
+  it('deep-links directly into a matching request thread via /inbox?conversation=<id>', async () => {
+    vi.mocked(fetchConversations).mockResolvedValue({
+      conversations: [welcomeConversation, directConversation],
+      incomingRequests: [incomingRequestConversation],
+      outgoingRequests: [],
+      unreadCount: 1,
+      pendingRequestCount: 1,
+      totalUnreadCount: 2,
+    })
+    vi.mocked(fetchConversationMessages).mockResolvedValue({
+      conversation: incomingRequestConversation,
+      messages: [
+        {
+          id: 'msg-req-1',
+          conversationId: 'conv-req-tunde',
+          senderId: 'user-tunde',
+          body: 'Hi Adaeze, want to join our Yankari safari?',
+          isOwnMessage: false,
+          createdAt: '2026-11-30T11:00:00.000Z',
+        },
+      ],
+      pagination: { page: 1, limit: 50, total: 1, totalPages: 1, hasMore: false },
+    })
+
+    renderInbox('/inbox?conversation=conv-req-tunde')
+
+    await waitFor(() => {
+      expect(fetchConversationMessages).toHaveBeenCalledWith('conv-req-tunde', {
+        page: 1,
+        limit: 50,
+      })
+    })
+    expect(screen.getByRole('tab', { name: /Requests/i })).toHaveAttribute('aria-selected', 'true')
+    expect(
+      await screen.findByRole('button', { name: 'Accept' }),
+    ).toBeInTheDocument()
+  })
 })

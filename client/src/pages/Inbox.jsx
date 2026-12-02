@@ -103,6 +103,7 @@ export default function Inbox() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const targetUserParam = searchParams.get('user')
+  const targetConversationParam = searchParams.get('conversation')
 
   const [activeTab, setActiveTab] = useState('chats')
   const [conversations, setConversations] = useState([])
@@ -174,6 +175,7 @@ export default function Inbox() {
 
   const messagesEndRef = useRef(null)
   const handledTargetUserRef = useRef(null)
+  const handledTargetConversationRef = useRef(null)
 
   const totalUnreadCount = unreadMessageCount + pendingRequestCount
 
@@ -181,6 +183,13 @@ export default function Inbox() {
     if (!searchParams.has('user')) return
     const nextParams = new URLSearchParams(searchParams)
     nextParams.delete('user')
+    setSearchParams(nextParams, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  const clearConversationQueryParam = useCallback(() => {
+    if (!searchParams.has('conversation')) return
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.delete('conversation')
     setSearchParams(nextParams, { replace: true })
   }, [searchParams, setSearchParams])
 
@@ -286,6 +295,33 @@ export default function Inbox() {
     let active = true
     loadConversations().then(({ chats, incoming, outgoing }) => {
       if (!active) return
+      if (!targetUserParam && targetConversationParam) {
+        if (handledTargetConversationRef.current === targetConversationParam) return
+        handledTargetConversationRef.current = targetConversationParam
+
+        const matchedChat = chats.find((c) => c.id === targetConversationParam)
+        if (matchedChat) {
+          setActiveTab('chats')
+          openConversation(matchedChat.id, { openMobile: true })
+          clearConversationQueryParam()
+          return
+        }
+
+        const matchedRequest = [...incoming, ...outgoing].find(
+          (c) => c.id === targetConversationParam,
+        )
+        if (matchedRequest) {
+          setActiveTab('requests')
+          openConversation(matchedRequest.id, { openMobile: true })
+          clearConversationQueryParam()
+          return
+        }
+
+        openConversation(targetConversationParam, { openMobile: true })
+        clearConversationQueryParam()
+        return
+      }
+
       if (!targetUserParam) {
         if (chats.length > 0 && !activeConversationId && !draftRecipient) {
           openConversation(chats[0].id, { openMobile: false })

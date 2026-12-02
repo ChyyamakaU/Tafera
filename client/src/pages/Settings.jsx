@@ -101,6 +101,7 @@ export default function Settings() {
     safetyAlerts: true,
     emailDigest: true,
   })
+  const [emailMessageAlerts, setEmailMessageAlerts] = useState(true)
   const [travelForm, setTravelForm] = useState({
     homeState: '',
     homeCity: '',
@@ -143,6 +144,9 @@ export default function Settings() {
       safetyAlerts: prefs.notifications?.safetyAlerts ?? true,
       emailDigest: prefs.notifications?.emailDigest ?? true,
     })
+    setEmailMessageAlerts(
+      typeof prefs.emailMessageAlerts === 'boolean' ? prefs.emailMessageAlerts : true,
+    )
     setTravelForm({
       homeState: prefs.homeState || '',
       homeCity: prefs.homeCity || '',
@@ -270,7 +274,10 @@ export default function Settings() {
     setError(null)
     setNotice(null)
     try {
-      const updated = await updateSettings({ notifications: notificationsForm })
+      const updated = await updateSettings({
+        notifications: notificationsForm,
+        emailMessageAlerts,
+      })
       hydrateForms(updated)
       setNotice('Notification preferences saved.')
     } catch (err) {
@@ -847,6 +854,7 @@ export default function Settings() {
 
               {/* 4. Notifications */}
               <section
+                id="notifications"
                 aria-label="Notifications"
                 className={`${sectionVisibilityClass('notifications')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
               >
@@ -854,6 +862,23 @@ export default function Settings() {
                   Notifications
                 </h2>
                 <form onSubmit={handleSaveNotifications} className="mt-5 space-y-3">
+                  <label className="flex items-start justify-between gap-4 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                    <span>
+                      <span className="font-semibold text-tafera-text">
+                        Email alerts for offline messages
+                      </span>
+                      <span className="block text-xs text-tafera-text-muted">
+                        Get an email when someone sends you a message request or reply while
+                        you&apos;re away from Tafera.
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(emailMessageAlerts)}
+                      onChange={(e) => setEmailMessageAlerts(e.target.checked)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-tafera-primary"
+                    />
+                  </label>
                   {NOTIFICATION_ITEMS.map((item) => (
                     <label
                       key={item.key}

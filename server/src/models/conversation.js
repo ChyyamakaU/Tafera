@@ -44,6 +44,16 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING(240),
         allowNull: true,
       },
+      participantOneLastEmailAlertAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        defaultValue: null,
+      },
+      participantTwoLastEmailAlertAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        defaultValue: null,
+      },
     },
     {
       tableName: 'conversations',
