@@ -10,8 +10,7 @@ import {
   deletePost,
   deletePostComment,
   deletePostImage,
-  fetchPersonalizedPosts,
-  fetchPublicPosts,
+  fetchFeedPosts,
   fetchPost,
   fetchPostComments,
   fetchSavedPosts,
@@ -27,7 +26,7 @@ import {
 import { getErrorMessage } from '../services/errors'
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
-import { fetchDiscoverTravellers } from '../services/users'
+import { fetchDiscoverTravellers, followUser } from '../services/users'
 
 const MAX_POST_IMAGES = 10
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -180,6 +179,9 @@ function PostCard({
   onPostUpdated,
   onPostDeleted,
   onUnsaveFromSavedView,
+  showFollowButton = false,
+  followingPending = false,
+  onFollowAuthor,
   isHighlighted = false,
   autoOpenComments = 0,
 }) {
@@ -518,17 +520,20 @@ function PostCard({
     >
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          {post.author?.profileImage ? (
-            <img
-              src={post.author.profileImage}
-              alt=""
-              className="h-10 w-10 rounded-full object-cover"
-            />
-          ) : (
-            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tafera-bg font-semibold text-tafera-primary">
-              {post.author?.fullName?.slice(0, 1) || '?'}
-            </span>
-          )}
+          <span className="relative inline-flex shrink-0">
+            {post.author?.profileImage ? (
+              <img
+                src={post.author.profileImage}
+                alt=""
+                className="h-10 w-10 rounded-full object-cover"
+              />
+            ) : (
+              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tafera-bg font-semibold text-tafera-primary">
+                {post.author?.fullName?.slice(0, 1) || '?'}
+              </span>
+            )}
+            <OnlineIndicator isOnline={Boolean(post.author?.isOnline)} />
+          </span>
           <div className="min-w-0">
             <Author author={post.author} />
             <p className="text-xs text-tafera-text-muted">
@@ -537,7 +542,7 @@ function PostCard({
             </p>
           </div>
         </div>
-        {isOwner && canWrite && (
+        {isOwner && canWrite ? (
           <div className="flex shrink-0 gap-2">
             <Button variant="ghost" size="sm" disabled={saving} onClick={openEditor}>
               {editing ? 'Cancel' : 'Edit'}
@@ -546,7 +551,17 @@ function PostCard({
               Delete
             </Button>
           </div>
-        )}
+        ) : showFollowButton && canWrite && !isOwner && post.author?.id && !post.isFollowingAuthor ? (
+          <button
+            type="button"
+            disabled={followingPending}
+            onClick={() => onFollowAuthor?.(post.author.id)}
+            aria-label={`Follow ${post.author.fullName}`}
+            className="shrink-0 rounded-full border border-tafera-primary/30 bg-tafera-primary/5 px-3 py-1 text-xs font-semibold text-tafera-primary transition-colors hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
+          >
+            {followingPending ? 'Following...' : 'Follow'}
+          </button>
+        ) : null}
       </header>
 
       {editing ? (
@@ -810,7 +825,14 @@ export default function SocialFeed() {
   const canWrite = isAuthenticated && isEmailVerified
   const targetPostId = searchParams.get('post')?.trim() || ''
   const shouldOpenComments = searchParams.get('openComments') === '1'
-  const activeTab = canWrite && !targetPostId && searchParams.get('tab') === 'saved' ? 'saved' : 'feed'
+  const rawTab = searchParams.get('tab')
+  const activeTab =
+    canWrite && !targetPostId && rawTab === 'saved'
+      ? 'saved'
+      : rawTab === 'discover'
+        ? 'discover'
+        : 'following'
+  const feedTab = activeTab === 'discover' ? 'discover' : 'following'
 
   const [posts, setPosts] = useState([])
   const [pagination, setPagination] = useState(null)
@@ -820,6 +842,8 @@ export default function SocialFeed() {
   const [error, setError] = useState(null)
   const [highlightedPostId, setHighlightedPostId] = useState(null)
   const [autoOpenTarget, setAutoOpenTarget] = useState(null)
+  const [followingUserIds, setFollowingUserIds] = useState({})
+  const feedRequestId = useRef(0)
   const highlightTimerRef = useRef(null)
   const postsRef = useRef(posts)
   postsRef.current = posts
@@ -836,7 +860,7 @@ export default function SocialFeed() {
   const [postPhotos, setPostPhotos] = useState([])
   const [uploadStatus, setUploadStatus] = useState('')
   const [posting, setPosting] = useState(false)
-  const [discovery, setDiscovery] = useState({ destinations: [], groups: [], stories: [], travellers: [] })
+  const [discovery, setDiscovery] = useState({ destinations: [], groups: [], travellers: [] })
   const postPhotosRef = useRef([])
   postPhotosRef.current = postPhotos
 
@@ -847,41 +871,41 @@ export default function SocialFeed() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setDiscovery({ destinations: [], groups: [], stories: [], travellers: [] })
+      setDiscovery({ destinations: [], groups: [], travellers: [] })
       return
     }
     let active = true
     Promise.allSettled([
       fetchFeaturedDestinations(3),
       fetchPublicTrips({ page: 1, limit: 6 }),
-      fetchPublicPosts(20),
       fetchDiscoverTravellers(20),
-    ]).then(([destinationsResult, groupsResult, storiesResult, travellersResult]) => {
+    ]).then(([destinationsResult, groupsResult, travellersResult]) => {
       if (!active) return
       setDiscovery({
         destinations: destinationsResult.status === 'fulfilled' ? destinationsResult.value : [],
         groups: groupsResult.status === 'fulfilled'
           ? (groupsResult.value.trips || []).filter((trip) => trip.tripType === 'group').slice(0, 3)
           : [],
-        stories: storiesResult.status === 'fulfilled' ? storiesResult.value : [],
         travellers: travellersResult.status === 'fulfilled' ? travellersResult.value : [],
       })
     })
     return () => { active = false }
   }, [isAuthenticated])
 
-  const loadFeed = useCallback(async (requestedPage = 1, append = false) => {
+  const loadFeed = useCallback(async (requestedPage = 1, append = false, requestedTab = feedTab) => {
     if (!isAuthenticated) {
       setPosts([])
       setPagination(null)
       setLoading(false)
       return
     }
+    const requestId = ++feedRequestId.current
     if (append) setLoadingMore(true)
     else setLoading(true)
     setError(null)
     try {
-      const result = await fetchPersonalizedPosts(user.id, { page: requestedPage })
+      const result = await fetchFeedPosts({ tab: requestedTab, page: requestedPage })
+      if (requestId !== feedRequestId.current) return
       setPosts((current) => {
         if (!append) return result.posts
         const byId = new Map(current.map((post) => [post.id, post]))
@@ -893,12 +917,15 @@ export default function SocialFeed() {
       setPagination(result.pagination)
       setPage(requestedPage)
     } catch (err) {
+      if (requestId !== feedRequestId.current) return
       setError(getErrorMessage(err))
     } finally {
-      setLoading(false)
-      setLoadingMore(false)
+      if (requestId === feedRequestId.current) {
+        setLoading(false)
+        setLoadingMore(false)
+      }
     }
-  }, [isAuthenticated, user?.id])
+  }, [isAuthenticated, feedTab])
 
   const loadSavedPosts = useCallback(async (requestedPage = 1, append = false) => {
     if (!canWrite) {
@@ -934,8 +961,10 @@ export default function SocialFeed() {
   }, [canWrite])
 
   useEffect(() => {
-    if (!authLoading) loadFeed()
-  }, [authLoading, loadFeed])
+    if (!authLoading && activeTab !== 'saved') {
+      loadFeed(1, false, feedTab)
+    }
+  }, [authLoading, activeTab, feedTab, loadFeed])
 
   useEffect(() => {
     if (!authLoading && activeTab === 'saved') {
@@ -1003,9 +1032,39 @@ export default function SocialFeed() {
 
   const selectTab = (nextTab) => {
     const nextParams = new URLSearchParams(searchParams)
-    if (nextTab === 'saved') nextParams.set('tab', 'saved')
+    if (nextTab === 'saved' || nextTab === 'discover') nextParams.set('tab', nextTab)
     else nextParams.delete('tab')
     setSearchParams(nextParams, { replace: true })
+  }
+
+  const handleFollowTraveller = async (targetUserId) => {
+    if (!canWrite || !targetUserId || targetUserId === user?.id || followingUserIds[targetUserId]) {
+      return
+    }
+    setFollowingUserIds((current) => ({ ...current, [targetUserId]: true }))
+    setError(null)
+    try {
+      await followUser(targetUserId)
+      setPosts((current) =>
+        current.map((item) =>
+          item.author?.id === targetUserId
+            ? { ...item, isFollowingAuthor: true }
+            : item,
+        ),
+      )
+      setDiscovery((current) => ({
+        ...current,
+        travellers: (current.travellers || []).filter((person) => person.id !== targetUserId),
+      }))
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setFollowingUserIds((current) => {
+        const next = { ...current }
+        delete next[targetUserId]
+        return next
+      })
+    }
   }
 
   const submitPost = async (event) => {
@@ -1097,7 +1156,7 @@ export default function SocialFeed() {
             <h1 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">Social Feed</h1>
             <p className="mt-1 text-sm text-tafera-text-muted sm:mt-2 sm:text-base">Share your journeys, meet travellers, and follow their stories.</p>
           </div>
-          {canWrite && (
+          {isAuthenticated && (
             <div
               role="tablist"
               aria-label="Feed views"
@@ -1106,10 +1165,10 @@ export default function SocialFeed() {
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === 'feed'}
-                onClick={() => selectTab('feed')}
+                aria-selected={activeTab === 'following'}
+                onClick={() => selectTab('following')}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
-                  activeTab === 'feed'
+                  activeTab === 'following'
                     ? 'bg-tafera-bg text-tafera-primary shadow-card'
                     : 'text-tafera-text-muted hover:text-tafera-text'
                 }`}
@@ -1119,16 +1178,31 @@ export default function SocialFeed() {
               <button
                 type="button"
                 role="tab"
-                aria-selected={activeTab === 'saved'}
-                onClick={() => selectTab('saved')}
+                aria-selected={activeTab === 'discover'}
+                onClick={() => selectTab('discover')}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
-                  activeTab === 'saved'
+                  activeTab === 'discover'
                     ? 'bg-tafera-bg text-tafera-primary shadow-card'
                     : 'text-tafera-text-muted hover:text-tafera-text'
                 }`}
               >
-                Saved
+                Discover
               </button>
+              {canWrite && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'saved'}
+                  onClick={() => selectTab('saved')}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
+                    activeTab === 'saved'
+                      ? 'bg-tafera-bg text-tafera-primary shadow-card'
+                      : 'text-tafera-text-muted hover:text-tafera-text'
+                  }`}
+                >
+                  Saved
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -1160,7 +1234,7 @@ export default function SocialFeed() {
             <div className="rounded-lg border border-dashed border-tafera-border bg-tafera-surface px-4 py-10 text-center sm:px-6 sm:py-12">
               <h2 className="font-heading text-lg font-bold text-tafera-text">No saved posts yet</h2>
               <p className="mt-2 text-sm text-tafera-text-muted">Bookmark travel updates from your feed to revisit them here.</p>
-              <Button className="mt-4" size="sm" variant="outline" onClick={() => selectTab('feed')}>
+              <Button className="mt-4" size="sm" variant="outline" onClick={() => selectTab('following')}>
                 Browse feed
               </Button>
             </div>
@@ -1289,10 +1363,28 @@ export default function SocialFeed() {
           {loading ? (
             <FeedSkeleton label="Loading feed" />
           ) : posts.length === 0 && !error ? (
-            isAuthenticated && <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
-              <h2 className="font-heading text-lg font-bold text-tafera-text">Your feed is quiet</h2>
-              <p className="mt-2 text-sm text-tafera-text-muted">Follow travellers to see their travel updates here.</p>
-            </div>
+            isAuthenticated && (
+              activeTab === 'discover' ? (
+                <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
+                  <h2 className="font-heading text-lg font-bold text-tafera-text">No community stories yet</h2>
+                  <p className="mt-2 text-sm text-tafera-text-muted">Be the first to share a travel update with the Tafera community.</p>
+                </div>
+              ) : (
+                <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
+                  <h2 className="font-heading text-lg font-bold text-tafera-text">Your Following feed is quiet</h2>
+                  <p className="mt-2 text-sm text-tafera-text-muted">
+                    Your Following feed is quiet — follow travellers or explore public stories from the community.
+                  </p>
+                  <Button
+                    className="mt-4"
+                    size="sm"
+                    onClick={() => selectTab('discover')}
+                  >
+                    Explore Discover
+                  </Button>
+                </div>
+              )
+            )
           ) : (
             <div className="space-y-3 sm:space-y-4">
               {posts.map((post) => (
@@ -1302,6 +1394,9 @@ export default function SocialFeed() {
                   user={user}
                   isAuthenticated={isAuthenticated}
                   canWrite={canWrite}
+                  showFollowButton={activeTab === 'discover'}
+                  followingPending={Boolean(post.author?.id && followingUserIds[post.author.id])}
+                  onFollowAuthor={handleFollowTraveller}
                   isHighlighted={highlightedPostId === post.id}
                   autoOpenComments={autoOpenTarget?.postId === post.id ? autoOpenTarget.nonce : 0}
                   onPostUpdated={updateInFeed}
@@ -1313,7 +1408,7 @@ export default function SocialFeed() {
               ))}
               {pagination?.hasNextPage && (
                 <div className="flex justify-center">
-                  <Button variant="outline" disabled={loadingMore} onClick={() => loadFeed(page + 1, true)}>
+                  <Button variant="outline" disabled={loadingMore} onClick={() => loadFeed(page + 1, true, feedTab)}>
                     {loadingMore ? 'Loading...' : 'Load more posts'}
                   </Button>
                 </div>
@@ -1325,14 +1420,19 @@ export default function SocialFeed() {
       </div>
       {isAuthenticated && <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Discover travel community">
         <section className="rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-heading font-bold text-tafera-text">Travellers to discover</h2><Link to="/social" className="text-xs font-medium text-tafera-primary hover:underline">Stories</Link></div>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-heading font-bold text-tafera-text">Travellers to discover</h2>
+            <button
+              type="button"
+              onClick={() => selectTab('discover')}
+              className="text-xs font-medium text-tafera-primary hover:underline"
+            >
+              Stories
+            </button>
+          </div>
           {(() => {
             const seen = new Set([user?.id])
-            const candidates = [
-              ...(discovery.travellers || []),
-              ...(discovery.stories || []).map((post) => post.author),
-            ]
-            const people = candidates
+            const people = (discovery.travellers || [])
               .filter((person) => {
                 if (!person?.id || seen.has(person.id)) return false
                 if (person.username === 'tafera') return false
@@ -1347,7 +1447,7 @@ export default function SocialFeed() {
               >
                 <ul className="space-y-2.5">
                   {people.map((person) => (
-                    <li key={person.id} className="flex min-w-0 items-center gap-3">
+                    <li key={person.id} className="flex min-w-0 items-center gap-2.5">
                       <Link
                         to={`/users/${person.id}`}
                         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 hover:underline"
@@ -1379,15 +1479,26 @@ export default function SocialFeed() {
                           )}
                         </span>
                       </Link>
+                      {canWrite && (
+                        <button
+                          type="button"
+                          disabled={Boolean(followingUserIds[person.id])}
+                          onClick={() => handleFollowTraveller(person.id)}
+                          aria-label={`Follow ${person.fullName}`}
+                          className="shrink-0 rounded-full border border-tafera-border bg-tafera-bg px-2.5 py-1 text-[11px] font-semibold text-tafera-primary transition-colors hover:border-tafera-primary hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
+                        >
+                          {followingUserIds[person.id] ? '...' : 'Follow'}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
               </div>
             ) : (
-              <p className="text-sm text-tafera-text-muted">Traveller profiles will appear here as public community stories become available.</p>
+              <p className="text-sm text-tafera-text-muted">You&apos;re all caught up — check back as new travellers join Tafera.</p>
             )
           })()}
-          <p className="mt-3 text-xs text-tafera-text-muted">Open a profile to learn more and follow their journeys.</p>
+          <p className="mt-3 text-xs text-tafera-text-muted">Open a profile to learn more or follow their journeys directly.</p>
         </section>
         <section className="rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-heading font-bold text-tafera-text">Popular destinations</h2><Link to="/destinations" className="text-xs font-medium text-tafera-primary hover:underline">Explore</Link></div>

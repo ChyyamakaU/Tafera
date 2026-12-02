@@ -2,6 +2,7 @@
 
 const {
   parseCreatePost,
+  parseFeedQuery,
   parsePaginationQuery,
   parsePostId,
   parsePostImageParams,
@@ -38,6 +39,18 @@ const createPostController = ({ postService }) => ({
 
     noStore(res).status(200).json({
       data: { posts, pagination },
+    })
+  }),
+
+  feed: asyncHandler(async (req, res) => {
+    const filters = parseFeedQuery(req.query)
+    const { posts, pagination } = await postService.listFeedPosts(
+      req.auth.userId,
+      filters,
+    )
+
+    noStore(res).status(200).json({
+      data: { posts, pagination, tab: filters.tab },
     })
   }),
 

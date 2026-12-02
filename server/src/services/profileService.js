@@ -13,7 +13,7 @@ const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 const { touchUserPresence } = require('../utils/presenceTracker')
 
-const createProfileService = ({ User, TourGuideProfile } = {}) => {
+const createProfileService = ({ User, TourGuideProfile, Follow } = {}) => {
   const userModel = User || require('../models').User
   const tourGuideModel =
     TourGuideProfile !== undefined
@@ -21,6 +21,12 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
       : User
         ? null
         : require('../models').TourGuideProfile
+  const followModel =
+    Follow !== undefined
+      ? Follow
+      : User
+        ? null
+        : require('../models').Follow
 
   const getPublicProfile = async (userId) => {
     // Suspended accounts are treated as missing so public lookups cannot be
@@ -39,6 +45,21 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
 
   const discoverTravellers = async ({ viewerUserId = null, limit = 20 } = {}) => {
     const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50)
+    const excludedIds = new Set()
+    if (viewerUserId) {
+      excludedIds.add(viewerUserId)
+      if (followModel && typeof followModel.findAll === 'function') {
+        const followRows = await followModel.findAll({
+          where: { followerId: viewerUserId },
+          attributes: ['followingId'],
+          raw: true,
+        })
+        for (const row of followRows || []) {
+          if (row?.followingId) excludedIds.add(row.followingId)
+        }
+      }
+    }
+
     const where = {
       status: 'active',
       username: {
@@ -46,8 +67,8 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
       },
       email: { [Op.ne]: SYSTEM_USER_EMAIL },
     }
-    if (viewerUserId) {
-      where.id = { [Op.ne]: viewerUserId }
+    if (excludedIds.size > 0) {
+      where.id = { [Op.notIn]: [...excludedIds] }
     }
 
     const include = tourGuideModel
@@ -73,7 +94,7 @@ const createProfileService = ({ User, TourGuideProfile } = {}) => {
       .filter(
         (row) =>
           row &&
-          row.id !== viewerUserId &&
+          !excludedIds.has(row.id) &&
           row.username !== OFFICIAL_SYSTEM_USERNAME &&
           row.email !== SYSTEM_USER_EMAIL,
       )

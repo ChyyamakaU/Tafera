@@ -7,7 +7,9 @@ const {
   PUBLIC_DESTINATION_FIELDS,
 } = require('../utils/safeDestination')
 const { PUBLIC_POST_FIELDS, toPost } = require('../utils/safePost')
-const { PUBLIC_PROFILE_FIELDS } = require('../utils/safeUser')
+const { PUBLIC_PROFILE_QUERY_ATTRIBUTES } = require('../utils/safeUser')
+const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
+const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 const {
   createNotificationCreationService,
 } = require('./notificationCreationService')
@@ -26,6 +28,7 @@ const {
 const createPostService = ({
   Post,
   User,
+  TourGuideProfile,
   Destination,
   DestinationImage,
   PostImage,
@@ -37,6 +40,12 @@ const createPostService = ({
 } = {}) => {
   const postModel = Post || require('../models').Post
   const userModel = User || require('../models').User
+  const tourGuideModel =
+    TourGuideProfile !== undefined
+      ? TourGuideProfile
+      : Post
+        ? null
+        : require('../models').TourGuideProfile
   const destinationModel =
     Destination || require('../models').Destination
   const imageModel =
@@ -84,14 +93,39 @@ const createPostService = ({
     order: [['displayOrder', 'ASC'], ['id', 'ASC']],
   } : null
 
+  const authorTourGuideInclude =
+    tourGuideModel && userModel.associations?.tourGuideProfile
+      ? [
+          {
+            model: tourGuideModel,
+            as: 'tourGuideProfile',
+            attributes: ['verificationStatus'],
+            required: false,
+          },
+        ]
+      : []
+
   // Suspended authors are filtered at the query level so pagination totals and
   // public detail lookups never include hidden content.
   const authorInclude = {
     model: userModel,
     as: 'author',
-    attributes: [...PUBLIC_PROFILE_FIELDS, 'status'],
+    attributes: [...PUBLIC_PROFILE_QUERY_ATTRIBUTES, 'status'],
     where: { status: 'active' },
     required: true,
+    ...(authorTourGuideInclude.length > 0 ? { include: authorTourGuideInclude } : {}),
+  }
+
+  // Discover feed excludes official @tafera system account posts as well.
+  const discoverAuthorInclude = {
+    ...authorInclude,
+    where: {
+      status: 'active',
+      username: {
+        [Op.or]: [{ [Op.is]: null }, { [Op.ne]: OFFICIAL_SYSTEM_USERNAME }],
+      },
+      email: { [Op.ne]: SYSTEM_USER_EMAIL },
+    },
   }
 
   const assertDestinationAvailable = async (destinationId) => {
@@ -107,7 +141,7 @@ const createPostService = ({
     }
   }
 
-  const enrichPosts = async (rows, viewerUserId = null) => {
+  const enrichPosts = async (rows, viewerUserId = null, { followedAuthorIds = null } = {}) => {
     const serializedPosts = rows.map((row) => toPost(row)).filter(Boolean)
 
     if (serializedPosts.length === 0) {
@@ -194,6 +228,13 @@ const createPostService = ({
       likeCount: likeCountByPostId.get(post.id) ?? post.likeCount,
       isLiked: likedPostIds.has(post.id),
       isSaved: savedPostIds.has(post.id),
+      ...(followedAuthorIds !== null
+        ? {
+            isFollowingAuthor: Boolean(
+              post.author?.id && followedAuthorIds.has(post.author.id),
+            ),
+          }
+        : {}),
     }))
   }
 
@@ -229,11 +270,22 @@ const createPostService = ({
     return serialized
   }
 
-  const listVisiblePosts = async ({ where, filters, viewerUserId = null }) => {
+  const listVisiblePosts = async ({
+    where,
+    filters,
+    viewerUserId = null,
+    authorIncludeOverride = authorInclude,
+    followedAuthorIds = null,
+    excludeSystemAuthor = false,
+  }) => {
     const { count, rows } = await postModel.findAndCountAll({
       where,
       attributes: [...PUBLIC_POST_FIELDS],
-      include: [authorInclude, destinationInclude, ...(postImagesInclude ? [postImagesInclude] : [])],
+      include: [
+        authorIncludeOverride,
+        destinationInclude,
+        ...(postImagesInclude ? [postImagesInclude] : []),
+      ],
       order: [
         ['createdAt', 'DESC'],
         ['id', 'DESC'],
@@ -243,14 +295,44 @@ const createPostService = ({
       distinct: true,
     })
 
+    const filteredRows = excludeSystemAuthor
+      ? rows.filter((row) => {
+          const author = row?.author
+          return (
+            author?.username !== OFFICIAL_SYSTEM_USERNAME &&
+            author?.email !== SYSTEM_USER_EMAIL
+          )
+        })
+      : rows
+
     return {
-      posts: await enrichPosts(rows, viewerUserId),
+      posts: await enrichPosts(filteredRows, viewerUserId, { followedAuthorIds }),
       pagination: createPagination({
         page: filters.page,
         limit: filters.limit,
         total: count,
       }),
     }
+  }
+
+  const getActiveFollowedIds = async (followerId) => {
+    // Resolve only active followed accounts. Suspended accounts are excluded
+    // here as well as by the active-author filter used for the posts.
+    const follows = await followModel.findAll({
+      where: { followerId },
+      attributes: ['followingId'],
+      include: [
+        {
+          model: userModel,
+          as: 'followingUser',
+          attributes: ['id'],
+          where: { status: 'active' },
+          required: true,
+        },
+      ],
+    })
+
+    return follows.map((follow) => follow.followingId).filter(Boolean)
   }
 
   const listPosts = async (filters, viewerUserId = null) =>
@@ -270,23 +352,7 @@ const createPostService = ({
   }
 
   const listFollowingPosts = async (followerId, filters) => {
-    // Resolve only active followed accounts. Suspended accounts are excluded
-    // here as well as by the active-author filter used for the posts.
-    const follows = await followModel.findAll({
-      where: { followerId },
-      attributes: ['followingId'],
-      include: [
-        {
-          model: userModel,
-          as: 'followingUser',
-          attributes: ['id'],
-          where: { status: 'active' },
-          required: true,
-        },
-      ],
-    })
-
-    const followedIds = follows.map((follow) => follow.followingId)
+    const followedIds = await getActiveFollowedIds(followerId)
 
     if (followedIds.length === 0) {
       return {
@@ -303,6 +369,36 @@ const createPostService = ({
       where: { userId: { [Op.in]: followedIds } },
       filters,
       viewerUserId: followerId,
+      followedAuthorIds: new Set(followedIds),
+    })
+  }
+
+  const listFeedPosts = async (viewerUserId, filters = {}) => {
+    const tab = filters.tab === 'discover' ? 'discover' : 'following'
+    const paginationFilters = {
+      page: filters.page || 1,
+      limit: filters.limit || 20,
+    }
+    const followedIds = await getActiveFollowedIds(viewerUserId)
+    const followedAuthorIds = new Set(followedIds)
+
+    if (tab === 'discover') {
+      return listVisiblePosts({
+        where: {},
+        filters: paginationFilters,
+        viewerUserId,
+        authorIncludeOverride: discoverAuthorInclude,
+        followedAuthorIds,
+        excludeSystemAuthor: true,
+      })
+    }
+
+    const authorIds = [...new Set([...followedIds, viewerUserId])]
+    return listVisiblePosts({
+      where: { userId: { [Op.in]: authorIds } },
+      filters: paginationFilters,
+      viewerUserId,
+      followedAuthorIds,
     })
   }
 
@@ -596,6 +692,7 @@ const createPostService = ({
     deletePost,
     getPost,
     likePost,
+    listFeedPosts,
     listFollowingPosts,
     listPosts,
     listSavedPosts,

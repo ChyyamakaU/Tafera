@@ -331,6 +331,57 @@ test('discoverTravellers fetches up to 20 active travellers, sorts online first,
   }
 })
 
+test('discoverTravellers excludes already-followed users along with viewer and @tafera while keeping online-first order', async () => {
+  const { Op } = require('sequelize')
+  const userCalls = []
+  const followCalls = []
+  const viewerId = '00000000-0000-0000-0000-000000000001'
+  const followedOnlineId = '00000000-0000-0000-0000-000000000004'
+  const followedOfflineId = '00000000-0000-0000-0000-000000000002'
+  const recent = new Date(Date.now() - 60 * 1000)
+  const stale = new Date(Date.now() - 10 * 60 * 1000)
+
+  const Follow = {
+    async findAll(options) {
+      followCalls.push(options)
+      return [
+        { followingId: followedOnlineId },
+        { followingId: followedOfflineId },
+      ]
+    },
+  }
+  const User = {
+    async findAll(options) {
+      userCalls.push(options)
+      return [
+        buildUser({ id: viewerId, fullName: 'Current Viewer', username: 'viewer', lastActiveAt: recent }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000099', fullName: 'Tafera Team', username: 'tafera', email: 'welcome@tafera.app', lastActiveAt: recent }),
+        buildUser({ id: followedOfflineId, fullName: 'Already Followed Offline', username: 'followed_off', lastActiveAt: stale }),
+        buildUser({ id: followedOnlineId, fullName: 'Already Followed Online', username: 'followed_on', lastActiveAt: recent }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000006', fullName: 'Offline Unfollowed', username: 'unfollowed_off', lastActiveAt: stale }),
+        buildUser({ id: '00000000-0000-0000-0000-000000000007', fullName: 'Online Unfollowed', username: 'unfollowed_on', lastActiveAt: recent }),
+      ]
+    },
+  }
+
+  const service = createProfileService({ User, Follow })
+  const discovered = await service.discoverTravellers({ viewerUserId: viewerId, limit: 20 })
+
+  assert.equal(followCalls.length, 1)
+  assert.deepEqual(followCalls[0].where, { followerId: viewerId })
+  assert.deepEqual(
+    userCalls[0].where.id[Op.notIn].sort(),
+    [viewerId, followedOfflineId, followedOnlineId].sort(),
+  )
+  assert.deepEqual(
+    discovered.map((u) => [u.fullName, u.isOnline]),
+    [
+      ['Online Unfollowed', true],
+      ['Offline Unfollowed', false],
+    ],
+  )
+})
+
 test('presence calculation respects 5-minute window, showOnlineStatus preference, and POST /api/users/me/presence', async () => {
   const http = require('node:http')
   const express = require('express')

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deletePostImage,
+  fetchFeedPosts,
   fetchPersonalizedPosts,
   fetchSavedPosts,
   likePost,
@@ -43,6 +44,24 @@ describe('fetchPersonalizedPosts', () => {
     expect(request).toHaveBeenCalledWith('/api/users/self-id/posts?page=1&limit=20')
     expect(result.posts.map((item) => item.id)).toEqual(['followed', 'shared', 'own-older'])
     expect(result.pagination.hasNextPage).toBe(true)
+  })
+})
+
+describe('fetchFeedPosts', () => {
+  it('fetches authenticated Following and Discover feed tabs via /api/posts/feed', async () => {
+    const discoverPost = post('disc-1', '2026-11-22T10:00:00Z', 'new-traveller')
+    request
+      .mockResolvedValueOnce({ data: { posts: [], pagination: { page: 1, limit: 20, hasNextPage: false }, tab: 'following' } })
+      .mockResolvedValueOnce({ data: { posts: [discoverPost], pagination: { page: 2, limit: 10, hasNextPage: false }, tab: 'discover' } })
+
+    const following = await fetchFeedPosts()
+    const discover = await fetchFeedPosts({ tab: 'discover', page: 2, limit: 10 })
+
+    expect(request).toHaveBeenNthCalledWith(1, '/api/posts/feed?tab=following&page=1&limit=20')
+    expect(request).toHaveBeenNthCalledWith(2, '/api/posts/feed?tab=discover&page=2&limit=10')
+    expect(following.tab).toBe('following')
+    expect(discover.tab).toBe('discover')
+    expect(discover.posts).toEqual([discoverPost])
   })
 })
 

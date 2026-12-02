@@ -62,8 +62,9 @@ const createPostsRouter = ({
   // Public post discovery remains public; optionalAuthenticate resolves
   // viewer-specific like/save state when a managed session is present.
   router.get('/', optionalAuthenticate, controller.list)
-  // Static collection routes (/following, /saved) are registered before
+  // Static collection routes (/feed, /following, /saved) are registered before
   // /:postId so they are never treated as a post ID.
+  router.get('/feed', authenticate, requireVerifiedEmail, controller.feed)
   router.get('/following', authenticate, requireVerifiedEmail, controller.following)
   router.get('/saved', authenticate, requireVerifiedEmail, controller.saved)
   router.post('/:postId/like', ...protectWrite, controller.like)

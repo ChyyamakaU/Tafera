@@ -13,6 +13,20 @@ export async function fetchFollowingPosts({ page = 1, limit = 20 } = {}) {
   return { posts: data.posts || [], pagination: data.pagination }
 }
 
+export async function fetchFeedPosts({ tab = 'following', page = 1, limit = 20 } = {}) {
+  const qs = new URLSearchParams({
+    tab: tab === 'discover' ? 'discover' : 'following',
+    page: String(page),
+    limit: String(limit),
+  })
+  const { data } = await request(`/api/posts/feed?${qs}`)
+  return {
+    posts: data.posts || [],
+    pagination: data.pagination,
+    tab: data.tab || (tab === 'discover' ? 'discover' : 'following'),
+  }
+}
+
 export async function fetchSavedPosts({ page = 1, limit = 20 } = {}) {
   const { data } = await request(
     `/api/posts/saved?page=${page}&limit=${limit}`,

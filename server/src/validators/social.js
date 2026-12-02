@@ -110,6 +110,22 @@ const paginationQuerySchema = z.object({
   limit: limitSchema,
 })
 
+const feedTabSchema = z.preprocess(
+  (value) => {
+    if (value === undefined || value === null) return undefined
+    if (typeof value === 'string') {
+      const trimmed = value.trim().toLowerCase()
+      return trimmed === '' ? undefined : trimmed
+    }
+    return value
+  },
+  z.enum(['following', 'discover']).default('following'),
+)
+
+const feedQuerySchema = paginationQuerySchema.extend({
+  tab: feedTabSchema,
+})
+
 const userIdParamsSchema = z.object({
   userId: uuidSchema('User ID'),
 })
@@ -167,6 +183,7 @@ const parseUpdateComment = (input) =>
   parseWith(updateCommentSchema, input)
 const parsePaginationQuery = (input) =>
   parseWith(paginationQuerySchema, input)
+const parseFeedQuery = (input) => parseWith(feedQuerySchema, input)
 const parseUserId = (input) => parseWith(userIdParamsSchema, input)
 const parsePostId = (input) => parseWith(postIdParamsSchema, input)
 const parseCommentId = (input) => parseWith(commentIdParamsSchema, input)
@@ -191,12 +208,15 @@ module.exports = {
   commentIdParamsSchema,
   createCommentSchema,
   createPostSchema,
+  feedQuerySchema,
+  feedTabSchema,
   limitSchema,
   pageSchema,
   paginationQuerySchema,
   parseCommentId,
   parseCreateComment,
   parseCreatePost,
+  parseFeedQuery,
   parsePaginationQuery,
   parsePostCommentParams,
   parsePostId,

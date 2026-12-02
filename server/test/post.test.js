@@ -647,3 +647,212 @@ test('updatePostImage and deletePostImage enforce ownership, validate payloads, 
     cloudinary.uploader.destroy = originalDestroy
   }
 })
+
+test('listFeedPosts tab=following returns followed users plus viewer own posts with full author presence/badges', async () => {
+  const recent = new Date(Date.now() - 60 * 1000)
+  const followedAuthor = {
+    ...author,
+    id: OTHER_ID,
+    fullName: 'Chinedu Okafor',
+    username: 'chinedu',
+    identityVerificationStatus: 'verified',
+    lastActiveAt: recent,
+    preferences: { showOnlineStatus: true },
+  }
+  const ownPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444451',
+    userId: OWNER_ID,
+    author: { ...author, lastActiveAt: null },
+  })
+  const followedPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444452',
+    userId: OTHER_ID,
+    author: followedAuthor,
+  })
+  const { service, calls } = createService({
+    follows: [{ followingId: OTHER_ID }],
+    postsResult: { count: 2, rows: [followedPost, ownPost] },
+  })
+
+  const result = await service.listFeedPosts(OWNER_ID, {
+    tab: 'following',
+    page: 1,
+    limit: 20,
+  })
+
+  assert.deepEqual(
+    calls.postFindAndCountAll[0].where.userId[Op.in].sort(),
+    [OWNER_ID, OTHER_ID].sort(),
+  )
+  assert.equal(result.posts.length, 2)
+  assert.equal(result.posts[0].isFollowingAuthor, true)
+  assert.equal(result.posts[0].author.isOnline, true)
+  assert.equal(result.posts[0].author.isIdentityVerified, true)
+  assert.equal(result.posts[1].isFollowingAuthor, false)
+  assert.equal(result.posts[1].author.isOnline, false)
+})
+
+test('listFeedPosts tab=discover returns community public posts excluding @tafera with isFollowingAuthor and isOnline', async () => {
+  const recent = new Date(Date.now() - 30 * 1000)
+  const UNFOLLOWED_ID = '99999999-9999-4999-8999-999999999999'
+  const SYSTEM_ID = '88888888-8888-4888-8888-888888888888'
+
+  const followedPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444461',
+    userId: OTHER_ID,
+    author: {
+      ...author,
+      id: OTHER_ID,
+      fullName: 'Followed Writer',
+      username: 'followed_writer',
+      lastActiveAt: recent,
+    },
+  })
+  const communityPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444462',
+    userId: UNFOLLOWED_ID,
+    author: {
+      ...author,
+      id: UNFOLLOWED_ID,
+      fullName: 'New Explorer',
+      username: 'new_explorer',
+      identityVerificationStatus: 'verified',
+      lastActiveAt: recent,
+    },
+  })
+  const systemPost = createPostRecord({
+    id: '44444444-4444-4444-8444-444444444463',
+    userId: SYSTEM_ID,
+    author: {
+      ...author,
+      id: SYSTEM_ID,
+      fullName: 'Tafera Team',
+      username: 'tafera',
+      email: 'welcome@tafera.app',
+      lastActiveAt: recent,
+    },
+  })
+
+  const { service, calls } = createService({
+    follows: [{ followingId: OTHER_ID }],
+    postsResult: { count: 2, rows: [communityPost, followedPost, systemPost] },
+  })
+
+  const result = await service.listFeedPosts(OWNER_ID, {
+    tab: 'discover',
+    page: 1,
+    limit: 20,
+  })
+
+  assert.deepEqual(calls.postFindAndCountAll[0].where, {})
+  const authorInclude = calls.postFindAndCountAll[0].include.find(
+    (inc) => inc.as === 'author',
+  )
+  assert.equal(authorInclude.where.status, 'active')
+  assert.ok(authorInclude.where.username)
+  assert.equal(result.posts.length, 2)
+  assert.equal(result.posts[0].author.fullName, 'New Explorer')
+  assert.equal(result.posts[0].isFollowingAuthor, false)
+  assert.equal(result.posts[0].author.isOnline, true)
+  assert.equal(result.posts[0].author.isIdentityVerified, true)
+  assert.equal(result.posts[1].author.fullName, 'Followed Writer')
+  assert.equal(result.posts[1].isFollowingAuthor, true)
+  assert.equal(result.posts[1].author.isOnline, true)
+})
+
+test('GET /api/posts/feed routes tab=following, tab=discover, defaults to following, and validates tab', async () => {
+  const http = require('node:http')
+  const express = require('express')
+  const { createPostsRouter } = require('../src/routes/posts')
+  const errorHandler = require('../src/middlewares/errorHandler')
+
+  const feedCalls = []
+  const fakeUser = {
+    id: OWNER_ID,
+    role: 'user',
+    status: 'active',
+    authVersion: 1,
+    emailVerifiedAt: new Date('2026-01-01T00:00:00.000Z'),
+  }
+  const router = createPostsRouter({
+    User: {
+      async findByPk(id) {
+        return id === OWNER_ID ? fakeUser : null
+      },
+    },
+    postService: {
+      async listFeedPosts(userId, filters) {
+        feedCalls.push({ userId, filters })
+        return {
+          posts: [
+            {
+              id: '44444444-4444-4444-8444-444444444444',
+              content: `Post for ${filters.tab}`,
+              author: { id: OTHER_ID, fullName: 'Ada', isOnline: true },
+              isLiked: false,
+              isSaved: false,
+              likeCount: 0,
+              isFollowingAuthor: filters.tab === 'following',
+            },
+          ],
+          pagination: { page: filters.page, limit: filters.limit, total: 1, totalPages: 1, hasNextPage: false, hasPreviousPage: false },
+        }
+      },
+    },
+    commentService: {},
+    sessions: { async destroySession() { return { destroyed: true } } },
+    nodeEnv: 'test',
+  })
+
+  const app = express()
+  app.use((req, _res, next) => {
+    const now = Date.now()
+    req.session = {
+      userId: OWNER_ID,
+      roleAtLogin: 'user',
+      authVersion: 1,
+      createdAt: now,
+      lastSeenAt: now,
+      absoluteExpiresAt: now + 60_000,
+      csrfSecret: 'a'.repeat(64),
+    }
+    next()
+  })
+  app.use('/api/posts', router)
+  app.use(errorHandler)
+
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s))
+  })
+
+  const get = (path) =>
+    new Promise((resolve, reject) => {
+      const { port } = server.address()
+      http.get({ hostname: '127.0.0.1', port, path }, (res) => {
+        let raw = ''
+        res.on('data', (chunk) => { raw += chunk })
+        res.on('end', () => resolve({ status: res.statusCode, json: JSON.parse(raw) }))
+      }).on('error', reject)
+    })
+
+  try {
+    const defaultRes = await get('/api/posts/feed')
+    assert.equal(defaultRes.status, 200)
+    assert.equal(defaultRes.json.data.tab, 'following')
+    assert.equal(feedCalls[0].filters.tab, 'following')
+
+    const discoverRes = await get('/api/posts/feed?tab=discover&page=2&limit=10')
+    assert.equal(discoverRes.status, 200)
+    assert.equal(discoverRes.json.data.tab, 'discover')
+    assert.equal(discoverRes.json.data.posts[0].isFollowingAuthor, false)
+    assert.equal(feedCalls[1].filters.tab, 'discover')
+    assert.equal(feedCalls[1].filters.page, 2)
+    assert.equal(feedCalls[1].filters.limit, 10)
+
+    const invalidRes = await get('/api/posts/feed?tab=unknown')
+    assert.equal(invalidRes.status, 400)
+    assert.equal(invalidRes.json.error.code, 'VALIDATION_ERROR')
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})

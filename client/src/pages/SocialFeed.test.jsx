@@ -9,8 +9,7 @@ import {
   deletePost,
   deletePostComment,
   deletePostImage,
-  fetchPersonalizedPosts,
-  fetchPublicPosts,
+  fetchFeedPosts,
   fetchPost,
   fetchPostComments,
   fetchSavedPosts,
@@ -30,8 +29,7 @@ vi.mock('../services/posts', () => ({
   deletePost: vi.fn(),
   deletePostComment: vi.fn(),
   deletePostImage: vi.fn(),
-  fetchPersonalizedPosts: vi.fn(),
-  fetchPublicPosts: vi.fn(),
+  fetchFeedPosts: vi.fn(),
   fetchPost: vi.fn(),
   fetchPostComments: vi.fn(),
   fetchSavedPosts: vi.fn(),
@@ -47,10 +45,10 @@ vi.mock('../services/posts', () => ({
 
 vi.mock('../services/destinations', () => ({ fetchFeaturedDestinations: vi.fn() }))
 vi.mock('../services/trips', () => ({ fetchPublicTrips: vi.fn() }))
-vi.mock('../services/users', () => ({ fetchDiscoverTravellers: vi.fn() }))
+vi.mock('../services/users', () => ({ fetchDiscoverTravellers: vi.fn(), followUser: vi.fn() }))
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
-import { fetchDiscoverTravellers } from '../services/users'
+import { fetchDiscoverTravellers, followUser } from '../services/users'
 
 const user = { id: 'current-user', fullName: 'Current User', role: 'user' }
 const post = {
@@ -99,14 +97,14 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  fetchPersonalizedPosts.mockResolvedValue({ posts: [post], pagination })
+  fetchFeedPosts.mockResolvedValue({ posts: [post], pagination, tab: 'following' })
   fetchSavedPosts.mockResolvedValue({ posts: [], pagination: { ...pagination, total: 0 } })
   fetchPost.mockResolvedValue(post)
   fetchPostComments.mockResolvedValue({ comments: [comment], pagination })
-  fetchPublicPosts.mockResolvedValue([post])
   fetchFeaturedDestinations.mockResolvedValue([])
   fetchPublicTrips.mockResolvedValue({ trips: [] })
   fetchDiscoverTravellers.mockResolvedValue([])
+  followUser.mockResolvedValue({ user: { id: 'author-1' } })
   likePost.mockResolvedValue({ postId: post.id, liked: true, likeCount: 3 })
   unlikePost.mockResolvedValue({ postId: post.id, liked: false, likeCount: 2 })
   savePost.mockResolvedValue({ postId: post.id, saved: true })
@@ -133,7 +131,7 @@ describe('SocialFeed', () => {
     expect(await screen.findByText('A trip to Kyoto')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Travel Friend' })[0]).toHaveAttribute('href', '/users/author-1')
     expect(screen.getByText(/Nov 20, 2026/)).toBeInTheDocument()
-    expect(fetchPersonalizedPosts).toHaveBeenCalledWith(user.id, { page: 1 })
+    expect(fetchFeedPosts).toHaveBeenCalledWith({ tab: 'following', page: 1 })
   })
 
   it('shows real featured destinations, travellers to discover, and group trips in the right discovery sidebar', async () => {
@@ -169,7 +167,7 @@ describe('SocialFeed', () => {
     expect(fetchDiscoverTravellers).toHaveBeenCalledWith(20)
 
     const links = listContainer.querySelectorAll('a[href^="/users/"]')
-    expect(links.length).toBe(7) // 6 travellers + 1 unique story author (author-1)
+    expect(links.length).toBe(6) // Only unfollowed travellers from fetchDiscoverTravellers (no merged post authors)
     // Online travellers appear first with emerald presence dots
     expect(links[0]).toHaveTextContent('Chinedu Okafor')
     expect(links[1]).toHaveTextContent('Tunde Bakare')
@@ -181,14 +179,106 @@ describe('SocialFeed', () => {
     expect(listContainer).not.toHaveTextContent('Current User')
   })
 
-  it('shows an empty state and an error state', async () => {
-    fetchPersonalizedPosts.mockResolvedValueOnce({ posts: [], pagination: { ...pagination, total: 0 } })
-    renderFeed({ user, isAuthenticated: true })
-    expect(await screen.findByText('Your feed is quiet')).toBeInTheDocument()
+  it('shows an empty Following state with Explore Discover CTA and an error state', async () => {
+    const discoverPost = {
+      ...post,
+      id: 'discover-post-1',
+      content: 'Hidden waterfalls in Erin Ijesha',
+      author: { id: 'trav-9', fullName: 'Ngozi Eze', profileImage: null, isOnline: true },
+      isFollowingAuthor: false,
+    }
+    fetchFeedPosts.mockImplementation(async ({ tab }) => {
+      if (tab === 'discover') {
+        return { posts: [discoverPost], pagination, tab: 'discover' }
+      }
+      return { posts: [], pagination: { ...pagination, total: 0 }, tab: 'following' }
+    })
 
-    fetchPersonalizedPosts.mockRejectedValueOnce(Object.assign(new Error('feed unavailable'), { code: 'SERVICE_UNAVAILABLE', status: 503 }))
+    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+    expect(await screen.findByText('Your Following feed is quiet')).toBeInTheDocument()
+    const exploreCta = screen.getByRole('button', { name: 'Explore Discover' })
+    fireEvent.click(exploreCta)
+
+    expect(await screen.findByText('Hidden waterfalls in Erin Ijesha')).toBeInTheDocument()
+    expect(fetchFeedPosts).toHaveBeenCalledWith({ tab: 'discover', page: 1 })
+    expect(screen.getByRole('tab', { name: 'Discover' })).toHaveAttribute('aria-selected', 'true')
+
+    cleanup()
+    fetchFeedPosts.mockRejectedValueOnce(Object.assign(new Error('feed unavailable'), { code: 'SERVICE_UNAVAILABLE', status: 503 }))
     renderFeed({ user, isAuthenticated: true })
     expect(await screen.findByRole('alert')).toHaveTextContent(/server is temporarily unavailable/i)
+  })
+
+  it('switches between Following and Discover, supports inline Follow on Discover posts, and syncs the Travellers to discover sidebar', async () => {
+    const discoverAuthor = {
+      id: 'trav-new',
+      fullName: 'Ngozi Eze',
+      username: 'ngozi',
+      city: 'Lagos',
+      state: 'Lagos',
+      isOnline: true,
+    }
+    const discoverPostUnfollowed = {
+      ...post,
+      id: 'disc-1',
+      content: 'Exploring Lekki Conservation Centre',
+      author: discoverAuthor,
+      isFollowingAuthor: false,
+    }
+    const discoverPostFollowed = {
+      ...post,
+      id: 'disc-2',
+      content: 'Morning coffee in Abuja',
+      author: { id: 'author-1', fullName: 'Travel Friend', profileImage: null },
+      isFollowingAuthor: true,
+    }
+
+    fetchDiscoverTravellers.mockResolvedValueOnce([
+      discoverAuthor,
+      { id: 'trav-other', fullName: 'Yusuf Ali', username: 'yusuf', isOnline: false },
+    ])
+    fetchFeedPosts.mockImplementation(async ({ tab }) => {
+      if (tab === 'discover') {
+        return {
+          posts: [discoverPostUnfollowed, discoverPostFollowed],
+          pagination: { ...pagination, total: 2 },
+          tab: 'discover',
+        }
+      }
+      return { posts: [post], pagination, tab: 'following' }
+    })
+
+    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+    expect(await screen.findByText('A trip to Kyoto')).toBeInTheDocument()
+
+    // Switch to Discover tab
+    fireEvent.click(screen.getByRole('tab', { name: 'Discover' }))
+    expect(await screen.findByText('Exploring Lekki Conservation Centre')).toBeInTheDocument()
+    expect(fetchFeedPosts).toHaveBeenCalledWith({ tab: 'discover', page: 1 })
+
+    // Already-followed author does not show Follow button; unfollowed author does
+    expect(screen.queryByRole('button', { name: 'Follow Travel Friend' })).not.toBeInTheDocument()
+    const followButtons = screen.getAllByRole('button', { name: 'Follow Ngozi Eze' })
+    expect(followButtons.length).toBe(2) // One in Discover post header, one in sidebar
+
+    // Click inline Follow on the Discover post card
+    fireEvent.click(followButtons[0])
+
+    await waitFor(() => expect(followUser).toHaveBeenCalledWith('trav-new'))
+    // Both the post Follow button and the sidebar entry for Ngozi Eze disappear immediately
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Follow Ngozi Eze' })).not.toBeInTheDocument()
+    })
+    const sidebarList = screen.getByTestId('discover-travellers-list')
+    expect(sidebarList).not.toHaveTextContent('Ngozi Eze')
+    expect(sidebarList).toHaveTextContent('Yusuf Ali')
+
+    // Follow Yusuf Ali directly from the sidebar
+    fireEvent.click(screen.getByRole('button', { name: 'Follow Yusuf Ali' }))
+    await waitFor(() => expect(followUser).toHaveBeenCalledWith('trav-other'))
+    await waitFor(() => {
+      expect(screen.getByText(/You're all caught up/i)).toBeInTheDocument()
+    })
   })
 
   it('creates a post and immediately adds it to the feed', async () => {
@@ -216,7 +306,7 @@ describe('SocialFeed', () => {
 
   it('allows an owner to edit/delete their post and comment', async () => {
     const ownPost = { ...post, author: user }
-    fetchPersonalizedPosts.mockResolvedValue({ posts: [ownPost], pagination })
+    fetchFeedPosts.mockResolvedValue({ posts: [ownPost], pagination, tab: 'following' })
     updatePost.mockResolvedValue({ ...ownPost, content: 'Edited post' })
     updatePostComment.mockResolvedValue({ ...comment, content: 'Edited comment' })
     renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
@@ -388,7 +478,7 @@ describe('SocialFeed', () => {
       { id: 'img-b', imageUrl: 'https://example.com/b.jpg', altText: 'Delete me', displayOrder: 1 },
     ]
     const ownPost = { ...post, author: user, images: existingImages }
-    fetchPersonalizedPosts.mockResolvedValue({ posts: [ownPost], pagination })
+    fetchFeedPosts.mockResolvedValue({ posts: [ownPost], pagination, tab: 'following' })
     deletePostImage.mockResolvedValue(undefined)
     updatePost.mockResolvedValue({ ...ownPost, content: 'Updated journey', images: [existingImages[0]] })
     updatePostImage.mockResolvedValue({ ...existingImages[0], altText: 'New caption' })
