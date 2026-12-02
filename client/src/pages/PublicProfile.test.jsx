@@ -43,7 +43,19 @@ vi.mock('../services/safety', () => ({
   blockUser: vi.fn(),
   submitReport: vi.fn(),
 }))
+vi.mock('../services/guides', () => ({
+  fetchGuideReviews: vi.fn().mockResolvedValue({
+    reviews: [],
+    pagination: { page: 1, limit: 20, total: 0, pages: 0 },
+    averageRating: null,
+    reviewCount: 0,
+    myReview: null,
+  }),
+  saveGuideReview: vi.fn(),
+  deleteMyGuideReview: vi.fn(),
+}))
 import { blockUser, submitReport } from '../services/safety'
+import { fetchGuideReviews } from '../services/guides'
 
 const mockGetPublicProfile = vi.mocked(getPublicProfile)
 const mockFollowUser = vi.mocked(followUser)
@@ -447,5 +459,53 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
       'href',
       '/login?redirect=%2Fusers%2Fuser-1',
     )
+  })
+
+  it('shows Inquire about a trip button, header rating badge, and GuideReviewsSection for Verified Tour Guides', async () => {
+    mockCheckAuth.mockResolvedValue({
+      isAuthenticated: true,
+      user: { id: 'viewer-99', fullName: 'Viewer User', emailVerified: true },
+    })
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'guide-user-1',
+      fullName: 'Tunde Bakare',
+      username: 'tunde_guide',
+      city: 'Calabar',
+      state: 'Cross River',
+      isVerifiedTourGuide: true,
+      isIdentityVerified: true,
+      allowPrivateMessages: true,
+      guideRating: { averageRating: 4.8, reviewCount: 2 },
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 10 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 3 } })
+    vi.mocked(fetchGuideReviews).mockResolvedValueOnce({
+      reviews: [
+        {
+          id: 'rev-1',
+          guideUserId: 'guide-user-1',
+          rating: 5,
+          tripLocation: 'Obudu',
+          comment: 'Incredible mountain experience!',
+          createdAt: '2026-11-29T10:00:00.000Z',
+          reviewer: { id: 'u-3', fullName: 'Chidi Okafor' },
+        },
+      ],
+      pagination: { page: 1, limit: 20, total: 1, pages: 1 },
+      averageRating: 4.8,
+      reviewCount: 2,
+      myReview: null,
+    })
+
+    renderPublicProfile('guide-user-1')
+
+    expect(await screen.findByTestId('profile-guide-rating')).toHaveTextContent(
+      '4.8 (2 reviews)',
+    )
+    const inquireBtn = screen.getByRole('button', { name: 'Inquire about a trip' })
+    fireEvent.click(inquireBtn)
+    expect(await screen.findByRole('dialog')).toHaveTextContent(/Inquire about a trip/i)
+    expect(await screen.findByTestId('guide-reviews-section')).toBeInTheDocument()
+    expect(await screen.findByText('Incredible mountain experience!')).toBeInTheDocument()
   })
 })

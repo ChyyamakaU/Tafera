@@ -663,6 +663,10 @@ export default function Search() {
                 {(activeTab === 'all' ? results.guides.slice(0, 5) : results.guides).map(
                   (guide) => {
                     const rate = formatNaira(guide.dailyRate)
+                    const guideAvg =
+                      guide.guideRating?.averageRating ?? guide.averageRating ?? null
+                    const guideReviewCount =
+                      Number(guide.guideRating?.reviewCount ?? guide.reviewCount) || 0
                     return (
                       <li
                         key={guide.id}
@@ -702,6 +706,17 @@ export default function Search() {
                                   }}
                                   compact
                                 />
+                                {guideReviewCount > 0 && guideAvg !== null && (
+                                  <span
+                                    data-testid="guide-card-rating"
+                                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+                                  >
+                                    <span aria-hidden="true">★</span>
+                                    <span>
+                                      {Number(guideAvg).toFixed(1)} ({guideReviewCount})
+                                    </span>
+                                  </span>
+                                )}
                               </span>
                               <span className="mt-0.5 block text-xs text-tafera-text-muted">
                                 {[guide.city, guide.state].filter(Boolean).join(', ')}

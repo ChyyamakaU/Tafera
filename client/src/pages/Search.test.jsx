@@ -190,4 +190,30 @@ describe('Search page', () => {
       await screen.findByText('No results found for "Atlantis"'),
     ).toBeInTheDocument()
   })
+
+  it('displays the guide rating badge on Verified Tour Guide search cards when reviewCount > 0', async () => {
+    searchCommunity.mockResolvedValueOnce({
+      query: 'Calabar',
+      type: 'all',
+      travellers: [],
+      posts: [],
+      guides: [
+        {
+          id: 'guide-prof-2',
+          userId: 'guide-user-2',
+          city: 'Calabar',
+          state: 'Cross River',
+          bio: 'Obudu & Calabar tours',
+          dailyRate: 40000,
+          specialties: ['Nature'],
+          guideRating: { averageRating: 4.9, reviewCount: 12 },
+          user: { id: 'guide-user-2', fullName: 'Ekaette Bassey', isOnline: true },
+        },
+      ],
+    })
+
+    renderSearch('/search?q=Calabar')
+
+    expect(await screen.findByTestId('guide-card-rating')).toHaveTextContent('4.9 (12)')
+  })
 })

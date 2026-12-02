@@ -350,6 +350,21 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: 'CASCADE',
       })
     }
+
+    if (models.TourGuideReview) {
+      User.hasMany(models.TourGuideReview, {
+        foreignKey: 'guideUserId',
+        as: 'receivedGuideReviews',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+      User.hasMany(models.TourGuideReview, {
+        foreignKey: 'reviewerId',
+        as: 'writtenGuideReviews',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

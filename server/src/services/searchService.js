@@ -12,6 +12,7 @@ const { toPublicTourGuide } = require('../utils/safeTourGuide')
 const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 const { getBlockedUserIds } = require('./blockService')
+const { getGuideRatingSummaries } = require('./guideReviewService')
 
 const escapeLikePattern = (value) =>
   String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`)
@@ -46,6 +47,7 @@ const createSearchService = ({
   Follow,
   UserBlock,
   TourGuideProfile,
+  TourGuideReview,
 } = {}) => {
   const modelsProvided = Boolean(User || Post || TourGuideProfile)
   const loadModel = (name) => (modelsProvided ? null : require('../models')[name])
@@ -62,6 +64,8 @@ const createSearchService = ({
   const userBlockModel = UserBlock !== undefined ? UserBlock : loadModel('UserBlock')
   const tourGuideModel =
     TourGuideProfile !== undefined ? TourGuideProfile : loadModel('TourGuideProfile')
+  const tourGuideReviewModel =
+    TourGuideReview !== undefined ? TourGuideReview : loadModel('TourGuideReview')
 
   const activeNonSystemUserWhere = {
     status: 'active',
@@ -478,7 +482,7 @@ const createSearchService = ({
       subQuery: false,
     })
 
-    return (rows || [])
+    const matchedGuides = (rows || [])
       .filter((row) => {
         if (!row || row.verificationStatus !== 'verified') return false
         if (row.user && !isNonSystemActiveUser(row.user)) return false
@@ -509,6 +513,24 @@ const createSearchService = ({
       })
       .filter(Boolean)
       .slice(0, limit)
+
+    if (matchedGuides.length > 0 && tourGuideReviewModel) {
+      const ratingMap = await getGuideRatingSummaries(
+        matchedGuides.map((g) => g.userId),
+        { TourGuideReview: tourGuideReviewModel, User: userModel },
+      )
+      for (const guide of matchedGuides) {
+        const summary = ratingMap.get(guide.userId) || {
+          averageRating: null,
+          reviewCount: 0,
+        }
+        guide.guideRating = summary
+        guide.averageRating = summary.averageRating
+        guide.reviewCount = summary.reviewCount
+      }
+    }
+
+    return matchedGuides
   }
 
   const search = async ({ q = '', type = 'all', limit = 10, viewerUserId = null } = {}) => {

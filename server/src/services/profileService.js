@@ -13,8 +13,15 @@ const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 const { touchUserPresence } = require('../utils/presenceTracker')
 const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
+const { getGuideRatingSummary } = require('./guideReviewService')
 
-const createProfileService = ({ User, TourGuideProfile, Follow, UserBlock } = {}) => {
+const createProfileService = ({
+  User,
+  TourGuideProfile,
+  Follow,
+  UserBlock,
+  TourGuideReview,
+} = {}) => {
   const userModel = User || require('../models').User
   const tourGuideModel =
     TourGuideProfile !== undefined
@@ -34,6 +41,12 @@ const createProfileService = ({ User, TourGuideProfile, Follow, UserBlock } = {}
       : User
         ? null
         : require('../models').UserBlock
+  const tourGuideReviewModel =
+    TourGuideReview !== undefined
+      ? TourGuideReview
+      : User
+        ? null
+        : require('../models').TourGuideReview
 
   const getPublicProfile = async (userId, viewerUserId = null) => {
     if (
@@ -72,7 +85,15 @@ const createProfileService = ({ User, TourGuideProfile, Follow, UserBlock } = {}
       throw new ProfileNotFoundError()
     }
 
-    return toPublicProfile(user)
+    const publicProfile = toPublicProfile(user)
+    if (publicProfile?.isVerifiedTourGuide && tourGuideReviewModel) {
+      publicProfile.guideRating = await getGuideRatingSummary(user.id, {
+        TourGuideReview: tourGuideReviewModel,
+        User: userModel,
+      })
+    }
+
+    return publicProfile
   }
 
   const discoverTravellers = async ({ viewerUserId = null, limit = 20 } = {}) => {

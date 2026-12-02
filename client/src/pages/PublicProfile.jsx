@@ -9,6 +9,8 @@ import ProfileActivitySections from '../components/profile/ProfileActivitySectio
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import ReportModal from '../components/safety/ReportModal'
 import BlockConfirmModal from '../components/safety/BlockConfirmModal'
+import TripInquiryModal from '../components/guides/TripInquiryModal'
+import GuideReviewsSection from '../components/guides/GuideReviewsSection'
 import { buildAuthLinkWithRedirect } from '../utils/safeRedirect'
 import {
   getPublicProfile,
@@ -49,6 +51,8 @@ export default function PublicProfile() {
   const [blockBusy, setBlockBusy] = useState(false)
   const [blockError, setBlockError] = useState(null)
   const [blockedSuccess, setBlockedSuccess] = useState(false)
+  const [inquiryOpen, setInquiryOpen] = useState(false)
+  const [guideRating, setGuideRating] = useState(null)
   const menuRef = useRef(null)
   const loadVersionRef = useRef(0)
 
@@ -104,6 +108,7 @@ export default function PublicProfile() {
       const followerRows = followersData?.followers || []
       const followingRows = followingData?.following || []
       setProfile(profileData)
+      setGuideRating(profileData?.guideRating || null)
       setFollowers(followerRows)
       setFollowing(followingRows)
       setFollowersTotal(followersData?.pagination?.total ?? followerRows.length)
@@ -294,6 +299,21 @@ export default function PublicProfile() {
                 {profile.fullName}
               </h1>
               <VerifiedBadges user={profile} />
+              {profile.isVerifiedTourGuide &&
+                guideRating?.reviewCount > 0 &&
+                guideRating?.averageRating !== null && (
+                  <span
+                    data-testid="profile-guide-rating"
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
+                  >
+                    <span aria-hidden="true">★</span>
+                    <span>
+                      {Number(guideRating.averageRating).toFixed(1)} (
+                      {guideRating.reviewCount}{' '}
+                      {guideRating.reviewCount === 1 ? 'review' : 'reviews'})
+                    </span>
+                  </span>
+                )}
               {profile.isOnline && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -368,12 +388,23 @@ export default function PublicProfile() {
                       Private messages paused
                     </span>
                   ) : (
-                    <Link
-                      to={`/inbox?user=${encodeURIComponent(profile.id || userId)}`}
-                      className="inline-flex items-center justify-center gap-2 rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:border-tafera-primary hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
-                    >
-                      Message
-                    </Link>
+                    <>
+                      {profile.isVerifiedTourGuide && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          onClick={() => setInquiryOpen(true)}
+                        >
+                          Inquire about a trip
+                        </Button>
+                      )}
+                      <Link
+                        to={`/inbox?user=${encodeURIComponent(profile.id || userId)}`}
+                        className="inline-flex items-center justify-center gap-2 rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:border-tafera-primary hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                      >
+                        Message
+                      </Link>
+                    </>
                   )
                 )}
                 {profile.username !== 'tafera' && (
@@ -496,6 +527,14 @@ export default function PublicProfile() {
         isOwnProfile={Boolean(isOwner)}
         profileName={profile.fullName || 'This traveller'}
       />
+
+      {profile.isVerifiedTourGuide && (
+        <GuideReviewsSection
+          guideUserId={profile.id || userId}
+          guideName={profile.fullName || 'this tour guide'}
+          onSummaryChange={setGuideRating}
+        />
+      )}
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-lg border border-tafera-border bg-tafera-surface p-6 shadow-soft">
@@ -631,6 +670,12 @@ export default function PublicProfile() {
           setBlockOpen(false)
           setBlockError(null)
         }}
+      />
+
+      <TripInquiryModal
+        isOpen={inquiryOpen}
+        guide={profile}
+        onClose={() => setInquiryOpen(false)}
       />
 
       <div className="mt-10 flex justify-end">

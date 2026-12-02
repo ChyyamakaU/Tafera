@@ -1,0 +1,255 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Button } from '../common/Button'
+import { notifyMessagesUpdated, startConversation } from '../../services/messages'
+import { getErrorMessage } from '../../services/errors'
+
+const inputClass =
+  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+
+export function formatTripInquiryMessage({
+  destination,
+  dates,
+  groupSize,
+  notes,
+}) {
+  const sizeNum = Number(groupSize) || 1
+  const lines = [
+    'Trip Inquiry',
+    `Destination: ${String(destination || '').trim()}`,
+    `Preferred dates / duration: ${String(dates || '').trim()}`,
+    `Group size: ${sizeNum} ${sizeNum === 1 ? 'traveller' : 'travellers'}`,
+  ]
+  const trimmedNotes = String(notes || '').trim()
+  if (trimmedNotes) {
+    lines.push(`Notes: ${trimmedNotes}`)
+  }
+  return lines.join('\n')
+}
+
+export default function TripInquiryModal({
+  isOpen,
+  guide,
+  onClose,
+}) {
+  const navigate = useNavigate()
+  const defaultDestination = [guide?.city, guide?.state]
+    .filter(Boolean)
+    .join(', ')
+
+  const [destination, setDestination] = useState(defaultDestination)
+  const [dates, setDates] = useState('')
+  const [groupSize, setGroupSize] = useState('1')
+  const [notes, setNotes] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (!isOpen) return
+    setDestination([guide?.city, guide?.state].filter(Boolean).join(', '))
+    setDates('')
+    setGroupSize('1')
+    setNotes('')
+    setError(null)
+  }, [isOpen, guide?.id, guide?.city, guide?.state])
+
+  useEffect(() => {
+    if (!isOpen) return undefined
+    const handleEsc = (event) => {
+      if (event.key === 'Escape' && !submitting) onClose?.()
+    }
+    document.addEventListener('keydown', handleEsc)
+    return () => document.removeEventListener('keydown', handleEsc)
+  }, [isOpen, submitting, onClose])
+
+  if (!isOpen || !guide) return null
+
+  const handleSubmit = async (event) => {
+    event.preventDefault()
+    if (submitting) return
+
+    const trimmedDestination = destination.trim()
+    const trimmedDates = dates.trim()
+    const parsedSize = Number(groupSize)
+
+    if (!trimmedDestination) {
+      setError('Please enter a destination.')
+      return
+    }
+    if (!trimmedDates) {
+      setError('Please enter your preferred dates or trip duration.')
+      return
+    }
+    if (!Number.isInteger(parsedSize) || parsedSize < 1 || parsedSize > 50) {
+      setError('Group size must be a whole number between 1 and 50.')
+      return
+    }
+
+    setSubmitting(true)
+    setError(null)
+    try {
+      const body = formatTripInquiryMessage({
+        destination: trimmedDestination,
+        dates: trimmedDates,
+        groupSize: parsedSize,
+        notes,
+      })
+      const result = await startConversation({
+        recipientId: guide.id,
+        body,
+      })
+      notifyMessagesUpdated()
+      onClose?.()
+      const conversationId = result?.conversation?.id
+      if (conversationId) {
+        navigate(`/inbox?conversation=${encodeURIComponent(conversationId)}`)
+      } else {
+        navigate('/inbox')
+      }
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) onClose?.()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="trip-inquiry-modal-title"
+        className="w-full max-w-lg rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-card"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2
+              id="trip-inquiry-modal-title"
+              className="font-heading text-lg font-bold text-tafera-text"
+            >
+              Inquire about a trip
+            </h2>
+            <p className="mt-1 text-xs text-tafera-text-muted">
+              Send a structured trip inquiry to {guide.fullName || 'this verified guide'} via Tafera Inbox.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => !submitting && onClose?.()}
+            aria-label="Close trip inquiry modal"
+            className="rounded-md px-2 py-1 text-sm font-medium text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-text"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <div>
+            <label
+              htmlFor="inquiry-destination"
+              className="mb-1 block text-sm font-medium text-tafera-text"
+            >
+              Destination
+            </label>
+            <input
+              id="inquiry-destination"
+              type="text"
+              required
+              maxLength={100}
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+              placeholder="e.g., Obudu Mountain Resort, Cross River"
+              className={inputClass}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="inquiry-dates"
+                className="mb-1 block text-sm font-medium text-tafera-text"
+              >
+                Preferred dates / duration
+              </label>
+              <input
+                id="inquiry-dates"
+                type="text"
+                required
+                maxLength={100}
+                value={dates}
+                onChange={(e) => setDates(e.target.value)}
+                placeholder="e.g., Dec 18–21 (3 days)"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="inquiry-group-size"
+                className="mb-1 block text-sm font-medium text-tafera-text"
+              >
+                Group size
+              </label>
+              <input
+                id="inquiry-group-size"
+                type="number"
+                required
+                min={1}
+                max={50}
+                value={groupSize}
+                onChange={(e) => setGroupSize(e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="inquiry-notes"
+              className="mb-1 block text-sm font-medium text-tafera-text"
+            >
+              Trip notes <span className="font-normal text-tafera-text-muted">(optional)</span>
+            </label>
+            <textarea
+              id="inquiry-notes"
+              rows={3}
+              maxLength={500}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Interests, pace, transport preferences, or any questions..."
+              className={inputClass}
+            />
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-tafera-text"
+            >
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-2.5 pt-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={submitting}
+              onClick={() => onClose?.()}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={submitting}>
+              {submitting ? 'Sending inquiry...' : 'Send trip inquiry'}
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
