@@ -959,10 +959,37 @@ export default function Header() {
 
           <div className="flex shrink-0 items-center gap-2 justify-self-end">
             {platformAuthenticated && (
-              <NotificationBellPopover
-                unreadCount={unreadCount}
-                onUnreadCountChange={setUnreadCount}
-              />
+              <>
+                <Link
+                  to="/search"
+                  aria-label="Search"
+                  aria-current={location.pathname === '/search' ? 'page' : undefined}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent ${
+                    location.pathname === '/search'
+                      ? 'border-tafera-primary bg-tafera-primary/10 text-tafera-primary'
+                      : 'border-tafera-border bg-tafera-card text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary'
+                  }`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </Link>
+                <NotificationBellPopover
+                  unreadCount={unreadCount}
+                  onUnreadCountChange={setUnreadCount}
+                />
+              </>
             )}
             {mobileMenuButton()}
           </div>
@@ -994,10 +1021,37 @@ export default function Header() {
 
           <div className="justify-self-end flex shrink-0 items-center gap-2 lg:gap-2.5">
             {platformAuthenticated && (
-              <NotificationBellPopover
-                unreadCount={unreadCount}
-                onUnreadCountChange={setUnreadCount}
-              />
+              <>
+                <Link
+                  to="/search"
+                  aria-label="Search"
+                  aria-current={location.pathname === '/search' ? 'page' : undefined}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent ${
+                    location.pathname === '/search'
+                      ? 'border-tafera-primary bg-tafera-primary/10 text-tafera-primary'
+                      : 'border-tafera-border bg-tafera-card text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary'
+                  }`}
+                >
+                  <svg
+                    className="h-4 w-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </Link>
+                <NotificationBellPopover
+                  unreadCount={unreadCount}
+                  onUnreadCountChange={setUnreadCount}
+                />
+              </>
             )}
             {desktopAuth()}
           </div>

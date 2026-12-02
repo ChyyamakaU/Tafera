@@ -36,6 +36,7 @@ import AdminIdentityVerifications from './pages/admin/AdminIdentityVerifications
 import AdminSafetyAlerts from './pages/admin/AdminSafetyAlerts'
 import Notifications from './pages/Notifications'
 import Inbox from './pages/Inbox'
+import Search from './pages/Search'
 import NotFound from './pages/NotFound'
 import { RequireAdmin, RequireAuth } from './components/auth/RequireAuth'
 import { RequireVerifiedEmail } from './components/auth/RequireVerifiedEmail'
@@ -65,6 +66,7 @@ function App() {
         <Route path="my-scrapbook" element={<Navigate to="/my-scrapbooks" replace />} />
         <Route path="notifications" element={<RequireVerifiedEmail><Notifications /></RequireVerifiedEmail>} />
         <Route path="inbox" element={<RequireVerifiedEmail><Inbox /></RequireVerifiedEmail>} />
+        <Route path="search" element={<RequireVerifiedEmail><Search /></RequireVerifiedEmail>} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Registration />} />
         <Route path="verify-email" element={<VerifyEmail />} />

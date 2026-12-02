@@ -470,4 +470,23 @@ describe('Header logout', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(within(desktopBar).queryByRole('dialog', { name: 'Notifications' })).not.toBeInTheDocument()
   })
+
+  it('renders a compact Search icon trigger beside the Notification Bell without a bulky inline input', () => {
+    renderWithAuth({
+      isAuthenticated: true,
+      isEmailVerified: true,
+      isLoading: false,
+      user: { id: '1', fullName: 'Adaeze Nwosu', email: 'adaeze@example.com', role: 'user' },
+    })
+
+    const desktopBar = screen.getByTestId('desktop-header-bar')
+    const mobileBar = screen.getByTestId('mobile-header-bar')
+
+    const desktopSearch = within(desktopBar).getByRole('link', { name: 'Search' })
+    const mobileSearch = within(mobileBar).getByRole('link', { name: 'Search' })
+
+    expect(desktopSearch).toHaveAttribute('href', '/search')
+    expect(mobileSearch).toHaveAttribute('href', '/search')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
 })
