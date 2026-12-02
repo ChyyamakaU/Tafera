@@ -12,8 +12,9 @@ const {
 const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
 const { touchUserPresence } = require('../utils/presenceTracker')
+const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
 
-const createProfileService = ({ User, TourGuideProfile, Follow } = {}) => {
+const createProfileService = ({ User, TourGuideProfile, Follow, UserBlock } = {}) => {
   const userModel = User || require('../models').User
   const tourGuideModel =
     TourGuideProfile !== undefined
@@ -27,8 +28,22 @@ const createProfileService = ({ User, TourGuideProfile, Follow } = {}) => {
       : User
         ? null
         : require('../models').Follow
+  const userBlockModel =
+    UserBlock !== undefined
+      ? UserBlock
+      : User
+        ? null
+        : require('../models').UserBlock
 
-  const getPublicProfile = async (userId) => {
+  const getPublicProfile = async (userId, viewerUserId = null) => {
+    if (
+      viewerUserId &&
+      viewerUserId !== userId &&
+      (await isBlockedBetween(viewerUserId, userId, { UserBlock: userBlockModel }))
+    ) {
+      throw new ProfileNotFoundError()
+    }
+
     // Suspended accounts are treated as missing so public lookups cannot be
     // used to enumerate moderation state.
     const user = await userModel.findOne({
@@ -48,15 +63,21 @@ const createProfileService = ({ User, TourGuideProfile, Follow } = {}) => {
     const excludedIds = new Set()
     if (viewerUserId) {
       excludedIds.add(viewerUserId)
-      if (followModel && typeof followModel.findAll === 'function') {
-        const followRows = await followModel.findAll({
-          where: { followerId: viewerUserId },
-          attributes: ['followingId'],
-          raw: true,
-        })
-        for (const row of followRows || []) {
-          if (row?.followingId) excludedIds.add(row.followingId)
-        }
+      const [followRows, blockedIds] = await Promise.all([
+        followModel && typeof followModel.findAll === 'function'
+          ? followModel.findAll({
+              where: { followerId: viewerUserId },
+              attributes: ['followingId'],
+              raw: true,
+            })
+          : Promise.resolve([]),
+        getBlockedUserIds(viewerUserId, { UserBlock: userBlockModel }),
+      ])
+      for (const row of followRows || []) {
+        if (row?.followingId) excludedIds.add(row.followingId)
+      }
+      for (const blockedId of blockedIds) {
+        excludedIds.add(blockedId)
       }
     }
 

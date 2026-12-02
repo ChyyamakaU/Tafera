@@ -46,9 +46,11 @@ vi.mock('../services/posts', () => ({
 vi.mock('../services/destinations', () => ({ fetchFeaturedDestinations: vi.fn() }))
 vi.mock('../services/trips', () => ({ fetchPublicTrips: vi.fn() }))
 vi.mock('../services/users', () => ({ fetchDiscoverTravellers: vi.fn(), followUser: vi.fn() }))
+vi.mock('../services/safety', () => ({ blockUser: vi.fn(), submitReport: vi.fn() }))
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
 import { fetchDiscoverTravellers, followUser } from '../services/users'
+import { blockUser, submitReport } from '../services/safety'
 
 const user = { id: 'current-user', fullName: 'Current User', role: 'user' }
 const post = {
@@ -627,5 +629,30 @@ describe('SocialFeed', () => {
       expect(screen.queryByTestId('active-location-filter')).not.toBeInTheDocument()
     })
     expect(fetchFeedPosts).toHaveBeenCalledWith({ tab: 'discover', page: 1 })
+  })
+
+  it('opens the post overflow menu to report a post or block a user and immediately removes blocked author posts', async () => {
+    blockUser.mockResolvedValueOnce({ blocked: true })
+    submitReport.mockResolvedValueOnce({ id: 'rep-1', status: 'pending' })
+
+    renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+    expect(await screen.findByText('A trip to Kyoto')).toBeInTheDocument()
+
+    // Open overflow menu and choose Report post
+    fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Report post' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Report post')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    // Open overflow menu and choose Block user
+    fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Block user' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Block Travel Friend?')
+    fireEvent.click(screen.getByRole('button', { name: 'Block user' }))
+
+    await waitFor(() => expect(blockUser).toHaveBeenCalledWith('author-1'))
+    await waitFor(() => {
+      expect(screen.queryByText('A trip to Kyoto')).not.toBeInTheDocument()
+    })
   })
 })

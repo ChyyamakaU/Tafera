@@ -122,6 +122,15 @@ class ChatRequestNotPendingError extends MessageError {
   }
 }
 
+class UserBlockedMessagingError extends MessageError {
+  constructor() {
+    super('Messaging is unavailable because one of you has blocked the other.', {
+      status: 403,
+      code: 'USER_BLOCKED',
+    })
+  }
+}
+
 module.exports = {
   MessageError,
   MessageValidationError,
@@ -136,4 +145,5 @@ module.exports = {
   ChatRequestDeclinedError,
   ChatRequestActionForbiddenError,
   ChatRequestNotPendingError,
+  UserBlockedMessagingError,
 }

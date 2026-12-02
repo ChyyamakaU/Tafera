@@ -335,6 +335,21 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: 'CASCADE',
       })
     }
+
+    if (models.UserBlock) {
+      User.hasMany(models.UserBlock, {
+        foreignKey: 'blockerId',
+        as: 'blockedUsers',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+      User.hasMany(models.UserBlock, {
+        foreignKey: 'blockedId',
+        as: 'blockedByUsers',
+        onDelete: 'CASCADE',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

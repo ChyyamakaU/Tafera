@@ -22,7 +22,7 @@ const toSafeParticipant = (user, isSystemConversation = false) => {
 
 const toSafeConversation = (
   conversation,
-  { viewerUserId = null, unreadCount = 0 } = {},
+  { viewerUserId = null, unreadCount = 0, isBlocked = false } = {},
 ) => {
   const source = toPlain(conversation)
   if (!source) return null
@@ -56,6 +56,7 @@ const toSafeConversation = (
     recipientAcceptsPrivateMessages: isSystem
       ? false
       : otherParticipant?.allowPrivateMessages !== false,
+    ...(isBlocked ? { isBlocked: true } : {}),
     lastMessageAt: source.lastMessageAt ?? null,
     lastMessagePreview: source.lastMessagePreview ?? null,
     unreadCount: Number(unreadCount) || 0,

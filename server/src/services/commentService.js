@@ -1,5 +1,6 @@
 'use strict'
 
+const { Op } = require('sequelize')
 const { createPagination } = require('../utils/pagination')
 const {
   PUBLIC_COMMENT_FIELDS,
@@ -14,11 +15,13 @@ const {
 const {
   createNotificationCreationService,
 } = require('./notificationCreationService')
+const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
 
 const createCommentService = ({
   Comment,
   Post,
   User,
+  UserBlock,
   Notification,
   sequelize,
   notificationCreationService,
@@ -26,6 +29,8 @@ const createCommentService = ({
   const commentModel = Comment || require('../models').Comment
   const postModel = Post || require('../models').Post
   const userModel = User || require('../models').User
+  const userBlockModel =
+    UserBlock !== undefined ? UserBlock : Comment ? null : require('../models').UserBlock
   const database =
     sequelize || commentModel.sequelize || require('../models').sequelize
   const notifications =
@@ -91,11 +96,24 @@ const createCommentService = ({
     return toComment(comment)
   }
 
-  const listComments = async (postId, filters) => {
-    await assertPostVisible(postId)
+  const listComments = async (postId, filters, viewerUserId = null) => {
+    const post = await assertPostVisible(postId)
+    const blockedIds = viewerUserId
+      ? await getBlockedUserIds(viewerUserId, { UserBlock: userBlockModel })
+      : new Set()
+
+    const postAuthorId = post.author?.id || post.userId || null
+    if (viewerUserId && postAuthorId && blockedIds.has(postAuthorId)) {
+      throw new PostNotFoundError()
+    }
+
+    const where = { postId }
+    if (blockedIds.size > 0) {
+      where.userId = { [Op.notIn]: [...blockedIds] }
+    }
 
     const { count, rows } = await commentModel.findAndCountAll({
-      where: { postId },
+      where,
       attributes: [...PUBLIC_COMMENT_FIELDS],
       include: [commentAuthorInclude],
       order: [
@@ -107,8 +125,13 @@ const createCommentService = ({
       distinct: true,
     })
 
+    const visibleRows =
+      blockedIds.size > 0
+        ? rows.filter((row) => !blockedIds.has(row?.author?.id || row?.userId))
+        : rows
+
     return {
-      comments: rows.map(toComment).filter(Boolean),
+      comments: visibleRows.map(toComment).filter(Boolean),
       pagination: createPagination({
         page: filters.page,
         limit: filters.limit,
@@ -151,6 +174,14 @@ const createCommentService = ({
   const createComment = async (userId, postId, input) => {
     const post = await assertPostVisible(postId)
     const recipientId = post.author.id
+
+    if (
+      recipientId &&
+      recipientId !== userId &&
+      (await isBlockedBetween(userId, recipientId, { UserBlock: userBlockModel }))
+    ) {
+      throw new PostNotFoundError()
+    }
 
     // Commenting on your own post is normal, but there is nobody else to
     // notify. Skip the actor lookup and notification entirely in that case.

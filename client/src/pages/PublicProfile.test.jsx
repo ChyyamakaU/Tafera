@@ -39,6 +39,11 @@ vi.mock('../services/posts', () => ({
 vi.mock('../services/auth', () => ({
   checkAuth: vi.fn(),
 }))
+vi.mock('../services/safety', () => ({
+  blockUser: vi.fn(),
+  submitReport: vi.fn(),
+}))
+import { blockUser, submitReport } from '../services/safety'
 
 const mockGetPublicProfile = vi.mocked(getPublicProfile)
 const mockFollowUser = vi.mocked(followUser)
@@ -376,5 +381,32 @@ describe('PublicProfile automatic Posts, Media, and Comments loading', () => {
     renderPublicProfile('user-1')
     expect(await screen.findByTestId('online-indicator')).toBeInTheDocument()
     expect(screen.getByText('Active now')).toBeInTheDocument()
+  })
+
+  it('offers Report user and Block user actions in the profile overflow menu and confirms blocking', async () => {
+    vi.mocked(blockUser).mockResolvedValueOnce({ blocked: true })
+    vi.mocked(submitReport).mockResolvedValueOnce({ id: 'rep-2', status: 'pending' })
+    mockCheckAuth.mockResolvedValue({
+      isAuthenticated: true,
+      user: { id: 'viewer-99', fullName: 'Viewer User', emailVerified: true },
+    })
+    mockGetPublicProfile.mockResolvedValue({
+      id: 'user-1',
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+    })
+    mockGetFollowers.mockResolvedValue({ followers: [], pagination: { total: 0 } })
+    mockGetFollowing.mockResolvedValue({ following: [], pagination: { total: 0 } })
+
+    renderPublicProfile('user-1')
+    const moreBtn = await screen.findByRole('button', { name: 'More profile options' })
+    fireEvent.click(moreBtn)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Block user' }))
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Block Ada Lovelace?')
+    fireEvent.click(screen.getByRole('button', { name: 'Block user' }))
+
+    await waitFor(() => expect(blockUser).toHaveBeenCalledWith('user-1'))
+    expect(await screen.findByText('You blocked Ada Lovelace')).toBeInTheDocument()
   })
 })

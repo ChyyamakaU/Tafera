@@ -26,6 +26,8 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.ENUM(
           'spam',
           'harassment',
+          'hate_speech',
+          'scam_fraud',
           'inappropriate_content',
           'impersonation',
           'misinformation',

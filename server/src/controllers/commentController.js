@@ -32,9 +32,11 @@ const createCommentController = ({ commentService }) => ({
   list: asyncHandler(async (req, res) => {
     const { postId } = parsePostId(req.params)
     const filters = parsePaginationQuery(req.query)
+    const viewerUserId = req.auth ? req.auth.userId : null
     const { comments, pagination } = await commentService.listComments(
       postId,
       filters,
+      viewerUserId,
     )
 
     noStore(res).status(200).json({

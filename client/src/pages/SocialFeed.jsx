@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
+import ReportModal from '../components/safety/ReportModal'
+import BlockConfirmModal from '../components/safety/BlockConfirmModal'
 import { useAuth } from '../contexts/AuthContext'
 import {
   createPost,
@@ -27,6 +29,7 @@ import { getErrorMessage } from '../services/errors'
 import { fetchFeaturedDestinations } from '../services/destinations'
 import { fetchPublicTrips } from '../services/trips'
 import { fetchDiscoverTravellers, followUser } from '../services/users'
+import { blockUser } from '../services/safety'
 
 const MAX_POST_IMAGES = 10
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -204,6 +207,8 @@ function PostCard({
   onPostDeleted,
   onUnsaveFromSavedView,
   onSelectLocation,
+  onReportPost,
+  onRequestBlockUser,
   showFollowButton = false,
   followingPending = false,
   onFollowAuthor,
@@ -238,7 +243,25 @@ function PostCard({
   const [isSaved, setIsSaved] = useState(() => Boolean(post.isSaved))
   const [likePending, setLikePending] = useState(false)
   const [savePending, setSavePending] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef(null)
   const isOwner = user?.id === post.author?.id
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const handleOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     setDetail(post)
@@ -597,17 +620,64 @@ function PostCard({
               Delete
             </Button>
           </div>
-        ) : showFollowButton && canWrite && !isOwner && post.author?.id && !post.isFollowingAuthor ? (
-          <button
-            type="button"
-            disabled={followingPending}
-            onClick={() => onFollowAuthor?.(post.author.id)}
-            aria-label={`Follow ${post.author.fullName}`}
-            className="shrink-0 rounded-full border border-tafera-primary/30 bg-tafera-primary/5 px-3 py-1 text-xs font-semibold text-tafera-primary transition-colors hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
-          >
-            {followingPending ? 'Following...' : 'Follow'}
-          </button>
-        ) : null}
+        ) : (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {showFollowButton && canWrite && !isOwner && post.author?.id && !post.isFollowingAuthor && (
+              <button
+                type="button"
+                disabled={followingPending}
+                onClick={() => onFollowAuthor?.(post.author.id)}
+                aria-label={`Follow ${post.author.fullName}`}
+                className="shrink-0 rounded-full border border-tafera-primary/30 bg-tafera-primary/5 px-3 py-1 text-xs font-semibold text-tafera-primary transition-colors hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
+              >
+                {followingPending ? 'Following...' : 'Follow'}
+              </button>
+            )}
+            {isAuthenticated && !isOwner && post.author?.id && post.author?.username !== 'tafera' && (
+              <div ref={menuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  aria-label="More options"
+                  aria-haspopup="menu"
+                  aria-expanded={menuOpen}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-bg hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                >
+                  <span aria-hidden="true" className="text-sm font-bold leading-none tracking-widest">•••</span>
+                </button>
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-tafera-border bg-tafera-card py-1 shadow-card"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        onReportPost?.(post)
+                      }}
+                      className="block w-full px-3.5 py-2 text-left text-xs font-medium text-tafera-text transition-colors hover:bg-tafera-surface"
+                    >
+                      Report post
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        onRequestBlockUser?.(post.author)
+                      }}
+                      className="block w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                    >
+                      Block user
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {editing ? (
@@ -905,6 +975,10 @@ export default function SocialFeed() {
   const [highlightedPostId, setHighlightedPostId] = useState(null)
   const [autoOpenTarget, setAutoOpenTarget] = useState(null)
   const [followingUserIds, setFollowingUserIds] = useState({})
+  const [reportTarget, setReportTarget] = useState(null)
+  const [blockTarget, setBlockTarget] = useState(null)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState(null)
   const feedRequestId = useRef(0)
   const highlightTimerRef = useRef(null)
   const postsRef = useRef(posts)
@@ -1145,6 +1219,30 @@ export default function SocialFeed() {
     }
   }
 
+  const removeBlockedUserContent = (blockedUserId) => {
+    setPosts((current) => current.filter((item) => item.author?.id !== blockedUserId))
+    setSavedPosts((current) => current.filter((item) => item.author?.id !== blockedUserId))
+    setDiscovery((current) => ({
+      ...current,
+      travellers: (current.travellers || []).filter((person) => person.id !== blockedUserId),
+    }))
+  }
+
+  const handleConfirmBlock = async () => {
+    if (!blockTarget?.id || blockBusy) return
+    setBlockBusy(true)
+    setBlockError(null)
+    try {
+      await blockUser(blockTarget.id)
+      removeBlockedUserContent(blockTarget.id)
+      setBlockTarget(null)
+    } catch (err) {
+      setBlockError(getErrorMessage(err))
+    } finally {
+      setBlockBusy(false)
+    }
+  }
+
   const submitPost = async (event) => {
     event.preventDefault()
     if (!content.trim()) return
@@ -1336,6 +1434,11 @@ export default function SocialFeed() {
                   }}
                   onUnsaveFromSavedView={handleUnsaveFromSavedView}
                   onSelectLocation={selectLocationFilter}
+                  onReportPost={(target) => setReportTarget(target)}
+                  onRequestBlockUser={(author) => {
+                    setBlockError(null)
+                    setBlockTarget(author)
+                  }}
                 />
               ))}
               {savedPagination?.hasNextPage && (
@@ -1536,6 +1639,11 @@ export default function SocialFeed() {
                   followingPending={Boolean(post.author?.id && followingUserIds[post.author.id])}
                   onFollowAuthor={handleFollowTraveller}
                   onSelectLocation={selectLocationFilter}
+                  onReportPost={(target) => setReportTarget(target)}
+                  onRequestBlockUser={(author) => {
+                    setBlockError(null)
+                    setBlockTarget(author)
+                  }}
                   isHighlighted={highlightedPostId === post.id}
                   autoOpenComments={autoOpenTarget?.postId === post.id ? autoOpenTarget.nonce : 0}
                   onPostUpdated={updateInFeed}
@@ -1648,6 +1756,26 @@ export default function SocialFeed() {
           {discovery.groups.length ? <ul className="space-y-3">{discovery.groups.map((trip) => <li key={trip.id}><Link to={`/trips/${trip.id}`} className="block rounded-md border border-tafera-border bg-tafera-card p-3 hover:ring-1 hover:ring-tafera-primary"><span className="block truncate text-sm font-semibold text-tafera-text">{trip.title}</span><span className="mt-1 block text-xs text-tafera-text-muted">{trip.startDate} – {trip.endDate}</span></Link></li>)}</ul> : <p className="text-sm text-tafera-text-muted">No published group trips to discover yet.</p>}
         </section>
       </aside>}
+      <ReportModal
+        isOpen={Boolean(reportTarget)}
+        targetType="post"
+        targetId={reportTarget?.id}
+        targetUserId={reportTarget?.author?.id || null}
+        targetUserName={reportTarget?.author?.fullName || 'this user'}
+        onClose={() => setReportTarget(null)}
+        onUserBlocked={(blockedId) => removeBlockedUserContent(blockedId)}
+      />
+      <BlockConfirmModal
+        isOpen={Boolean(blockTarget)}
+        userName={blockTarget?.fullName || 'this user'}
+        busy={blockBusy}
+        error={blockError}
+        onConfirm={handleConfirmBlock}
+        onCancel={() => {
+          setBlockTarget(null)
+          setBlockError(null)
+        }}
+      />
     </div>
   )
 }

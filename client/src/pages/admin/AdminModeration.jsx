@@ -10,6 +10,8 @@ const inputClass =
 const REASON_LABELS = {
   spam: 'Spam',
   harassment: 'Harassment',
+  hate_speech: 'Hate speech',
+  scam_fraud: 'Scam or fraud',
   inappropriate_content: 'Inappropriate content',
   impersonation: 'Impersonation',
   misinformation: 'Misinformation',

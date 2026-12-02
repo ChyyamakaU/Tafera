@@ -83,7 +83,7 @@ const createUsersRouter = ({
   )
   router.get('/:userId/followers', followController.followers)
   router.get('/:userId/following', followController.following)
-  router.get('/:userId', controller.publicProfile)
+  router.get('/:userId', optionalAuthenticate, controller.publicProfile)
 
   return router
 }

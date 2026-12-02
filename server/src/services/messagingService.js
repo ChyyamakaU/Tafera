@@ -30,7 +30,9 @@ const {
   ChatRequestDeclinedError,
   ChatRequestActionForbiddenError,
   ChatRequestNotPendingError,
+  UserBlockedMessagingError,
 } = require('../utils/messageErrors')
+const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
 
 const isOfficialSystemUser = (user) => {
   if (!user || typeof user !== 'object') return false
@@ -52,6 +54,7 @@ const createMessagingService = ({
   DirectMessage,
   TourGuideProfile,
   Follow,
+  UserBlock,
   now = () => new Date(),
 } = {}) => {
   const getModels = () => {
@@ -62,6 +65,7 @@ const createMessagingService = ({
         DirectMessage,
         TourGuideProfile: TourGuideProfile ?? null,
         Follow: Follow ?? null,
+        UserBlock: UserBlock ?? null,
       }
     }
     const registry = require('../models')
@@ -74,6 +78,7 @@ const createMessagingService = ({
           ? TourGuideProfile
           : registry.TourGuideProfile,
       Follow: Follow !== undefined ? Follow : registry.Follow,
+      UserBlock: UserBlock !== undefined ? UserBlock : registry.UserBlock,
     }
   }
 
@@ -142,28 +147,36 @@ const createMessagingService = ({
 
   const listConversations = async (userId) => {
     const models = getModels()
-    const rows = await models.Conversation.findAll({
-      where: {
-        [Op.or]: [
-          { participantOneId: userId },
-          { participantTwoId: userId },
+    const [rows, blockedIds] = await Promise.all([
+      models.Conversation.findAll({
+        where: {
+          [Op.or]: [
+            { participantOneId: userId },
+            { participantTwoId: userId },
+          ],
+        },
+        include: [
+          buildParticipantInclude('participantOne', models),
+          buildParticipantInclude('participantTwo', models),
         ],
-      },
-      include: [
-        buildParticipantInclude('participantOne', models),
-        buildParticipantInclude('participantTwo', models),
-      ],
-      order: [
-        ['lastMessageAt', 'DESC'],
-        ['updatedAt', 'DESC'],
-      ],
-    })
+        order: [
+          ['lastMessageAt', 'DESC'],
+          ['updatedAt', 'DESC'],
+        ],
+      }),
+      getBlockedUserIds(userId, { UserBlock: models.UserBlock }),
+    ])
 
     const acceptedRows = []
     const incomingRequestRows = []
     const outgoingRequestRows = []
 
     for (const row of rows) {
+      const otherId =
+        row.participantOneId === userId ? row.participantTwoId : row.participantOneId
+      if (!row.isSystemConversation && otherId && blockedIds.has(otherId)) {
+        continue
+      }
       const status = getConversationStatus(row)
       if (row.isSystemConversation || status === 'accepted') {
         acceptedRows.push(row)
@@ -210,15 +223,25 @@ const createMessagingService = ({
 
   const getUnreadCount = async (userId) => {
     const models = getModels()
-    const userConversations = await models.Conversation.findAll({
-      where: {
-        [Op.or]: [
-          { participantOneId: userId },
-          { participantTwoId: userId },
+    const [userConversations, blockedIds] = await Promise.all([
+      models.Conversation.findAll({
+        where: {
+          [Op.or]: [
+            { participantOneId: userId },
+            { participantTwoId: userId },
+          ],
+        },
+        attributes: [
+          'id',
+          'participantOneId',
+          'participantTwoId',
+          'isSystemConversation',
+          'status',
+          'requestedById',
         ],
-      },
-      attributes: ['id', 'isSystemConversation', 'status', 'requestedById'],
-    })
+      }),
+      getBlockedUserIds(userId, { UserBlock: models.UserBlock }),
+    ])
 
     if (!userConversations.length) {
       return {
@@ -232,6 +255,11 @@ const createMessagingService = ({
     let pendingRequestCount = 0
 
     for (const conv of userConversations) {
+      const otherId =
+        conv.participantOneId === userId ? conv.participantTwoId : conv.participantOneId
+      if (!conv.isSystemConversation && otherId && blockedIds.has(otherId)) {
+        continue
+      }
       const status = getConversationStatus(conv)
       if (conv.isSystemConversation || status === 'accepted') {
         acceptedIds.push(conv.id)
@@ -348,10 +376,23 @@ const createMessagingService = ({
       status === 'pending' &&
       conversation.requestedById !== userId
 
+    const otherParticipantId =
+      conversation.participantOneId === userId
+        ? conversation.participantTwoId
+        : conversation.participantOneId
+    const isBlocked =
+      !conversation.isSystemConversation &&
+      Boolean(
+        await isBlockedBetween(userId, otherParticipantId, {
+          UserBlock: models.UserBlock,
+        }),
+      )
+
     return {
       conversation: toSafeConversation(conversation, {
         viewerUserId: userId,
         unreadCount: isPendingIncoming ? 1 : 0,
+        isBlocked,
       }),
       messages: chronological.map((msg) =>
         toSafeDirectMessage(msg, { viewerUserId: userId }),
@@ -390,6 +431,13 @@ const createMessagingService = ({
 
     if (!recipient || recipient.status !== 'active') {
       throw new RecipientNotFoundError()
+    }
+
+    if (
+      !isOfficialSystemUser(recipient) &&
+      (await isBlockedBetween(senderId, recipientId, { UserBlock: models.UserBlock }))
+    ) {
+      throw new UserBlockedMessagingError()
     }
 
     if (isOfficialSystemUser(recipient)) {
@@ -553,6 +601,10 @@ const createMessagingService = ({
         ? conversation.participantTwoId
         : conversation.participantOneId
 
+    if (await isBlockedBetween(senderId, recipientId, { UserBlock: models.UserBlock })) {
+      throw new UserBlockedMessagingError()
+    }
+
     const [sender, recipient] = await Promise.all([
       models.User.findByPk(senderId),
       models.User.findByPk(recipientId),
@@ -622,6 +674,19 @@ const createMessagingService = ({
       throw new ChatRequestActionForbiddenError()
     }
 
+    const otherParticipantId =
+      conversation.participantOneId === userId
+        ? conversation.participantTwoId
+        : conversation.participantOneId
+    if (
+      nextStatus === 'accepted' &&
+      (await isBlockedBetween(userId, otherParticipantId, {
+        UserBlock: models.UserBlock,
+      }))
+    ) {
+      throw new UserBlockedMessagingError()
+    }
+
     const timestamp = now()
     conversation.status = nextStatus
     conversation.respondedAt = timestamp
@@ -663,8 +728,12 @@ const createMessagingService = ({
 
   const searchRecipients = async (viewerUserId, { search = '', limit = 15 } = {}) => {
     const models = getModels()
+    const blockedIds = await getBlockedUserIds(viewerUserId, {
+      UserBlock: models.UserBlock,
+    })
+    const excludedIds = [viewerUserId, ...blockedIds]
     const where = {
-      id: { [Op.ne]: viewerUserId },
+      id: excludedIds.length > 1 ? { [Op.notIn]: excludedIds } : { [Op.ne]: viewerUserId },
       status: 'active',
       username: { [Op.or]: [{ [Op.is]: null }, { [Op.ne]: OFFICIAL_SYSTEM_USERNAME }] },
     }
@@ -705,7 +774,7 @@ const createMessagingService = ({
 
     return {
       recipients: users
-        .filter((u) => !isOfficialSystemUser(u))
+        .filter((u) => u.id !== viewerUserId && !isOfficialSystemUser(u) && !blockedIds.has(u.id))
         .map((u) => {
           const prefs = normalizeUserPreferences(u.preferences)
           return {

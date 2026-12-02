@@ -11,6 +11,7 @@ const { PUBLIC_DESTINATION_FIELDS } = require('../utils/safeDestination')
 const { toPublicTourGuide } = require('../utils/safeTourGuide')
 const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
+const { getBlockedUserIds } = require('./blockService')
 
 const escapeLikePattern = (value) =>
   String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`)
@@ -43,6 +44,7 @@ const createSearchService = ({
   Destination,
   DestinationImage,
   Follow,
+  UserBlock,
   TourGuideProfile,
 } = {}) => {
   const modelsProvided = Boolean(User || Post || TourGuideProfile)
@@ -57,6 +59,7 @@ const createSearchService = ({
   const destinationImageModel =
     DestinationImage !== undefined ? DestinationImage : loadModel('DestinationImage')
   const followModel = Follow !== undefined ? Follow : loadModel('Follow')
+  const userBlockModel = UserBlock !== undefined ? UserBlock : loadModel('UserBlock')
   const tourGuideModel =
     TourGuideProfile !== undefined ? TourGuideProfile : loadModel('TourGuideProfile')
 
@@ -157,12 +160,15 @@ const createSearchService = ({
       .slice(0, safeLimit)
   }
 
-  const searchTravellers = async ({ query, limit, viewerUserId, followedIds }) => {
+  const searchTravellers = async ({ query, limit, viewerUserId, followedIds, blockedIds = new Set() }) => {
     if (!userModel || typeof userModel.findAll !== 'function') return []
 
     const likeOp = getLikeOperator(userModel)
     const pattern = `%${escapeLikePattern(query)}%`
     const needle = query.toLowerCase()
+
+    const excludedUserIds = new Set(blockedIds)
+    if (viewerUserId) excludedUserIds.add(viewerUserId)
 
     const where = {
       ...activeNonSystemUserWhere,
@@ -175,8 +181,8 @@ const createSearchService = ({
       ],
     }
 
-    if (viewerUserId) {
-      where.id = { [Op.ne]: viewerUserId }
+    if (excludedUserIds.size > 0) {
+      where.id = { [Op.notIn]: [...excludedUserIds] }
     }
 
     const include =
@@ -202,7 +208,7 @@ const createSearchService = ({
     return (rows || [])
       .filter((row) => {
         if (!isNonSystemActiveUser(row)) return false
-        if (viewerUserId && row.id === viewerUserId) return false
+        if (excludedUserIds.has(row.id)) return false
         return (
           includesIgnoreCase(row.fullName, needle) ||
           includesIgnoreCase(row.username, needle) ||
@@ -299,7 +305,7 @@ const createSearchService = ({
     }))
   }
 
-  const searchPosts = async ({ query, limit, viewerUserId }) => {
+  const searchPosts = async ({ query, limit, viewerUserId, blockedIds = new Set() }) => {
     if (!postModel || typeof postModel.findAll !== 'function') return []
 
     const likeOp = getLikeOperator(postModel)
@@ -367,13 +373,18 @@ const createSearchService = ({
       })
     }
 
+    const postWhere = {
+      [Op.or]: [
+        { location: { [likeOp]: pattern } },
+        { content: { [likeOp]: pattern } },
+      ],
+    }
+    if (blockedIds.size > 0) {
+      postWhere.userId = { [Op.notIn]: [...blockedIds] }
+    }
+
     const rows = await postModel.findAll({
-      where: {
-        [Op.or]: [
-          { location: { [likeOp]: pattern } },
-          { content: { [likeOp]: pattern } },
-        ],
-      },
+      where: postWhere,
       attributes: [...PUBLIC_POST_FIELDS],
       include,
       order: [
@@ -387,6 +398,8 @@ const createSearchService = ({
       .filter((row) => {
         if (!row) return false
         if (row.author && !isNonSystemActiveUser(row.author)) return false
+        const authorId = row.author?.id || row.userId
+        if (authorId && blockedIds.has(authorId)) return false
         return (
           includesIgnoreCase(row.location, needle) ||
           includesIgnoreCase(row.content, needle)
@@ -407,7 +420,7 @@ const createSearchService = ({
     return enrichPostEngagement(matched, viewerUserId)
   }
 
-  const searchGuides = async ({ query, limit }) => {
+  const searchGuides = async ({ query, limit, blockedIds = new Set() }) => {
     if (!tourGuideModel || typeof tourGuideModel.findAll !== 'function') return []
 
     const likeOp = getLikeOperator(tourGuideModel)
@@ -446,11 +459,16 @@ const createSearchService = ({
         ]
       : []
 
+    const guideWhere = {
+      verificationStatus: 'verified',
+      [Op.or]: orConditions,
+    }
+    if (blockedIds.size > 0) {
+      guideWhere.userId = { [Op.notIn]: [...blockedIds] }
+    }
+
     const rows = await tourGuideModel.findAll({
-      where: {
-        verificationStatus: 'verified',
-        [Op.or]: orConditions,
-      },
+      where: guideWhere,
       include,
       order: [
         ['verifiedAt', 'DESC'],
@@ -464,6 +482,8 @@ const createSearchService = ({
       .filter((row) => {
         if (!row || row.verificationStatus !== 'verified') return false
         if (row.user && !isNonSystemActiveUser(row.user)) return false
+        const guideUserId = row.userId || row.user?.id
+        if (guideUserId && blockedIds.has(guideUserId)) return false
         const specialties = Array.isArray(row.specialties) ? row.specialties : []
         const languages = Array.isArray(row.languages) ? row.languages : []
         return (
@@ -512,19 +532,20 @@ const createSearchService = ({
     const includePosts = safeType === 'all' || safeType === 'posts'
     const includeGuides = safeType === 'all' || safeType === 'guides'
 
-    const followedIds = includeTravellers
-      ? await getFollowedUserIds(viewerUserId)
-      : new Set()
+    const [followedIds, blockedIds] = await Promise.all([
+      includeTravellers ? getFollowedUserIds(viewerUserId) : Promise.resolve(new Set()),
+      getBlockedUserIds(viewerUserId, { UserBlock: userBlockModel }),
+    ])
 
     const [travellers, posts, guides] = await Promise.all([
       includeTravellers
-        ? searchTravellers({ query, limit: safeLimit, viewerUserId, followedIds })
+        ? searchTravellers({ query, limit: safeLimit, viewerUserId, followedIds, blockedIds })
         : Promise.resolve([]),
       includePosts
-        ? searchPosts({ query, limit: safeLimit, viewerUserId })
+        ? searchPosts({ query, limit: safeLimit, viewerUserId, blockedIds })
         : Promise.resolve([]),
       includeGuides
-        ? searchGuides({ query, limit: safeLimit })
+        ? searchGuides({ query, limit: safeLimit, blockedIds })
         : Promise.resolve([]),
     ])
 

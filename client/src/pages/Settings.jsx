@@ -14,6 +14,7 @@ import {
   fetchSettings,
   updateSettings,
 } from '../services/settings'
+import { fetchBlockedUsers, unblockUser } from '../services/safety'
 
 const SECTIONS = [
   { id: 'account', label: 'Account & Security' },
@@ -81,6 +82,9 @@ export default function Settings() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [blockedUsers, setBlockedUsers] = useState([])
+  const [blockedLoading, setBlockedLoading] = useState(true)
+  const [unblockingId, setUnblockingId] = useState(null)
 
   // Preferences form state
   const [privacyForm, setPrivacyForm] = useState({
@@ -159,9 +163,38 @@ export default function Settings() {
     }
   }, [])
 
+  const loadBlockedUsers = useCallback(async () => {
+    setBlockedLoading(true)
+    try {
+      const users = await fetchBlockedUsers()
+      setBlockedUsers(Array.isArray(users) ? users : [])
+    } catch {
+      // Non-fatal: keep privacy preferences usable even if blocked list fails to load.
+    } finally {
+      setBlockedLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     loadSettings()
-  }, [loadSettings])
+    loadBlockedUsers()
+  }, [loadSettings, loadBlockedUsers])
+
+  const handleUnblockUser = async (target) => {
+    if (!target?.id || unblockingId === target.id) return
+    setUnblockingId(target.id)
+    setError(null)
+    setNotice(null)
+    try {
+      await unblockUser(target.id)
+      setBlockedUsers((current) => current.filter((item) => item.id !== target.id))
+      setNotice(`Unblocked ${target.fullName || 'user'}.`)
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setUnblockingId(null)
+    }
+  }
 
   useEffect(() => {
     const requestedSection = resolveSectionFromLocation(location)
@@ -743,6 +776,73 @@ export default function Settings() {
                     {savingSection === 'privacy' ? 'Saving...' : 'Save Privacy Settings'}
                   </Button>
                 </form>
+
+                <div className="mt-8 border-t border-tafera-border pt-6">
+                  <h3 className="font-heading text-base font-bold text-tafera-text">
+                    Blocked accounts
+                  </h3>
+                  <p className="mt-1 text-xs text-tafera-text-muted">
+                    Blocked members cannot view your profile, posts, or message you, and their content is hidden from you.
+                  </p>
+                  {blockedLoading ? (
+                    <div className="mt-3 h-14 animate-pulse rounded-xl bg-tafera-card" />
+                  ) : blockedUsers.length === 0 ? (
+                    <p
+                      data-testid="blocked-accounts-empty"
+                      className="mt-3 rounded-xl border border-dashed border-tafera-border bg-tafera-card px-4 py-4 text-sm text-tafera-text-muted"
+                    >
+                      You haven&apos;t blocked anyone.
+                    </p>
+                  ) : (
+                    <ul
+                      data-testid="blocked-accounts-list"
+                      className="mt-3 divide-y divide-tafera-border rounded-xl border border-tafera-border bg-tafera-card"
+                    >
+                      {blockedUsers.map((person) => (
+                        <li
+                          key={person.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            {person.profileImage ? (
+                              <img
+                                src={person.profileImage}
+                                alt=""
+                                className="h-9 w-9 shrink-0 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tafera-surface text-xs font-semibold text-tafera-primary"
+                              >
+                                {(person.fullName || 'T').slice(0, 1).toUpperCase()}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-tafera-text">
+                                {person.fullName}
+                              </p>
+                              {person.username && (
+                                <p className="truncate text-xs text-tafera-text-muted">
+                                  @{person.username}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={unblockingId === person.id}
+                            onClick={() => handleUnblockUser(person)}
+                          >
+                            {unblockingId === person.id ? 'Unblocking...' : 'Unblock'}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </section>
 
               {/* 4. Notifications */}

@@ -10,6 +10,7 @@ const { PUBLIC_POST_FIELDS, toPost } = require('../utils/safePost')
 const { PUBLIC_PROFILE_QUERY_ATTRIBUTES } = require('../utils/safeUser')
 const { OFFICIAL_SYSTEM_USERNAME } = require('../utils/safeMessage')
 const { SYSTEM_USER_EMAIL } = require('./welcomeMessageService')
+const { getBlockedUserIds, isBlockedBetween } = require('./blockService')
 const {
   createNotificationCreationService,
 } = require('./notificationCreationService')
@@ -35,6 +36,7 @@ const createPostService = ({
   PostLike,
   SavedPost,
   Follow,
+  UserBlock,
   Notification,
   notificationCreationService,
 } = {}) => {
@@ -54,6 +56,8 @@ const createPostService = ({
   const postLikeModel = PostLike || (Post ? null : require('../models').PostLike)
   const savedPostModel = SavedPost || (Post ? null : require('../models').SavedPost)
   const followModel = Follow || require('../models').Follow
+  const userBlockModel =
+    UserBlock !== undefined ? UserBlock : Post ? null : require('../models').UserBlock
   const notifications =
     notificationCreationService ||
     (Notification
@@ -267,6 +271,15 @@ const createPostService = ({
       throw new PostNotFoundError()
     }
 
+    if (
+      viewerUserId &&
+      serialized.author?.id &&
+      serialized.author.id !== viewerUserId &&
+      (await isBlockedBetween(viewerUserId, serialized.author.id, { UserBlock: userBlockModel }))
+    ) {
+      throw new PostNotFoundError()
+    }
+
     return serialized
   }
 
@@ -295,9 +308,15 @@ const createPostService = ({
     followedAuthorIds = null,
     excludeSystemAuthor = false,
     locationFilter = null,
+    blockedUserIds = null,
   }) => {
+    const effectiveWhere = { ...where }
+    if (blockedUserIds && blockedUserIds.size > 0 && !effectiveWhere.userId) {
+      effectiveWhere.userId = { [Op.notIn]: [...blockedUserIds] }
+    }
+
     const { count, rows } = await postModel.findAndCountAll({
-      where,
+      where: effectiveWhere,
       attributes: [...PUBLIC_POST_FIELDS],
       include: [
         authorIncludeOverride,
@@ -322,6 +341,13 @@ const createPostService = ({
           )
         })
       : rows
+
+    if (blockedUserIds && blockedUserIds.size > 0) {
+      filteredRows = filteredRows.filter((row) => {
+        const authorId = row?.author?.id || row?.userId
+        return !authorId || !blockedUserIds.has(authorId)
+      })
+    }
 
     if (locationFilter) {
       const needle = locationFilter.toLowerCase()
@@ -360,10 +386,22 @@ const createPostService = ({
     return follows.map((follow) => follow.followingId).filter(Boolean)
   }
 
-  const listPosts = async (filters, viewerUserId = null) =>
-    listVisiblePosts({ where: {}, filters, viewerUserId })
+  const listPosts = async (filters, viewerUserId = null) => {
+    const blockedUserIds = viewerUserId
+      ? await getBlockedUserIds(viewerUserId, { UserBlock: userBlockModel })
+      : null
+    return listVisiblePosts({ where: {}, filters, viewerUserId, blockedUserIds })
+  }
 
   const listUserPosts = async (userId, filters, viewerUserId = null) => {
+    if (
+      viewerUserId &&
+      viewerUserId !== userId &&
+      (await isBlockedBetween(viewerUserId, userId, { UserBlock: userBlockModel }))
+    ) {
+      throw new ProfileNotFoundError()
+    }
+
     const user = await userModel.findOne({
       where: { id: userId, status: 'active' },
       attributes: ['id'],
@@ -377,7 +415,11 @@ const createPostService = ({
   }
 
   const listFollowingPosts = async (followerId, filters) => {
-    const followedIds = await getActiveFollowedIds(followerId)
+    const [rawFollowedIds, blockedUserIds] = await Promise.all([
+      getActiveFollowedIds(followerId),
+      getBlockedUserIds(followerId, { UserBlock: userBlockModel }),
+    ])
+    const followedIds = rawFollowedIds.filter((id) => !blockedUserIds.has(id))
 
     if (followedIds.length === 0) {
       return {
@@ -395,6 +437,7 @@ const createPostService = ({
       filters,
       viewerUserId: followerId,
       followedAuthorIds: new Set(followedIds),
+      blockedUserIds,
     })
   }
 
@@ -405,7 +448,11 @@ const createPostService = ({
       page: filters.page || 1,
       limit: filters.limit || 20,
     }
-    const followedIds = await getActiveFollowedIds(viewerUserId)
+    const [rawFollowedIds, blockedUserIds] = await Promise.all([
+      getActiveFollowedIds(viewerUserId),
+      getBlockedUserIds(viewerUserId, { UserBlock: userBlockModel }),
+    ])
+    const followedIds = rawFollowedIds.filter((id) => !blockedUserIds.has(id))
     const followedAuthorIds = new Set(followedIds)
     const locationWhere = buildLocationWhere(locationFilter)
 
@@ -418,16 +465,20 @@ const createPostService = ({
         followedAuthorIds,
         excludeSystemAuthor: true,
         locationFilter,
+        blockedUserIds,
       })
     }
 
-    const authorIds = [...new Set([...followedIds, viewerUserId])]
+    const authorIds = [...new Set([...followedIds, viewerUserId])].filter(
+      (id) => !blockedUserIds.has(id),
+    )
     return listVisiblePosts({
       where: { userId: { [Op.in]: authorIds }, ...locationWhere },
       filters: paginationFilters,
       viewerUserId,
       followedAuthorIds,
       locationFilter,
+      blockedUserIds,
     })
   }
 
@@ -472,6 +523,14 @@ const createPostService = ({
   const likePost = async (userId, postId) => {
     const post = await assertVisiblePostExists(postId)
     const recipientId = post.userId || post.author?.id || null
+
+    if (
+      recipientId &&
+      recipientId !== userId &&
+      (await isBlockedBetween(userId, recipientId, { UserBlock: userBlockModel }))
+    ) {
+      throw new PostNotFoundError()
+    }
 
     try {
       await postLikeModel.findOrCreate({
@@ -531,7 +590,15 @@ const createPostService = ({
   }
 
   const savePost = async (userId, postId) => {
-    await assertVisiblePostExists(postId)
+    const post = await assertVisiblePostExists(postId)
+    const authorId = post.userId || post.author?.id || null
+    if (
+      authorId &&
+      authorId !== userId &&
+      (await isBlockedBetween(userId, authorId, { UserBlock: userBlockModel }))
+    ) {
+      throw new PostNotFoundError()
+    }
 
     try {
       await savedPostModel.findOrCreate({

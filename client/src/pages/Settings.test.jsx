@@ -15,6 +15,7 @@ import {
   fetchMyIdentityVerification,
   submitIdentityVerification,
 } from '../services/identityVerification'
+import { fetchBlockedUsers, unblockUser } from '../services/safety'
 
 vi.mock('../services/settings', () => ({
   changePassword: vi.fn(),
@@ -27,6 +28,11 @@ vi.mock('../services/settings', () => ({
 vi.mock('../services/identityVerification', () => ({
   fetchMyIdentityVerification: vi.fn(),
   submitIdentityVerification: vi.fn(),
+}))
+
+vi.mock('../services/safety', () => ({
+  fetchBlockedUsers: vi.fn(),
+  unblockUser: vi.fn(),
 }))
 
 const sampleSettings = {
@@ -98,6 +104,8 @@ beforeEach(() => {
     maskedNin: '*******4321',
     rejectionReason: null,
   })
+  fetchBlockedUsers.mockResolvedValue([])
+  unblockUser.mockResolvedValue({ blocked: false })
 })
 
 describe('Settings page', () => {
@@ -275,5 +283,29 @@ describe('Settings page', () => {
       name: 'Verification & Credentials',
     })
     expect(verificationTab).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('lists blocked accounts inside Privacy & Safety and allows one-click Unblock', async () => {
+    fetchBlockedUsers.mockResolvedValueOnce([
+      {
+        id: 'blocked-user-1',
+        fullName: 'Blocked Traveller',
+        username: 'blocked_trv',
+        blockedAt: '2026-11-29T10:00:00.000Z',
+      },
+    ])
+
+    renderSettings({}, '/settings#privacy')
+
+    const blockedList = await screen.findByTestId('blocked-accounts-list')
+    expect(blockedList).toHaveTextContent('Blocked Traveller')
+    expect(blockedList).toHaveTextContent('@blocked_trv')
+
+    fireEvent.click(within(blockedList).getByRole('button', { name: 'Unblock' }))
+
+    await waitFor(() => expect(unblockUser).toHaveBeenCalledWith('blocked-user-1'))
+    expect(await screen.findByTestId('blocked-accounts-empty')).toHaveTextContent(
+      /haven't blocked anyone/i,
+    )
   })
 })

@@ -12,16 +12,20 @@ const {
 const {
   createNotificationCreationService,
 } = require('./notificationCreationService')
+const { isBlockedBetween } = require('./blockService')
 
 const createFollowService = ({
   Follow,
   User,
+  UserBlock,
   Notification,
   sequelize,
   notificationCreationService,
 } = {}) => {
   const followModel = Follow || require('../models').Follow
   const userModel = User || require('../models').User
+  const userBlockModel =
+    UserBlock !== undefined ? UserBlock : Follow ? null : require('../models').UserBlock
   const database =
     sequelize || followModel.sequelize || require('../models').sequelize
   const notifications =
@@ -124,6 +128,10 @@ const createFollowService = ({
 
   const createFollow = async (followerId, followingId) => {
     assertNotSelf(followerId, followingId)
+
+    if (await isBlockedBetween(followerId, followingId, { UserBlock: userBlockModel })) {
+      throw new ProfileNotFoundError()
+    }
 
     const target = await findVisibleProfile(followingId)
 

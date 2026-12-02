@@ -76,7 +76,7 @@ const createPostsRouter = ({
   // Comment routes are nested under their post. They are registered before
   // the parameterized post routes so the intent of the path hierarchy is
   // explicit.
-  router.get('/:postId/comments', commentController.list)
+  router.get('/:postId/comments', optionalAuthenticate, commentController.list)
   router.post(
     '/:postId/comments',
     ...protectWrite,

@@ -114,7 +114,8 @@ const createProfileController = ({ profileService, commentService, cloudinaryCli
 
   publicProfile: asyncHandler(async (req, res) => {
     const { userId } = parseUserId(req.params)
-    const profile = await profileService.getPublicProfile(userId)
+    const viewerUserId = req.auth ? req.auth.userId : null
+    const profile = await profileService.getPublicProfile(userId, viewerUserId)
 
     noStore(res).status(200).json({
       data: { user: profile },

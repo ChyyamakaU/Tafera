@@ -6,6 +6,8 @@ import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
+import ReportModal from '../components/safety/ReportModal'
+import BlockConfirmModal from '../components/safety/BlockConfirmModal'
 import {
   getPublicProfile,
   followUser,
@@ -13,6 +15,7 @@ import {
   getFollowers,
   getFollowing,
 } from '../services/users'
+import { blockUser } from '../services/safety'
 import { getErrorMessage } from '../services/errors'
 
 const isAlreadyFollowingError = (err) =>
@@ -38,7 +41,46 @@ export default function PublicProfile() {
   const [followNotice, setFollowNotice] = useState(null)
   const [followLoading, setFollowLoading] = useState(false)
   const [connectionsModal, setConnectionsModal] = useState({ open: false, type: 'followers' })
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [blockOpen, setBlockOpen] = useState(false)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState(null)
+  const [blockedSuccess, setBlockedSuccess] = useState(false)
+  const menuRef = useRef(null)
   const loadVersionRef = useRef(0)
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const handleOutside = (event) => {
+      if (!menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [menuOpen])
+
+  const handleConfirmBlock = async () => {
+    const targetId = profile?.id || userId
+    if (!targetId || blockBusy) return
+    setBlockBusy(true)
+    setBlockError(null)
+    try {
+      await blockUser(targetId)
+      setBlockOpen(false)
+      setBlockedSuccess(true)
+    } catch (err) {
+      setBlockError(getErrorMessage(err))
+    } finally {
+      setBlockBusy(false)
+    }
+  }
 
   const isOwner = isAuthenticated && user && user.id === userId
 
@@ -156,6 +198,35 @@ export default function PublicProfile() {
           <p className="mt-2 text-tafera-text-muted">
             Please wait while we load the profile.
           </p>
+        </div>
+      </div>
+    )
+  }
+
+  if (blockedSuccess) {
+    return (
+      <div className="app-container max-w-xl py-20 text-center">
+        <div
+          role="status"
+          className="rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-soft sm:p-8"
+        >
+          <h1 className="font-heading text-xl font-bold text-tafera-text">
+            You blocked {profile?.fullName || 'this user'}
+          </h1>
+          <p className="mt-2 text-sm text-tafera-text-muted">
+            Their posts, profile, and messages are now hidden from you — and yours from them.
+            You can manage blocked accounts anytime in Settings.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link to="/feed">
+              <Button size="sm">Back to feed</Button>
+            </Link>
+            <Link to="/settings#privacy">
+              <Button size="sm" variant="outline">
+                Privacy &amp; Safety
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     )
@@ -295,6 +366,50 @@ export default function PublicProfile() {
                       Message
                     </Link>
                   )
+                )}
+                {profile.username !== 'tafera' && (
+                  <div ref={menuRef} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setMenuOpen((prev) => !prev)}
+                      aria-label="More profile options"
+                      aria-haspopup="menu"
+                      aria-expanded={menuOpen}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-tafera-border bg-tafera-card text-tafera-text-muted transition-colors hover:bg-tafera-surface hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                    >
+                      <span aria-hidden="true" className="text-sm font-bold leading-none tracking-widest">•••</span>
+                    </button>
+                    {menuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-tafera-border bg-tafera-card py-1 shadow-card"
+                      >
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false)
+                            setReportOpen(true)
+                          }}
+                          className="block w-full px-3.5 py-2 text-left text-xs font-medium text-tafera-text transition-colors hover:bg-tafera-surface"
+                        >
+                          Report user
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setMenuOpen(false)
+                            setBlockError(null)
+                            setBlockOpen(true)
+                          }}
+                          className="block w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                        >
+                          Block user
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </>
             )}
@@ -445,6 +560,32 @@ export default function PublicProfile() {
         onFollowingChanged={(delta) => {
           setFollowingTotal((count) => Math.max(0, count + delta))
           loadProfile({ showLoading: false })
+        }}
+      />
+
+      <ReportModal
+        isOpen={reportOpen}
+        targetType="user"
+        targetId={profile.id || userId}
+        targetLabel={profile.fullName || 'user'}
+        targetUserId={profile.id || userId}
+        targetUserName={profile.fullName || 'this user'}
+        onClose={() => setReportOpen(false)}
+        onUserBlocked={() => {
+          setReportOpen(false)
+          setBlockedSuccess(true)
+        }}
+      />
+
+      <BlockConfirmModal
+        isOpen={blockOpen}
+        userName={profile.fullName || 'this user'}
+        busy={blockBusy}
+        error={blockError}
+        onConfirm={handleConfirmBlock}
+        onCancel={() => {
+          setBlockOpen(false)
+          setBlockError(null)
         }}
       />
 

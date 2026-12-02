@@ -4,7 +4,11 @@ import { useAuth } from '../contexts/AuthContext'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
+import ReportModal from '../components/safety/ReportModal'
+import BlockConfirmModal from '../components/safety/BlockConfirmModal'
 import { getFollowers, getFollowing, getPublicProfile } from '../services/users'
+import { blockUser } from '../services/safety'
+import { getErrorMessage } from '../services/errors'
 import {
   fetchConversations,
   fetchConversationMessages,
@@ -117,6 +121,44 @@ export default function Inbox() {
   const [threadLoading, setThreadLoading] = useState(false)
   const [threadError, setThreadError] = useState(null)
   const [respondingAction, setRespondingAction] = useState(null)
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false)
+  const [reportTarget, setReportTarget] = useState(null)
+  const [blockTarget, setBlockTarget] = useState(null)
+  const [blockBusy, setBlockBusy] = useState(false)
+  const [blockError, setBlockError] = useState(null)
+  const [blockedUserIds, setBlockedUserIds] = useState({})
+  const headerMenuRef = useRef(null)
+
+  useEffect(() => {
+    if (!headerMenuOpen) return undefined
+    const handleOutside = (event) => {
+      if (!headerMenuRef.current?.contains(event.target)) setHeaderMenuOpen(false)
+    }
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') setHeaderMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEsc)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEsc)
+    }
+  }, [headerMenuOpen])
+
+  const handleConfirmBlock = async () => {
+    if (!blockTarget?.id || blockBusy) return
+    setBlockBusy(true)
+    setBlockError(null)
+    try {
+      await blockUser(blockTarget.id)
+      setBlockedUserIds((current) => ({ ...current, [blockTarget.id]: true }))
+      setBlockTarget(null)
+    } catch (err) {
+      setBlockError(getErrorMessage(err))
+    } finally {
+      setBlockBusy(false)
+    }
+  }
 
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -672,6 +714,11 @@ export default function Inbox() {
     : selectedSummary?.otherParticipant
 
   const isSystemThread = Boolean(selectedSummary?.isSystemConversation)
+  const isBlockedThread = Boolean(
+    selectedSummary?.isBlocked ||
+      activeConversation?.isBlocked ||
+      (headerParticipant?.id && blockedUserIds[headerParticipant.id]),
+  )
   const isIncomingPending =
     !isSystemThread &&
     selectedSummary?.status === 'pending' &&
@@ -909,6 +956,52 @@ export default function Inbox() {
                       </div>
                     </div>
                   </div>
+                  {!isSystemThread && headerParticipant?.id && !headerParticipant?.isOfficialSystem && (
+                    <div ref={headerMenuRef} className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setHeaderMenuOpen((prev) => !prev)}
+                        aria-label="Conversation options"
+                        aria-haspopup="menu"
+                        aria-expanded={headerMenuOpen}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                      >
+                        <span aria-hidden="true" className="text-sm font-bold leading-none tracking-widest">•••</span>
+                      </button>
+                      {headerMenuOpen && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-tafera-border bg-tafera-card py-1 shadow-card"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setHeaderMenuOpen(false)
+                              setReportTarget(headerParticipant)
+                            }}
+                            className="block w-full px-3.5 py-2 text-left text-xs font-medium text-tafera-text transition-colors hover:bg-tafera-surface"
+                          >
+                            Report user
+                          </button>
+                          {!isBlockedThread && (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              onClick={() => {
+                                setHeaderMenuOpen(false)
+                                setBlockError(null)
+                                setBlockTarget(headerParticipant)
+                              }}
+                              className="block w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                            >
+                              Block user
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
@@ -982,6 +1075,20 @@ export default function Inbox() {
                         className="font-semibold text-tafera-primary hover:underline"
                       >
                         Settings
+                      </Link>
+                      .
+                    </div>
+                  ) : isBlockedThread ? (
+                    <div
+                      data-testid="blocked-thread-notice"
+                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                    >
+                      Messaging is disabled because this user is blocked. Manage blocked accounts in{' '}
+                      <Link
+                        to="/settings#privacy"
+                        className="font-semibold text-tafera-primary hover:underline"
+                      >
+                        Settings → Privacy &amp; Safety
                       </Link>
                       .
                     </div>
@@ -1198,6 +1305,31 @@ export default function Inbox() {
           </div>
         </div>
       )}
+
+      <ReportModal
+        isOpen={Boolean(reportTarget)}
+        targetType="user"
+        targetId={reportTarget?.id}
+        targetLabel={reportTarget?.fullName || 'user'}
+        targetUserId={reportTarget?.id || null}
+        targetUserName={reportTarget?.fullName || 'this user'}
+        onClose={() => setReportTarget(null)}
+        onUserBlocked={(blockedId) =>
+          setBlockedUserIds((current) => ({ ...current, [blockedId]: true }))
+        }
+      />
+
+      <BlockConfirmModal
+        isOpen={Boolean(blockTarget)}
+        userName={blockTarget?.fullName || 'this user'}
+        busy={blockBusy}
+        error={blockError}
+        onConfirm={handleConfirmBlock}
+        onCancel={() => {
+          setBlockTarget(null)
+          setBlockError(null)
+        }}
+      />
     </section>
   )
 }

@@ -16,6 +16,8 @@ const REPORT_TARGET_TYPES = Object.freeze(['user', 'post', 'comment', 'trip'])
 const REPORT_REASONS = Object.freeze([
   'spam',
   'harassment',
+  'hate_speech',
+  'scam_fraud',
   'inappropriate_content',
   'impersonation',
   'misinformation',
@@ -112,7 +114,13 @@ const updateReportStatusSchema = z.object({
   resolutionNote: optionalResolutionNoteSchema,
 })
 
-const parseCreateReport = (input) => parseWith(createReportSchema, input)
+const parseCreateReport = (input) => {
+  if (input && typeof input === 'object' && input.description === undefined && input.details !== undefined) {
+    const { details, ...rest } = input
+    return parseWith(createReportSchema, { ...rest, description: details })
+  }
+  return parseWith(createReportSchema, input)
+}
 const parseReportId = (input) => parseWith(reportIdParamsSchema, input)
 const parseReportListQuery = (input) => parseWith(reportListQuerySchema, input)
 const parseReporterReportListQuery = (input) =>

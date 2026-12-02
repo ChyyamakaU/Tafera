@@ -92,9 +92,10 @@ const createReportService = ({
       throw new ReportInvalidTargetTypeError()
     }
 
+    const attributes = targetType === 'user' ? ['id'] : ['id', 'userId']
     const target = await model.findOne({
       where: { id: targetId },
-      attributes: ['id'],
+      attributes,
     })
 
     if (!target) {
@@ -109,7 +110,14 @@ const createReportService = ({
       throw new ReportSelfReportError()
     }
 
-    await assertTargetExists(input.targetType, input.targetId)
+    const target = await assertTargetExists(input.targetType, input.targetId)
+    if (
+      (input.targetType === 'post' || input.targetType === 'comment') &&
+      target.userId &&
+      target.userId === reporterId
+    ) {
+      throw new ReportSelfReportError()
+    }
 
     let report
 
