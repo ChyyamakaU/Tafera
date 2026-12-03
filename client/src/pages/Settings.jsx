@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import FeedbackModal from '../components/common/FeedbackModal'
 import { VerifiedGuideBadge } from '../components/common/VerifiedBadge'
 import IdentityVerificationSection from '../components/profile/IdentityVerificationSection'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
@@ -124,6 +125,7 @@ export default function Settings() {
   const [deleteError, setDeleteError] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   const hydrateForms = (data) => {
     setSettings(data)
@@ -1076,8 +1078,42 @@ export default function Settings() {
                   </div>
                 </div>
               </section>
+
+              {/* Beta Feedback & Support */}
+              <section
+                aria-label="Beta Feedback & Support"
+                data-testid="settings-beta-feedback-card"
+                className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+                      Public Beta
+                    </p>
+                    <h2 className="mt-0.5 font-heading text-lg font-bold text-tafera-text">
+                      Beta Feedback &amp; Support
+                    </h2>
+                    <p className="mt-1 text-xs text-tafera-text-muted">
+                      Spot a bug or have an idea to make Tafera better? Send feedback directly to
+                      our team.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setFeedbackOpen(true)}
+                  >
+                    Send feedback / Report a bug
+                  </Button>
+                </div>
+              </section>
             </div>
           </div>
+
+        <FeedbackModal
+          isOpen={feedbackOpen}
+          onClose={() => setFeedbackOpen(false)}
+        />
 
         {/* Password-confirmed Delete Account Modal */}
         {deleteModalOpen && (

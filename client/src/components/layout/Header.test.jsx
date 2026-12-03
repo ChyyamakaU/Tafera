@@ -489,4 +489,29 @@ describe('Header logout', () => {
     expect(mobileSearch).toHaveAttribute('href', '/search')
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
+
+  it('keeps the top header bars free of feedback buttons while offering feedback inside the mobile drawer', () => {
+    renderWithAuth({
+      isAuthenticated: true,
+      isEmailVerified: true,
+      isLoading: false,
+      user: { id: '1', fullName: 'Adaeze Nwosu', email: 'adaeze@example.com', role: 'user' },
+    })
+
+    const desktopBar = screen.getByTestId('desktop-header-bar')
+    const mobileBar = screen.getByTestId('mobile-header-bar')
+
+    expect(
+      within(desktopBar).queryByRole('button', { name: /feedback|bug/i }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(mobileBar).queryByRole('button', { name: /feedback|bug/i }),
+    ).not.toBeInTheDocument()
+
+    // Opening mobile drawer exposes the feedback trigger
+    fireEvent.click(within(mobileBar).getByRole('button', { name: 'Toggle navigation menu' }))
+    expect(
+      screen.getByRole('button', { name: 'Send feedback / Report a bug' }),
+    ).toBeInTheDocument()
+  })
 })

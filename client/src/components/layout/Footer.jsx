@@ -1,3 +1,7 @@
+import { useContext, useState } from 'react'
+import { AuthContext } from '../../contexts/AuthContext'
+import FeedbackModal from '../common/FeedbackModal'
+
 const FOOTER_LINKS = [
   { to: '/about', label: 'About' },
   { to: '/trust-and-safety', label: 'Trust and Safety' },
@@ -7,6 +11,10 @@ const FOOTER_LINKS = [
 ]
 
 export default function Footer() {
+  const auth = useContext(AuthContext)
+  const isAuthenticated = Boolean(auth?.isAuthenticated)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+
   return (
     <footer className="mt-auto border-t border-tafera-border bg-tafera-surface transition-colors">
       <div className="app-container">
@@ -21,7 +29,7 @@ export default function Footer() {
             </p>
           </div>
           <nav aria-label="Footer navigation" className="w-full md:w-auto">
-            <ul className="flex flex-wrap gap-x-5 gap-y-2.5 md:gap-6">
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-6">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.to}>
                   <a
@@ -32,10 +40,26 @@ export default function Footer() {
                   </a>
                 </li>
               ))}
+              {isAuthenticated && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setFeedbackOpen(true)}
+                    className="text-sm font-medium text-tafera-primary transition-colors hover:underline"
+                  >
+                    Send feedback
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
         </div>
       </div>
+
+      <FeedbackModal
+        isOpen={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+      />
     </footer>
   )
 }

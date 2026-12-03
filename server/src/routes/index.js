@@ -19,6 +19,7 @@ const messagesRouter = require('./messages')
 const searchRouter = require('./search')
 const blocksRouter = require('./blocks')
 const reportsRouter = require('./reports')
+const feedbackRouter = require('./feedback')
 const adminRouter = require('./admin')
 
 const CHECK_TIMEOUT_MS = 2000
@@ -62,6 +63,7 @@ router.use('/messages', messagesRouter)
 router.use('/search', searchRouter)
 router.use('/blocks', blocksRouter)
 router.use('/reports', reportsRouter)
+router.use('/feedback', feedbackRouter)
 router.use('/admin', adminRouter)
 
 // Liveness: the process is up. This must not depend on PostgreSQL or Redis.

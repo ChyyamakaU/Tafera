@@ -36,17 +36,20 @@ import AdminTrips from './pages/admin/AdminTrips'
 import AdminTourGuides from './pages/admin/AdminTourGuides'
 import AdminIdentityVerifications from './pages/admin/AdminIdentityVerifications'
 import AdminSafetyAlerts from './pages/admin/AdminSafetyAlerts'
+import AdminFeedback from './pages/admin/AdminFeedback'
 import Notifications from './pages/Notifications'
 import Inbox from './pages/Inbox'
 import Search from './pages/Search'
 import NotFound from './pages/NotFound'
+import ErrorBoundary from './components/common/ErrorBoundary'
 import { RequireAdmin, RequireAuth } from './components/auth/RequireAuth'
 import { RequireVerifiedEmail } from './components/auth/RequireVerifiedEmail'
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Layout />}>
+    <ErrorBoundary>
+      <Routes>
+        <Route path="/" element={<Layout />}>
         <Route index element={<HomeRoute />} />
         <Route path="destinations" element={<Destinations />} />
         <Route path="trips" element={<RequireVerifiedEmail><Trips /></RequireVerifiedEmail>} />
@@ -78,30 +81,33 @@ function App() {
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
         <Route path="users/:userId" element={<PublicProfile />} />
         <Route path="users/:userId/followers" element={<FollowList />} />
-        <Route path="users/:userId/following" element={<FollowList />} />
-      </Route>
-      <Route
-        path="/admin"
-        element={
-          <RequireVerifiedEmail>
-            <RequireAdmin>
-              <AdminLayout />
-            </RequireAdmin>
-          </RequireVerifiedEmail>
-        }
-      >
-        <Route index element={<AdminOverview />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="destinations" element={<AdminDestinations />} />
-        <Route path="moderation" element={<AdminModeration />} />
-        <Route path="trips" element={<AdminTrips />} />
-        <Route path="tour-guides" element={<AdminTourGuides />} />
-        <Route path="identity-verifications" element={<AdminIdentityVerifications />} />
-        <Route path="safety-alerts" element={<AdminSafetyAlerts />} />
-        <Route path="stories" element={<Admin />} />
-      </Route>
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+          <Route path="users/:userId/following" element={<FollowList />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+        <Route
+          path="/admin"
+          element={
+            <RequireVerifiedEmail>
+              <RequireAdmin>
+                <AdminLayout />
+              </RequireAdmin>
+            </RequireVerifiedEmail>
+          }
+        >
+          <Route index element={<AdminOverview />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="destinations" element={<AdminDestinations />} />
+          <Route path="moderation" element={<AdminModeration />} />
+          <Route path="trips" element={<AdminTrips />} />
+          <Route path="tour-guides" element={<AdminTourGuides />} />
+          <Route path="identity-verifications" element={<AdminIdentityVerifications />} />
+          <Route path="safety-alerts" element={<AdminSafetyAlerts />} />
+          <Route path="feedback" element={<AdminFeedback />} />
+          <Route path="stories" element={<Admin />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </ErrorBoundary>
   )
 }
 

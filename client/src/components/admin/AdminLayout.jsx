@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/admin/tour-guides', label: 'Tour Guides' },
   { to: '/admin/identity-verifications', label: 'Identity Verification' },
   { to: '/admin/safety-alerts', label: 'Safety Alerts' },
+  { to: '/admin/feedback', label: 'Beta Feedback' },
   { to: '/admin/stories', label: 'Homepage Stories' },
 ]
 

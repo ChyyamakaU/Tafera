@@ -343,4 +343,19 @@ describe('Settings page', () => {
       ),
     )
   })
+
+  it('renders the Beta Feedback & Support card and opens the feedback modal', async () => {
+    renderSettings()
+    await screen.findByText('ada@example.com')
+
+    const card = screen.getByTestId('settings-beta-feedback-card')
+    expect(card).toHaveTextContent(/Beta Feedback & Support/i)
+
+    fireEvent.click(
+      within(card).getByRole('button', { name: 'Send feedback / Report a bug' }),
+    )
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      /Send feedback or report a bug/i,
+    )
+  })
 })

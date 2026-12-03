@@ -370,6 +370,21 @@ module.exports = (sequelize, DataTypes) => {
         onUpdate: 'CASCADE',
       })
     }
+
+    if (models.Feedback) {
+      User.hasMany(models.Feedback, {
+        foreignKey: 'userId',
+        as: 'submittedFeedback',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+      })
+      User.hasMany(models.Feedback, {
+        foreignKey: 'reviewedBy',
+        as: 'reviewedFeedback',
+        onDelete: 'SET NULL',
+        onUpdate: 'CASCADE',
+      })
+    }
   }
 
   return User

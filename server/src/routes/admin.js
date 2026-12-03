@@ -9,6 +9,8 @@ const { createTourGuideService } = require('../services/tourGuideService')
 const { createTourGuideController } = require('../controllers/tourGuideController')
 const { createSafetyAlertService } = require('../services/safetyAlertService')
 const { createSafetyAlertController } = require('../controllers/safetyAlertController')
+const { createFeedbackService } = require('../services/feedbackService')
+const { createFeedbackController } = require('../controllers/feedbackController')
 const {
   createIdentityVerificationService,
   parseAdminIdentityVerificationsQuery,
@@ -25,6 +27,7 @@ const createAdminRouter = ({
   tourGuideService,
   identityVerificationService,
   safetyAlertService,
+  feedbackService,
   sessions = sessionService,
   nodeEnv = env.NODE_ENV,
   User,
@@ -32,6 +35,7 @@ const createAdminRouter = ({
   TourGuideRequest,
   SafetyAlert,
   SafetyAlertVote,
+  Feedback,
   AdminAuditLog,
 } = {}) => {
   const service = adminService || createAdminService({ User })
@@ -61,6 +65,11 @@ const createAdminRouter = ({
     })
   const safetyController = createSafetyAlertController({
     safetyAlertService: safetyService,
+  })
+  const betaFeedbackService =
+    feedbackService || createFeedbackService({ Feedback, User })
+  const feedbackController = createFeedbackController({
+    feedbackService: betaFeedbackService,
   })
 
   const authenticate = createAuthenticate({ User, sessions, nodeEnv })
@@ -167,6 +176,14 @@ const createAdminRouter = ({
     '/safety-alerts/:alertId',
     ...protectAdminWrite,
     safetyController.adminModerate,
+  )
+
+  // Public Beta Tester Feedback & Bug Reports queue
+  router.get('/feedback', ...protectAdminRead, feedbackController.adminList)
+  router.patch(
+    '/feedback/:feedbackId',
+    ...protectAdminWrite,
+    feedbackController.adminUpdate,
   )
 
   return router

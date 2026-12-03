@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext'
 import { fetchUnreadCount } from '../../services/notifications'
 import { fetchUnreadMessageCount } from '../../services/messages'
 import NotificationBellPopover from './NotificationBellPopover'
+import FeedbackModal from '../common/FeedbackModal'
 
 const MOBILE_MAIN_NAV = [
   { label: 'Feed', to: '/social' },
@@ -81,6 +82,7 @@ export default function Header() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false)
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false)
   const [openDropdown, setOpenDropdown] = useState(null)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [mobileOpenSection, setMobileOpenSection] = useState(null)
   const [desktopTravelsOpen, setDesktopTravelsOpen] = useState(false)
   const [mobileTravelsOpen, setMobileTravelsOpen] = useState(false)
@@ -904,6 +906,17 @@ export default function Header() {
                 </span>
               )}
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                closeMenu()
+                setFeedbackOpen(true)
+              }}
+              className="mt-1 flex w-full items-center justify-between rounded-md px-3 py-2.5 text-left text-sm font-nav font-medium text-tafera-text transition-colors hover:bg-tafera-card hover:text-tafera-primary"
+            >
+              <span>Send feedback / Report a bug</span>
+            </button>
           </div>
         </div>
       )}
@@ -1059,6 +1072,10 @@ export default function Header() {
       </div>
 
       {mobileDrawer()}
+      <FeedbackModal
+        isOpen={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+      />
     </header>
   )
 }
