@@ -38,6 +38,25 @@ export async function login({ email, password }) {
   return data
 }
 
+export async function authenticateWithGoogle({
+  accessToken,
+  acceptedTerms,
+  acceptedPrivacy,
+}) {
+  const csrfToken = await fetchCsrfToken()
+  const payload = { accessToken }
+  if (acceptedTerms !== undefined) payload.acceptedTerms = acceptedTerms
+  if (acceptedPrivacy !== undefined) payload.acceptedPrivacy = acceptedPrivacy
+  const { data } = await request('/api/auth/supabase/google', {
+    method: 'POST',
+    headers: {
+      'X-CSRF-Token': csrfToken,
+    },
+    body: JSON.stringify(payload),
+  })
+  return data
+}
+
 export async function logout() {
   const csrfToken = await fetchCsrfToken()
   await request('/api/auth/logout', {
@@ -125,4 +144,24 @@ export function setPendingAction(action, returnTo) {
       }),
     )
   } catch {}
+}
+
+export function setOAuthRedirect(path) {
+  try {
+    if (path) {
+      sessionStorage.setItem('tafera:oauth-redirect', path)
+    } else {
+      sessionStorage.removeItem('tafera:oauth-redirect')
+    }
+  } catch {}
+}
+
+export function consumeOAuthRedirect() {
+  try {
+    const stored = sessionStorage.getItem('tafera:oauth-redirect')
+    sessionStorage.removeItem('tafera:oauth-redirect')
+    return stored || null
+  } catch {
+    return null
+  }
 }

@@ -9,11 +9,13 @@ const {
   emailVerificationService,
 } = require('./emailVerificationService')
 const { welcomeMessageService } = require('./welcomeMessageService')
+const { supabaseAuthService } = require('./supabaseAuthService')
 const { toPublicUser } = require('../utils/safeUser')
 const { getCsrfToken } = require('../utils/csrf')
 const { logSecurityEvent } = require('../utils/securityLog')
 const { SessionStoreUnavailableError } = require('../utils/sessionErrors')
 const {
+  AuthError,
   EmailInUseError,
   InvalidCredentialsError,
   AccountInactiveError,
@@ -30,6 +32,7 @@ const createAuthService = ({
   passwords = passwordService,
   sessions = sessionService,
   verifications = emailVerificationService,
+  supabaseAuth = supabaseAuthService,
   welcomeMessages,
   nodeEnv = env.NODE_ENV,
   now = () => Date.now(),
@@ -249,10 +252,176 @@ const createAuthService = ({
     return result
   }
 
+  const authenticateWithSupabaseGoogle = async (
+    { accessToken, acceptedTerms, acceptedPrivacy },
+    { req, res },
+  ) => {
+    const googleProfile = await supabaseAuth.verifyAccessToken(accessToken)
+    const { supabaseUserId, email, name, avatarUrl } = googleProfile
+
+    let user = await userModel.findOne({
+      where: { supabaseUserId },
+    })
+
+    if (!user) {
+      user = await userModel.findOne({
+        where: { email },
+      })
+    }
+
+    if (user) {
+      if (user.status !== 'active') {
+        logSecurityEvent('auth_google_login_failed', {
+          reason: 'inactive_account',
+          outcome: 'failure',
+        })
+        throw new AccountInactiveError()
+      }
+
+      if (user.supabaseUserId && user.supabaseUserId !== supabaseUserId) {
+        logSecurityEvent('auth_google_login_failed', {
+          reason: 'oauth_account_mismatch',
+          outcome: 'failure',
+        })
+        throw new AuthError({
+          message:
+            'This email address is already linked to a different Google account.',
+          code: 'OAUTH_ACCOUNT_CONFLICT',
+          status: 409,
+        })
+      }
+
+      const updates = {}
+      if (!user.supabaseUserId) {
+        updates.supabaseUserId = supabaseUserId
+      }
+      if (!user.emailVerifiedAt) {
+        updates.emailVerifiedAt = new Date(now())
+      }
+      if (!user.profileImage && avatarUrl) {
+        updates.profileImage = avatarUrl
+      }
+
+      if (Object.keys(updates).length > 0 && typeof user.update === 'function') {
+        await user.update(updates)
+      }
+
+      await sessions.createAuthenticatedSession(req, user, {
+        res,
+        nodeEnv,
+        now: now(),
+      })
+
+      logSecurityEvent('auth_google_login', {
+        role: user.role,
+        outcome: 'success',
+      })
+
+      const isVerifiedTourGuide = await resolveVerifiedTourGuide(user)
+
+      return {
+        user: { ...toPublicUser(user), isVerifiedTourGuide },
+        csrfToken: getCsrfToken(req.session),
+        isNewUser: false,
+      }
+    }
+
+    const hasConfirmedConsent =
+      acceptedTerms === true && acceptedPrivacy !== false
+
+    if (!hasConfirmedConsent) {
+      return {
+        needsConsent: true,
+        profile: {
+          email,
+          name,
+          avatarUrl,
+        },
+      }
+    }
+
+    const acceptedAt = new Date(now())
+    let newUser
+
+    try {
+      newUser = await userModel.create({
+        fullName: name,
+        email,
+        passwordHash: null,
+        supabaseUserId,
+        profileImage: avatarUrl || null,
+        role: 'user',
+        status: 'active',
+        authVersion: 1,
+        emailVerifiedAt: acceptedAt,
+        onboardingCompleted: false,
+        termsAcceptedAt: acceptedAt,
+        termsVersion: CURRENT_LEGAL_VERSION,
+      })
+    } catch (err) {
+      if (err.name === 'SequelizeUniqueConstraintError') {
+        throw new EmailInUseError()
+      }
+
+      throw err
+    }
+
+    try {
+      await sessions.createAuthenticatedSession(req, newUser, {
+        res,
+        nodeEnv,
+        now: now(),
+      })
+    } catch (err) {
+      try {
+        await newUser.destroy()
+      } catch {
+        logSecurityEvent(
+          'auth_google_registration_cleanup_failed',
+          { operation: 'destroy_user', outcome: 'failure' },
+          'error',
+        )
+      }
+
+      throw err
+    }
+
+    if (
+      activeWelcomeMessages &&
+      typeof activeWelcomeMessages.sendWelcomeMessageIfNeeded === 'function'
+    ) {
+      try {
+        await activeWelcomeMessages.sendWelcomeMessageIfNeeded(newUser)
+      } catch (err) {
+        logSecurityEvent(
+          'welcome_message_delivery_failed',
+          {
+            operation: 'google_registration',
+            outcome: 'failure',
+            errorCode: err.code || err.name || 'WELCOME_MESSAGE_ERROR',
+          },
+          'warn',
+        )
+      }
+    }
+
+    logSecurityEvent('auth_google_register', {
+      role: newUser.role,
+      outcome: 'success',
+    })
+
+    return {
+      user: { ...toPublicUser(newUser), isVerifiedTourGuide: false },
+      csrfToken: getCsrfToken(req.session),
+      isNewUser: true,
+    }
+  }
+
   return {
     register,
     login,
     logout,
+    authenticateWithSupabaseGoogle,
   }
 }
 

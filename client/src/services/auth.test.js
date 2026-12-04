@@ -3,6 +3,7 @@ import {
   checkAuth,
   register,
   login,
+  authenticateWithGoogle,
   logout,
   fetchCsrfToken,
   getPendingAction,
@@ -153,6 +154,39 @@ describe('login', () => {
     await expect(
       login({ email: 'test@example.com', password: 'wrong' }),
     ).rejects.toThrow('Invalid email or password.')
+  })
+})
+
+describe('authenticateWithGoogle', () => {
+  it('posts accessToken and optional consent flags to /api/auth/supabase/google with CSRF', async () => {
+    fetch
+      .mockResolvedValueOnce(mockResponse(true, 200, { data: { csrfToken: 'csrf-token' } }))
+      .mockResolvedValueOnce(
+        mockResponse(true, 200, {
+          data: {
+            user: { id: '123', email: 'ada@example.com' },
+            csrfToken: 'new-csrf',
+            isNewUser: true,
+          },
+        }),
+      )
+
+    const result = await authenticateWithGoogle({
+      accessToken: 'google-access-token',
+      acceptedTerms: true,
+      acceptedPrivacy: true,
+    })
+
+    expect(result.isNewUser).toBe(true)
+    const call = fetch.mock.calls[1]
+    expect(call[0]).toBe(`${API_BASE}/api/auth/supabase/google`)
+    expect(call[1].method).toBe('POST')
+    expect(call[1].headers['X-CSRF-Token']).toBe('csrf-token')
+    expect(JSON.parse(call[1].body)).toEqual({
+      accessToken: 'google-access-token',
+      acceptedTerms: true,
+      acceptedPrivacy: true,
+    })
   })
 })
 

@@ -30,6 +30,14 @@ const CODE_MESSAGES = {
     'You have requested too many verification emails. Please wait a little while before trying again.',
   CSRF_TOKEN_INVALID:
     'The request could not be verified. Please refresh the page and try again.',
+  INVALID_OAUTH_TOKEN:
+    'Your Google sign-in session expired or is invalid. Please try again.',
+  OAUTH_EMAIL_UNVERIFIED:
+    'A verified Google email address is required to sign in to Tafera.',
+  OAUTH_ACCOUNT_CONFLICT:
+    'This email address is already linked to a different Google account.',
+  SUPABASE_AUTH_UNAVAILABLE:
+    'Google sign-in is currently unavailable. Please try again later or use email and password.',
 
   // Rate limiting
   RATE_LIMITED: "You've made too many attempts. Please wait a little while before trying again.",

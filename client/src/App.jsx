@@ -20,6 +20,7 @@ import ScrapbookDetail from './pages/ScrapbookDetail'
 import MyScrapbooks from './pages/MyScrapbooks'
 import Login from './pages/Login'
 import Registration from './pages/Registration'
+import AuthCallback from './pages/AuthCallback'
 import VerifyEmail from './pages/VerifyEmail'
 import Onboarding from './pages/Onboarding'
 import Profile from './pages/Profile'
@@ -77,6 +78,7 @@ function App() {
         <Route path="search" element={<RequireVerifiedEmail><Search /></RequireVerifiedEmail>} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Registration />} />
+        <Route path="auth/callback" element={<AuthCallback />} />
         <Route path="privacy" element={<PrivacyPolicy />} />
         <Route path="terms" element={<TermsOfService />} />
         <Route path="verify-email" element={<VerifyEmail />} />

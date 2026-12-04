@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { PasswordInput } from '../components/common/PasswordInput'
+import GoogleAuthButton from '../components/auth/GoogleAuthButton'
 import { useAuth } from '../contexts/AuthContext'
 import {
   fetchCsrfToken,
@@ -240,6 +241,20 @@ export default function Registration() {
         className="space-y-6 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-10 md:space-y-6 md:p-8 [&_label]:text-sm sm:[&_label]:text-base"
         onSubmit={handleSubmit}
       >
+        <GoogleAuthButton
+          disabled={loading}
+          redirectTo={safeRedirect}
+          onError={setError}
+        />
+
+        <div className="relative flex items-center" aria-hidden="true">
+          <div className="w-full border-t border-tafera-border" />
+          <span className="shrink-0 bg-tafera-surface px-3 text-xs font-medium uppercase tracking-wider text-tafera-text-muted">
+            or
+          </span>
+          <div className="w-full border-t border-tafera-border" />
+        </div>
+
         <div>
           <label htmlFor="fullName" className="mb-2 block font-medium text-tafera-text">
             Full name

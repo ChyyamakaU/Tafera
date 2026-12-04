@@ -58,6 +58,18 @@ const verifyEmailSchema = z.object({
   token: verificationTokenSchema,
 })
 
+const supabaseAccessTokenSchema = z
+  .string({ message: 'Google access token is required.' })
+  .trim()
+  .min(1, 'Google access token is required.')
+  .max(8192, 'Google access token is invalid.')
+
+const supabaseGoogleSchema = z.object({
+  accessToken: supabaseAccessTokenSchema,
+  acceptedTerms: z.boolean().optional(),
+  acceptedPrivacy: z.boolean().optional(),
+})
+
 const formatIssues = (issues) =>
   issues.map((issue) => ({
     field: issue.path.join('.') || 'request',
@@ -79,6 +91,7 @@ const parseWith = (schema, input) => {
 const parseRegistration = (input) => parseWith(registrationSchema, input)
 const parseLogin = (input) => parseWith(loginSchema, input)
 const parseVerifyEmail = (input) => parseWith(verifyEmailSchema, input)
+const parseSupabaseGoogle = (input) => parseWith(supabaseGoogleSchema, input)
 
 module.exports = {
   TERMS_CONSENT_ERROR,
@@ -89,8 +102,11 @@ module.exports = {
   loginSchema,
   verificationTokenSchema,
   verifyEmailSchema,
+  supabaseAccessTokenSchema,
+  supabaseGoogleSchema,
   parseWith,
   parseRegistration,
   parseLogin,
   parseVerifyEmail,
+  parseSupabaseGoogle,
 }

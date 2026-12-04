@@ -230,6 +230,11 @@ const schema = z
     CLOUDINARY_CLOUD_NAME: optionalString('must not be empty'),
     CLOUDINARY_API_KEY: optionalString('must not be empty'),
     CLOUDINARY_API_SECRET: optionalString('must not be empty'),
+    SUPABASE_URL: z.preprocess(
+      emptyToUndefined,
+      z.string().trim().url('must be a valid URL').optional(),
+    ),
+    SUPABASE_ANON_KEY: optionalString('must not be empty'),
     BREVO_API_KEY: optionalSecret,
     EMAIL_FROM: z.preprocess(
       emptyToUndefined,
@@ -435,6 +440,11 @@ module.exports = {
     cloudName: parsed.CLOUDINARY_CLOUD_NAME || '',
     apiKey: parsed.CLOUDINARY_API_KEY || '',
     apiSecret: parsed.CLOUDINARY_API_SECRET || '',
+  },
+
+  SUPABASE: {
+    url: parsed.SUPABASE_URL || '',
+    anonKey: parsed.SUPABASE_ANON_KEY || '',
   },
 
   BREVO: {

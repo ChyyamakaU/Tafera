@@ -169,6 +169,17 @@ const normalizeError = (err) => {
     }
   }
 
+  if (err.code === 'SUPABASE_AUTH_UNAVAILABLE' && status === 503) {
+    return {
+      status: 503,
+      code: 'SUPABASE_AUTH_UNAVAILABLE',
+      message:
+        err.message ||
+        'Google sign-in is temporarily unavailable. Please try again later.',
+      isPublicServiceError: true,
+    }
+  }
+
   if (err.expose && status < 500) {
     return {
       status,

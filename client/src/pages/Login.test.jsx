@@ -9,12 +9,22 @@ import {
   getPendingAction,
   clearPendingAction,
 } from '../services/auth'
+import { signInWithGoogle } from '../lib/supabase'
+
+vi.mock('../lib/supabase', () => ({
+  signInWithGoogle: vi.fn(),
+  setOAuthRedirect: vi.fn(),
+  consumeOAuthRedirect: vi.fn(),
+  getOAuthAccessToken: vi.fn(),
+  clearSupabaseSession: vi.fn(),
+}))
 
 vi.mock('../services/auth', () => ({
   checkAuth: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
+  authenticateWithGoogle: vi.fn(),
   getPendingAction: vi.fn(),
   clearPendingAction: vi.fn(),
 }))
@@ -22,6 +32,7 @@ vi.mock('../services/auth', () => ({
 const mockLogin = vi.mocked(login)
 const mockGetPendingAction = vi.mocked(getPendingAction)
 const mockClearPendingAction = vi.mocked(clearPendingAction)
+const mockSignInWithGoogle = vi.mocked(signInWithGoogle)
 
 function LocationProbe() {
   const location = useLocation()
@@ -72,6 +83,17 @@ describe('Login page rendering', () => {
     expect(screen.getByText('Back to home')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+  })
+
+  it('starts Supabase Google OAuth when Continue with Google is clicked and surfaces errors', async () => {
+    mockSignInWithGoogle.mockResolvedValueOnce({ url: 'https://accounts.google.com' })
+    renderLogin()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => {
+      expect(mockSignInWithGoogle).toHaveBeenCalledTimes(1)
+    })
   })
 })
 

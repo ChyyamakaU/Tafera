@@ -25,6 +25,7 @@ const createAuthRouter = ({
   nodeEnv = env.NODE_ENV,
   User,
   verificationService = emailVerificationService,
+  supabaseAuth,
   welcomeMessages,
   redisClient = defaultRedisClient,
   rateLimitPrefix,
@@ -38,6 +39,7 @@ const createAuthRouter = ({
       User,
       sessions,
       verifications: verificationService,
+      supabaseAuth,
       welcomeMessages,
       nodeEnv,
     })
@@ -78,6 +80,12 @@ const createAuthRouter = ({
     controller.register,
   )
   router.post('/login', csrfProtection, loginLimiter, controller.login)
+  router.post(
+    '/supabase/google',
+    csrfProtection,
+    loginLimiter,
+    controller.supabaseGoogle,
+  )
   router.post('/logout', logoutCsrfProtection, controller.logout)
   router.get('/me', authenticate, controller.me)
   // Verification uses the emailed bearer token, not the session cookie, so it

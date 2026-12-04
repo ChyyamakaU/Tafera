@@ -6,6 +6,7 @@ import {
   logout as logoutService,
   verifyEmail as verifyEmailService,
   resendVerification as resendVerificationService,
+  authenticateWithGoogle as authenticateWithGoogleService,
 } from '../services/auth'
 import { pingPresence } from '../services/users'
 import { completeOnboarding as completeOnboardingService } from '../services/profile'
@@ -83,6 +84,14 @@ export function AuthProvider({ children }) {
     return response
   }
 
+  const loginWithGoogle = async (payload) => {
+    const response = await authenticateWithGoogleService(payload)
+    if (response?.user) {
+      setUser(response.user)
+    }
+    return response
+  }
+
   const register = async (userData) => {
     const response = await registerService(userData)
     // Registration creates an authenticated session automatically per backend
@@ -131,6 +140,7 @@ export function AuthProvider({ children }) {
     isEmailVerified,
     isLoading,
     login,
+    loginWithGoogle,
     register,
     logout,
     verifyEmail,

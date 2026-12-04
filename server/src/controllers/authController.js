@@ -11,6 +11,7 @@ const {
   parseRegistration,
   parseLogin,
   parseVerifyEmail,
+  parseSupabaseGoogle,
 } = require('../validators/auth')
 const { toPublicUser } = require('../utils/safeUser')
 const { getCsrfToken } = require('../utils/csrf')
@@ -79,6 +80,16 @@ const createAuthController = ({
     login: asyncHandler(async (req, res) => {
       const input = parseLogin(req.body)
       const result = await service.login(input, { req, res })
+
+      noStore(res).status(200).json({ data: result })
+    }),
+
+    supabaseGoogle: asyncHandler(async (req, res) => {
+      const input = parseSupabaseGoogle(req.body)
+      const result = await service.authenticateWithSupabaseGoogle(input, {
+        req,
+        res,
+      })
 
       noStore(res).status(200).json({ data: result })
     }),

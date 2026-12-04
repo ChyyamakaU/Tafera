@@ -11,12 +11,22 @@ import {
   clearPendingAction,
   resendVerification as resendVerificationService,
 } from '../services/auth'
+import { signInWithGoogle } from '../lib/supabase'
+
+vi.mock('../lib/supabase', () => ({
+  signInWithGoogle: vi.fn(),
+  setOAuthRedirect: vi.fn(),
+  consumeOAuthRedirect: vi.fn(),
+  getOAuthAccessToken: vi.fn(),
+  clearSupabaseSession: vi.fn(),
+}))
 
 vi.mock('../services/auth', () => ({
   checkAuth: vi.fn().mockResolvedValue({ isAuthenticated: false, user: null }),
   login: vi.fn(),
   register: vi.fn(),
   logout: vi.fn(),
+  authenticateWithGoogle: vi.fn(),
   fetchCsrfToken: vi.fn().mockResolvedValue(undefined),
   getPendingAction: vi.fn(),
   clearPendingAction: vi.fn(),
@@ -28,6 +38,7 @@ const mockFetchCsrfToken = vi.mocked(fetchCsrfToken)
 const mockGetPendingAction = vi.mocked(getPendingAction)
 const mockClearPendingAction = vi.mocked(clearPendingAction)
 const mockResendVerification = vi.mocked(resendVerificationService)
+const mockSignInWithGoogle = vi.mocked(signInWithGoogle)
 
 const renderRegistration = () => {
   return render(
@@ -96,6 +107,17 @@ describe('Registration rendering', () => {
     expect(privacyLinks[0]).toHaveAttribute('href', '/privacy')
     expect(privacyLinks[0]).toHaveAttribute('target', '_blank')
     expect(privacyLinks[0]).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeInTheDocument()
+  })
+
+  it('starts Supabase Google OAuth when Continue with Google is clicked', async () => {
+    mockSignInWithGoogle.mockResolvedValueOnce({ url: 'https://accounts.google.com' })
+    renderRegistration()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => {
+      expect(mockSignInWithGoogle).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('blocks submission when consent checkbox is unchecked and shows clear validation error', async () => {

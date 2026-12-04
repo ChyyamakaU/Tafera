@@ -129,6 +129,45 @@ class VerificationResendRateLimitedError extends AuthError {
   }
 }
 
+class InvalidOAuthTokenError extends AuthError {
+  constructor(
+    message = 'Invalid or expired Google authentication token. Please try signing in again.',
+  ) {
+    super({
+      message,
+      code: 'INVALID_OAUTH_TOKEN',
+      status: 401,
+    })
+    this.name = 'InvalidOAuthTokenError'
+  }
+}
+
+class OAuthEmailUnverifiedError extends AuthError {
+  constructor(
+    message = 'A verified Google email address is required to sign in.',
+  ) {
+    super({
+      message,
+      code: 'OAUTH_EMAIL_UNVERIFIED',
+      status: 401,
+    })
+    this.name = 'OAuthEmailUnverifiedError'
+  }
+}
+
+class SupabaseAuthUnavailableError extends AuthError {
+  constructor(
+    message = 'Google sign-in is temporarily unavailable. Please try again later.',
+  ) {
+    super({
+      message,
+      code: 'SUPABASE_AUTH_UNAVAILABLE',
+      status: 503,
+    })
+    this.name = 'SupabaseAuthUnavailableError'
+  }
+}
+
 module.exports = {
   AuthError,
   AuthenticationRequiredError,
@@ -141,4 +180,7 @@ module.exports = {
   EmailVerificationRequiredError,
   VerificationTokenInvalidError,
   VerificationResendRateLimitedError,
+  InvalidOAuthTokenError,
+  OAuthEmailUnverifiedError,
+  SupabaseAuthUnavailableError,
 }

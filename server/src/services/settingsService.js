@@ -149,7 +149,10 @@ const createSettingsService = ({
       throw new TourGuideNotFoundError('User account not found.')
     }
 
-    const matches = await passwords.verifyPassword(currentPassword, user.passwordHash)
+    const matches =
+      typeof user.passwordHash === 'string' &&
+      user.passwordHash.length > 0 &&
+      (await passwords.verifyPassword(currentPassword, user.passwordHash))
     if (!matches) {
       logSecurityEvent('auth_password_change_failed', {
         reason: 'invalid_current_password',
@@ -286,7 +289,10 @@ const createSettingsService = ({
       throw new TourGuideNotFoundError('User account not found.')
     }
 
-    const matches = await passwords.verifyPassword(currentPassword, user.passwordHash)
+    const matches =
+      typeof user.passwordHash === 'string' &&
+      user.passwordHash.length > 0 &&
+      (await passwords.verifyPassword(currentPassword, user.passwordHash))
     if (!matches) {
       logSecurityEvent('account_deletion_failed', {
         reason: 'invalid_current_password',

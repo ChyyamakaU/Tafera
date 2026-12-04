@@ -68,14 +68,20 @@ test('new attributes map to the existing snake_case columns', () => {
   assert.equal(User.rawAttributes.fullName.field, 'full_name')
   assert.equal(User.rawAttributes.termsAcceptedAt.field, 'terms_accepted_at')
   assert.equal(User.rawAttributes.termsVersion.field, 'terms_version')
+  assert.equal(User.rawAttributes.supabaseUserId.field, 'supabase_user_id')
+  assert.equal(User.rawAttributes.passwordHash.allowNull, true)
 })
 
-test('termsAcceptedAt and termsVersion default to null and never leak in serialized profiles', () => {
-  const defaultUser = buildUser()
+test('termsAcceptedAt, termsVersion, and supabaseUserId default to null and never leak in serialized profiles', () => {
+  const defaultUser = buildUser({ passwordHash: null })
   assert.equal(defaultUser.get('termsAcceptedAt'), null)
   assert.equal(defaultUser.get('termsVersion'), null)
+  assert.equal(defaultUser.get('supabaseUserId'), null)
+  assert.equal(defaultUser.get('passwordHash'), null)
 
   const consented = buildUser({
+    passwordHash: null,
+    supabaseUserId: 'supa-uid-123',
     termsAcceptedAt: new Date('2026-12-04T00:00:00.000Z'),
     termsVersion: '2026-12-04',
   })
@@ -88,6 +94,7 @@ test('termsAcceptedAt and termsVersion default to null and never leak in seriali
   ]) {
     assert.equal(Object.hasOwn(serialized, 'termsAcceptedAt'), false)
     assert.equal(Object.hasOwn(serialized, 'termsVersion'), false)
+    assert.equal(Object.hasOwn(serialized, 'supabaseUserId'), false)
   }
 })
 

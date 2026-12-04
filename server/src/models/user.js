@@ -48,7 +48,14 @@ module.exports = (sequelize, DataTypes) => {
       },
       passwordHash: {
         type: DataTypes.STRING,
-        allowNull: false,
+        allowNull: true,
+        defaultValue: null,
+      },
+      supabaseUserId: {
+        type: DataTypes.STRING(128),
+        allowNull: true,
+        defaultValue: null,
+        unique: true,
       },
       profileImage: {
         type: DataTypes.STRING,
