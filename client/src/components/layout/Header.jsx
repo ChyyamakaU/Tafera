@@ -409,13 +409,13 @@ export default function Header() {
       <div className="flex items-center gap-3">
         <Link
           to="/login"
-          className="text-base font-nav font-medium text-tafera-text hover:text-tafera-primary transition-colors"
+          className="text-base font-nav font-medium text-[#14362B] hover:text-[#F26744] transition-colors"
         >
           Sign in
         </Link>
         <Link
           to="/register"
-          className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-md bg-tafera-accent text-tafera-on-accent font-semibold transition-colors hover:bg-tafera-accent/90"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-full bg-[#14362B] text-white font-nav font-semibold transition-colors hover:bg-[#14362B]/90 hover:text-white shadow-soft"
         >
           Join for Free
         </Link>
@@ -732,7 +732,7 @@ export default function Header() {
   const renderMobileGuestLinks = () => (
     <>
       <div
-        className="px-3 py-3 rounded-md border border-tafera-border text-tafera-text font-medium text-center transition-colors hover:bg-tafera-surface hover:text-tafera-accent cursor-pointer"
+        className="px-4 py-3 rounded-full border border-tafera-border text-tafera-text font-medium text-center transition-colors hover:bg-tafera-surface hover:text-tafera-accent cursor-pointer"
         onClick={() => {
           setMenuOpen(false)
           navigate('/login')
@@ -741,7 +741,7 @@ export default function Header() {
         Sign in
       </div>
       <div
-        className="px-3 py-3 rounded-md bg-tafera-accent text-tafera-on-accent font-semibold text-center transition-colors hover:bg-tafera-accent/90 cursor-pointer"
+        className="px-4 py-3 rounded-full bg-[#14362B] text-white font-semibold text-center transition-colors hover:bg-[#14362B]/90 cursor-pointer"
         onClick={() => {
           setMenuOpen(false)
           navigate('/register')
@@ -925,7 +925,7 @@ export default function Header() {
 
   return (
       <header
-      className={`sticky top-0 z-50 border-b border-tafera-border bg-tafera-bg/95 backdrop-blur-sm transition-colors ${
+      className={`sticky top-0 z-50 border-b border-[#E8E4DA] bg-[#FAF8F3]/95 backdrop-blur-sm transition-colors ${
         scrolled ? 'shadow-sm' : ''
       }`}
     >
@@ -941,8 +941,10 @@ export default function Header() {
               className="flex items-center gap-2 shrink-0"
               aria-label="Tafera — travel platform home"
             >
-              <img src="/Tafera logo.svg" alt="Tafera" width="32" height="32" className="h-8 w-8" />
-              <span className="font-heading font-bold text-lg tracking-tight text-tafera-text">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F26744] p-1 shadow-soft">
+                <img src="/Tafera logo.svg" alt="Tafera" width="24" height="24" className="h-full w-full object-contain brightness-0 invert" />
+              </span>
+              <span className="font-heading font-bold text-lg tracking-tight text-[#14362B]">
                 Tafera
               </span>
             </Link>
@@ -1016,11 +1018,13 @@ export default function Header() {
           <div className="min-w-0 shrink-0 lg:justify-self-start">
             <Link
               to="/"
-              className="flex items-center gap-2 lg:gap-3 shrink-0"
+              className="flex items-center gap-2.5 shrink-0"
               aria-label="Tafera — travel platform home"
             >
-              <img src="/Tafera logo.svg" alt="Tafera" width="40" height="40" className="h-8 w-8 lg:h-10 lg:w-10" />
-              <span className="font-heading font-bold text-lg lg:text-xl tracking-tight text-tafera-text">
+              <span className="inline-flex h-8 w-8 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-full bg-[#F26744] p-1.5 shadow-soft">
+                <img src="/Tafera logo.svg" alt="Tafera" width="28" height="28" className="h-full w-full object-contain brightness-0 invert" />
+              </span>
+              <span className="font-heading font-bold text-lg lg:text-xl tracking-tight text-[#14362B]">
                 Tafera
               </span>
             </Link>

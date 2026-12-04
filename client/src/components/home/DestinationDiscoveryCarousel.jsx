@@ -198,12 +198,12 @@ export default function DestinationDiscoveryCarousel() {
         {/* Section 1: So Much to See. Right Here at Home. */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-tafera-primary">
+            <p className="text-xs font-nav font-semibold uppercase tracking-[0.18em] text-tafera-accent">
               Explore destinations
             </p>
             <h2
               id="discover-home-heading"
-              className="mt-2 font-heading text-2xl font-bold tracking-tight text-tafera-text sm:text-3xl lg:text-4xl"
+              className="mt-2 font-heading text-2xl font-semibold tracking-tight text-tafera-text sm:text-3xl lg:text-4xl"
             >
               So much to see. Right here at home.
             </h2>
@@ -286,7 +286,7 @@ export default function DestinationDiscoveryCarousel() {
               <button
                 type="button"
                 onClick={loadDestinations}
-                className="mt-4 inline-flex items-center rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary"
+                className="mt-4 inline-flex items-center rounded-full border border-tafera-border bg-tafera-card px-5 py-2 text-sm font-semibold text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary"
               >
                 Try again
               </button>
@@ -323,7 +323,7 @@ export default function DestinationDiscoveryCarousel() {
               {filteredDestinations.map((destination) => (
                 <article
                   key={destination.id}
-                  className="group w-[min(82vw,270px)] shrink-0 snap-start overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft transition-all hover:border-tafera-accent hover:shadow-card sm:w-[300px] lg:w-[320px]"
+                  className="group w-[min(82vw,270px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-tafera-border bg-tafera-card shadow-soft transition-all hover:border-tafera-accent/60 hover:shadow-card sm:w-[300px] lg:w-[320px]"
                 >
                   <Link
                     to={`/destinations/${destination.slug}`}
@@ -344,8 +344,26 @@ export default function DestinationDiscoveryCarousel() {
                           }}
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-sm text-tafera-text-muted">
-                          No image
+                        <div
+                          aria-hidden="true"
+                          className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#E1EFE6] via-[#EDF4EE] to-[#F4EDE2]"
+                        >
+                          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B]/10 text-[#14362B]/60">
+                            <svg
+                              className="h-6 w-6"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                            >
+                              <circle cx="12" cy="12" r="9" />
+                              <polygon
+                                points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"
+                                fill="currentColor"
+                                stroke="none"
+                              />
+                            </svg>
+                          </span>
                         </div>
                       )}
                     </div>

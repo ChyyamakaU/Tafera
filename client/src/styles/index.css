@@ -1,82 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  /* Tafera two-mode visual system — Light mode (default) */
-  --color-tafera-primary: #0D7A5B;       /* High-contrast deep mint for links/labels on light surfaces */
-  --color-tafera-accent: #28E1AD;        /* Primary brand mint (#28E1AD) */
-  --color-tafera-lime: #DDFC84;          /* Supporting brand lime (#DDFC84) */
-  --color-tafera-ink: #171B20;           /* Dark charcoal ink (#171B20) */
-  --color-tafera-dark-bg: #1C2424;       /* Dark canvas reference (#1C2424) */
-  --color-tafera-light-bg: #F7F5EF;      /* Light canvas reference (#F7F5EF) */
-  --color-tafera-on-primary: #FFFFFF;    /* Contrast ink on primary fills in light mode */
-  --color-tafera-on-accent: #171B20;     /* Contrast dark charcoal ink on mint/lime fills */
+  /* Tafera warm editorial travel palette — Light mode everywhere by default */
+  --color-tafera-forest: #14362B;        /* Deep Forest Green primary dark surface */
+  --color-tafera-sage: #E1EFE6;          /* Soft Sage accent container (GoTogetherSection & soft pills) */
+  --color-tafera-coral: #F26744;         /* Terracotta Coral primary CTA & warm highlight */
+  --color-tafera-coral-hover: #DF5633;   /* Terracotta Coral hover */
+  --color-tafera-amber: #F5C761;         /* Golden Amber dark-surface CTA & italic emphasis */
 
-  --color-tafera-bg: #F7F5EF;            /* Warm light background (#F7F5EF) */
-  --color-tafera-surface: #EFECE4;       /* Secondary warm surface */
-  --color-tafera-card: #FFFFFF;          /* Elevated card, input, dropdown & modal surface (#FFFFFF) */
-  --color-tafera-text: #171B20;          /* Primary dark charcoal text (#171B20) */
-  --color-tafera-text-muted: #5C6460;    /* Muted secondary text (#5C6460) */
-  --color-tafera-border: #E2DFD5;        /* Subtle warm hairline border (#E2DFD5) */
+  --color-tafera-primary: #14362B;       /* Deep Forest Green primary brand & links */
+  --color-tafera-accent: #F26744;        /* Terracotta Coral primary CTA & warm highlight */
+  --color-tafera-accent-hover: #DF5633;  /* Terracotta Coral hover */
+  --color-tafera-lime: #E1EFE6;          /* Soft Sage supporting pill surface */
+  --color-tafera-ink: #14362B;           /* Deep Forest Green ink */
+  --color-tafera-dark-bg: #14362B;       /* Deep Forest Green dark banner reference */
+  --color-tafera-light-bg: #FAF8F3;      /* Warm Cream canvas reference */
+  --color-tafera-on-primary: #FFFFFF;    /* Crisp white ink on Deep Forest Green */
+  --color-tafera-on-accent: #FFFFFF;     /* Crisp white ink on Terracotta Coral */
 
-  /* Typography — Manrope headings, DM Sans body & navigation */
-  --font-heading: "Manrope", ui-sans-serif, system-ui, -apple-system,
+  --color-tafera-bg: #FAF8F3;            /* Warm Cream page canvas (#FAF8F3) */
+  --color-tafera-surface: #FFFFFF;       /* Clean Pure White surface for inner app cards & panels */
+  --color-tafera-card: #FFFFFF;          /* Pure White card, input, dropdown & modal surface */
+  --color-tafera-text: #14362B;          /* Deep Forest Green primary text (#14362B) */
+  --color-tafera-text-muted: #4A5550;    /* Warm Charcoal/Slate body copy (#4A5550) */
+  --color-tafera-border: #E8E4DA;        /* Subtle warm hairline border (#E8E4DA) */
+
+  /* Typography — Fraunces editorial display headings, Plus Jakarta Sans UI & body */
+  --font-heading: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-body: "DM Sans", ui-sans-serif, system-ui, -apple-system,
-    BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-nav: "DM Sans", ui-sans-serif, system-ui, -apple-system,
+  --font-nav: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Border radius — minimal, restrained */
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  /* Border radius — warm editorial curves */
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
 
-  /* Shadows — subtle depth */
-  --shadow-card: 0 2px 10px -2px rgb(23 27 32 / 0.08);
-  --shadow-soft: 0 1px 3px 0 rgb(23 27 32 / 0.06);
-}
-
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --color-tafera-primary: #28E1AD;       /* Primary mint shines directly on dark surfaces */
-  --color-tafera-accent: #28E1AD;
-  --color-tafera-lime: #DDFC84;
-  --color-tafera-on-primary: #171B20;    /* Dark charcoal ink on #28E1AD */
-  --color-tafera-on-accent: #171B20;
-
-  --color-tafera-bg: #1C2424;            /* Dark background (#1C2424) */
-  --color-tafera-surface: #171B20;       /* Dark charcoal surface (#171B20) */
-  --color-tafera-card: #252F2F;          /* Elevated card, dropdown & modal surface (#252F2F) */
-  --color-tafera-text: #F7F5EF;          /* Warm light primary text (#F7F5EF) */
-  --color-tafera-text-muted: #9BA6A2;    /* Accessible muted text on dark surfaces (#9BA6A2) */
-  --color-tafera-border: #334040;        /* Restrained dark hairline border (#334040) */
-
-  --shadow-card: 0 4px 16px -4px rgb(0 0 0 / 0.45);
-  --shadow-soft: 0 1px 4px 0 rgb(0 0 0 / 0.35);
+  /* Shadows — soft warm elevation */
+  --shadow-card: 0 8px 24px -8px rgb(20 54 43 / 0.1), 0 2px 6px -2px rgb(20 54 43 / 0.05);
+  --shadow-soft: 0 2px 8px -2px rgb(20 54 43 / 0.06), 0 1px 2px 0 rgb(20 54 43 / 0.04);
 }
 
 @layer base {
   html {
     color-scheme: light;
+    background-color: #FAF8F3;
+    color: #14362B;
     scroll-behavior: smooth;
     overflow-x: clip;
   }
 
   body {
     font-family: var(--font-body);
-    background-color: var(--color-tafera-bg);
-    color: var(--color-tafera-text);
+    background-color: #FAF8F3;
+    color: #14362B;
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   h1,
-  h2,
+  h2 {
+    font-family: var(--font-heading);
+    color: var(--color-tafera-text);
+    overflow-wrap: anywhere;
+  }
+
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--font-heading);
+    font-family: var(--font-body);
     color: var(--color-tafera-text);
     overflow-wrap: anywhere;
   }

@@ -16,13 +16,15 @@ export default function Footer() {
   const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   return (
-    <footer className="mt-auto border-t border-tafera-border bg-tafera-surface transition-colors">
+    <footer className="mt-auto border-t border-[#E8E4DA] bg-[#FAF8F3] transition-colors">
       <div className="app-container">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 py-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-4 text-tafera-text font-medium">
+          <div className="flex flex-col md:flex-row items-start md:items-center gap-3 md:gap-4 text-[#14362B] font-medium">
             <div className="flex items-center gap-2.5 sm:gap-3">
-              <img src="/Tafera logo.svg" alt="Tafera" width="32" height="32" />
-              <span className="font-heading font-bold tracking-tight">Tafera</span>
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F26744] p-1 shadow-soft">
+                <img src="/Tafera logo.svg" alt="Tafera" width="24" height="24" className="h-full w-full object-contain brightness-0 invert" />
+              </span>
+              <span className="font-heading font-bold tracking-tight text-[#14362B]">Tafera</span>
             </div>
             <p className="text-xs text-tafera-text-muted">
               © {new Date().getFullYear()} Tafera. Travel-focused social platform.

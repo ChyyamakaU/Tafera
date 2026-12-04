@@ -95,18 +95,18 @@ export default function TravellerStories() {
   }, [])
 
   return (
-    <section className="bg-tafera-surface px-4 py-10 sm:px-6 sm:py-16 lg:px-15" aria-labelledby="traveller-stories-title">
-      <div className="mx-auto max-w-7xl">
+    <section className="bg-tafera-bg py-10 sm:py-16 transition-colors" aria-labelledby="traveller-stories-title">
+      <div className="app-container">
         <div className="mx-auto mb-7 max-w-2xl text-center sm:mb-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-tafera-primary">Field notes</p>
-          <h2 id="traveller-stories-title" className="mt-2 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">Stories from travellers</h2>
+          <p className="text-xs font-nav font-semibold uppercase tracking-[0.18em] text-tafera-accent">Field notes</p>
+          <h2 id="traveller-stories-title" className="mt-2 font-heading text-2xl font-semibold text-tafera-text sm:text-4xl">Stories from travellers</h2>
           <p className="mt-2 text-sm text-tafera-text-muted sm:mt-3 sm:text-base">First-hand moments, connected to the places that inspired them.</p>
         </div>
 
         {loading ? (
           <StoriesSkeleton />
         ) : error || stories.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-tafera-border bg-tafera-bg px-5 py-10 text-center text-sm text-tafera-text-muted">
+          <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-tafera-border bg-tafera-card px-5 py-5 text-center text-sm text-tafera-text-muted shadow-soft">
             {error || 'Destination-linked traveller stories will be featured here as they are shared.'}
           </div>
         ) : (
@@ -132,7 +132,7 @@ export default function TravellerStories() {
               return (
                 <li
                   key={story.id}
-                  className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-bg shadow-soft transition-shadow hover:shadow-card"
+                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-tafera-border bg-tafera-card shadow-soft transition-shadow hover:shadow-card"
                 >
                   <Link
                     to={destinationHref}

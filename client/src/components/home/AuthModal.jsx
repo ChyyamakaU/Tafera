@@ -100,13 +100,13 @@ export default function SignInModal({
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={handleSignIn}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-tafera-accent text-tafera-on-accent font-semibold text-sm transition-colors hover:bg-tafera-accent/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
+                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-tafera-accent text-tafera-on-accent font-semibold text-sm transition-colors hover:bg-tafera-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
                   >
                     Sign in
                   </button>
                   <button
                     onClick={handleRegister}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-tafera-border bg-tafera-bg text-tafera-text font-medium text-sm transition-colors hover:bg-tafera-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-tafera-border bg-tafera-bg text-tafera-text font-medium text-sm transition-colors hover:bg-tafera-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
                   >
                     Create an account
                   </button>
