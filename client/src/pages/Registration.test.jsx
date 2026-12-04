@@ -44,10 +44,17 @@ const fillAndSubmit = (
   fullName = 'Test User',
   email = 'test@example.com',
   password = 'password12345',
+  acceptTerms = true,
 ) => {
   fireEvent.input(screen.getByLabelText('Full name'), { target: { value: fullName } })
   fireEvent.input(screen.getByLabelText('Email address'), { target: { value: email } })
   fireEvent.input(screen.getByLabelText('Password'), { target: { value: password } })
+  const termsCheckbox = screen.getByRole('checkbox', {
+    name: /I agree to the Terms of Service and Privacy Policy/i,
+  })
+  if (acceptTerms && !termsCheckbox.checked) {
+    fireEvent.click(termsCheckbox)
+  }
   fireEvent.submit(screen.getByRole('button', { name: 'Create account' }).closest('form'))
 }
 
@@ -74,7 +81,35 @@ describe('Registration rendering', () => {
     expect(screen.getByLabelText('Email address')).toBeInTheDocument()
     expect(screen.getByLabelText('Password')).toBeInTheDocument()
     expect(screen.getAllByText('Password')).toHaveLength(1)
+    expect(
+      screen.getByRole('checkbox', { name: /I agree to the Terms of Service and Privacy Policy/i }),
+    ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Create account' })).toBeInTheDocument()
+
+    const termsLinks = screen.getAllByRole('link', { name: 'Terms of Service' })
+    const privacyLinks = screen.getAllByRole('link', { name: 'Privacy Policy' })
+    expect(termsLinks.length).toBeGreaterThanOrEqual(2)
+    expect(privacyLinks.length).toBeGreaterThanOrEqual(2)
+    expect(termsLinks[0]).toHaveAttribute('href', '/terms')
+    expect(termsLinks[0]).toHaveAttribute('target', '_blank')
+    expect(termsLinks[0]).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(privacyLinks[0]).toHaveAttribute('href', '/privacy')
+    expect(privacyLinks[0]).toHaveAttribute('target', '_blank')
+    expect(privacyLinks[0]).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('blocks submission when consent checkbox is unchecked and shows clear validation error', async () => {
+    renderRegistration()
+    fillAndSubmit('Test User', 'test@example.com', 'password12345', false)
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText(
+          'You must agree to the Terms of Service and Privacy Policy to create an account.',
+        ).length,
+      ).toBeGreaterThanOrEqual(1)
+    })
+    expect(mockRegister).not.toHaveBeenCalled()
   })
 
   it('shows error for empty full name', async () => {
@@ -142,6 +177,7 @@ describe('Registration authentication-state sync', () => {
         fullName: 'Test User',
         email: 'test@example.com',
         password: 'password12345',
+        acceptedTerms: true,
       })
     })
   })

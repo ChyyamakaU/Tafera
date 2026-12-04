@@ -2,6 +2,7 @@
 'use strict'
 
 const env = require('../config/env')
+const { CURRENT_LEGAL_VERSION } = require('../constants/legal')
 const passwordService = require('./passwordService')
 const sessionService = require('./sessionService')
 const {
@@ -88,10 +89,12 @@ const createAuthService = ({
         fullName,
         email: normalizedEmail,
         passwordHash,
-        // Public registration never reads role/status/authVersion from input.
+        // Public registration never reads role/status/authVersion/terms fields from input.
         role: 'user',
         status: 'active',
         authVersion: 1,
+        termsAcceptedAt: new Date(now()),
+        termsVersion: CURRENT_LEGAL_VERSION,
       })
     } catch (err) {
       if (err.name === 'SequelizeUniqueConstraintError') {

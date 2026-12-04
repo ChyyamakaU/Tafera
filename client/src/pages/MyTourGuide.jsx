@@ -582,6 +582,20 @@ export default function MyTourGuide() {
                 </div>
               </div>
 
+              <p className="rounded-lg border border-tafera-border bg-tafera-bg/60 px-3.5 py-2.5 text-xs leading-relaxed text-tafera-text-muted">
+                Your NIN and selfie are used solely to verify your identity and guide authenticity
+                and are never displayed publicly. Read our{' '}
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-tafera-primary hover:underline"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
+
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={submitting}>
                   {submitting ? 'Submitting application...' : 'Submit verification application'}

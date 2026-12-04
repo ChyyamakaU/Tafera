@@ -62,6 +62,7 @@ describe('register', () => {
       fullName: 'Test User',
       email: 'test@example.com',
       password: 'password12345',
+      acceptedTerms: true,
     })
 
     expect(result.user).toEqual({ id: '123', email: 'test@example.com' })
@@ -74,6 +75,7 @@ describe('register', () => {
       fullName: 'Test User',
       email: 'test@example.com',
       password: 'password12345',
+      acceptedTerms: true,
     })
   })
 

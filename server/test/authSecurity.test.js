@@ -34,6 +34,9 @@ test('registration validation trims fields and strips protected properties', () 
     fullName: '  Ada Lovelace  ',
     email: '  ADA@Example.COM ',
     password: 'a sufficiently long passphrase',
+    acceptedTerms: true,
+    termsAcceptedAt: '2020-01-01T00:00:00.000Z',
+    termsVersion: 'spoofed-version',
     role: 'admin',
     status: 'suspended',
     authVersion: 999,
@@ -44,18 +47,24 @@ test('registration validation trims fields and strips protected properties', () 
     fullName: 'Ada Lovelace',
     email: 'ada@example.com',
     password: 'a sufficiently long passphrase',
+    acceptedTerms: true,
   })
   assert.equal('role' in input, false)
   assert.equal('status' in input, false)
   assert.equal('authVersion' in input, false)
+  assert.equal('termsAcceptedAt' in input, false)
+  assert.equal('termsVersion' in input, false)
 })
 
 test('registration rejects missing, malformed and weak input', () => {
   for (const input of [
     {},
-    { fullName: 'A', email: 'ada@example.com', password: 'a long passphrase' },
-    { fullName: 'Ada', email: 'not-an-email', password: 'a long passphrase' },
-    { fullName: 'Ada', email: 'ada@example.com', password: 'short' },
+    { fullName: 'A', email: 'ada@example.com', password: 'a long passphrase', acceptedTerms: true },
+    { fullName: 'Ada', email: 'not-an-email', password: 'a long passphrase', acceptedTerms: true },
+    { fullName: 'Ada', email: 'ada@example.com', password: 'short', acceptedTerms: true },
+    { fullName: 'Ada', email: 'ada@example.com', password: 'a long passphrase' },
+    { fullName: 'Ada', email: 'ada@example.com', password: 'a long passphrase', acceptedTerms: false },
+    { fullName: 'Ada', email: 'ada@example.com', password: 'a long passphrase', acceptedTerms: 'true' },
   ]) {
     assert.throws(
       () => parseRegistration(input),
@@ -64,6 +73,37 @@ test('registration rejects missing, malformed and weak input', () => {
         assert.equal(error.status, 400)
         assert.equal(error.code, 'VALIDATION_ERROR')
         assert.ok(Array.isArray(error.details))
+        return true
+      },
+    )
+  }
+})
+
+test('registration requires acceptedTerms to be boolean true with a clear error message', () => {
+  for (const invalidValue of [undefined, false, 'true', 1, null]) {
+    const payload = {
+      fullName: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'a sufficiently long passphrase',
+    }
+    if (invalidValue !== undefined) {
+      payload.acceptedTerms = invalidValue
+    }
+
+    assert.throws(
+      () => parseRegistration(payload),
+      (error) => {
+        assert.ok(error instanceof ValidationError)
+        assert.equal(error.status, 400)
+        assert.equal(error.code, 'VALIDATION_ERROR')
+        assert.ok(
+          error.details.some(
+            (detail) =>
+              detail.field === 'acceptedTerms' &&
+              detail.message ===
+                'You must agree to the Terms of Service and Privacy Policy to create an account.',
+          ),
+        )
         return true
       },
     )

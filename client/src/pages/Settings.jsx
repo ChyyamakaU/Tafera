@@ -1079,7 +1079,7 @@ export default function Settings() {
                 </div>
               </section>
 
-              {/* Beta Feedback & Support */}
+              {/* Beta Feedback, Support & Legal */}
               <section
                 aria-label="Beta Feedback & Support"
                 data-testid="settings-beta-feedback-card"
@@ -1105,6 +1105,27 @@ export default function Settings() {
                   >
                     Send feedback / Report a bug
                   </Button>
+                </div>
+
+                <div
+                  data-testid="settings-legal-links"
+                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-4"
+                >
+                  <div>
+                    <h3 className="text-sm font-semibold text-tafera-text">Legal &amp; About</h3>
+                    <p className="mt-0.5 text-xs text-tafera-text-muted">
+                      Review our NDPA-aligned data practices, verification protections, and
+                      community terms.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+                    <Link to="/privacy" className="text-tafera-primary hover:underline">
+                      Privacy Policy
+                    </Link>
+                    <Link to="/terms" className="text-tafera-primary hover:underline">
+                      Terms of Service
+                    </Link>
+                  </div>
                 </div>
               </section>
             </div>

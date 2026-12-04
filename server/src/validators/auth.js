@@ -27,10 +27,18 @@ const loginPasswordSchema = z
     `Password must be at most ${PASSWORD_MAX_LENGTH} characters long.`,
   )
 
+const TERMS_CONSENT_ERROR =
+  'You must agree to the Terms of Service and Privacy Policy to create an account.'
+
+const acceptedTermsSchema = z.literal(true, {
+  message: TERMS_CONSENT_ERROR,
+})
+
 const registrationSchema = z.object({
   fullName: fullNameSchema,
   email: emailSchema,
   password: passwordSchema,
+  acceptedTerms: acceptedTermsSchema,
 })
 
 const loginSchema = z.object({
@@ -73,8 +81,10 @@ const parseLogin = (input) => parseWith(loginSchema, input)
 const parseVerifyEmail = (input) => parseWith(verifyEmailSchema, input)
 
 module.exports = {
+  TERMS_CONSENT_ERROR,
   emailSchema,
   fullNameSchema,
+  acceptedTermsSchema,
   registrationSchema,
   loginSchema,
   verificationTokenSchema,

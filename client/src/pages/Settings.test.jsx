@@ -344,12 +344,23 @@ describe('Settings page', () => {
     )
   })
 
-  it('renders the Beta Feedback & Support card and opens the feedback modal', async () => {
+  it('renders the Beta Feedback & Support card with Legal & About links and opens the feedback modal', async () => {
     renderSettings()
     await screen.findByText('ada@example.com')
 
     const card = screen.getByTestId('settings-beta-feedback-card')
     expect(card).toHaveTextContent(/Beta Feedback & Support/i)
+
+    const legalSection = within(card).getByTestId('settings-legal-links')
+    expect(legalSection).toHaveTextContent(/Legal & About/i)
+    expect(within(legalSection).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      '/privacy',
+    )
+    expect(within(legalSection).getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
+      'href',
+      '/terms',
+    )
 
     fireEvent.click(
       within(card).getByRole('button', { name: 'Send feedback / Report a bug' }),

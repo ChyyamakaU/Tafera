@@ -198,7 +198,16 @@ export default function Login() {
         </p>
       </form>
 
-      <div className="mt-10 flex justify-end">
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 text-xs text-tafera-text-muted">
+          <Link to="/privacy" className="transition-colors hover:text-tafera-primary hover:underline">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" className="transition-colors hover:text-tafera-primary hover:underline">
+            Terms of Service
+          </Link>
+        </div>
         <Link to="/">
           <Button variant="ghost">Back to home</Button>
         </Link>

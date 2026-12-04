@@ -16,6 +16,7 @@ import {
 
 export default function Registration() {
   const [form, setForm] = useState({ fullName: '', email: '', password: '' })
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -64,6 +65,12 @@ export default function Registration() {
     if (!password || password.length < 12) {
       return 'Password must be at least 12 characters long.'
     }
+    if (!acceptedTerms) {
+      return {
+        field: 'acceptedTerms',
+        message: 'You must agree to the Terms of Service and Privacy Policy to create an account.',
+      }
+    }
     return null
   }
 
@@ -81,7 +88,13 @@ export default function Registration() {
 
     const validationError = validate()
     if (validationError) {
-      setError(validationError)
+      if (typeof validationError === 'string') {
+        setError(validationError)
+      } else if (validationError.field) {
+        setFieldErrors({ [validationError.field]: validationError.message })
+      } else {
+        setError(validationError.message)
+      }
       setLoading(false)
       return
     }
@@ -94,6 +107,7 @@ export default function Registration() {
         fullName: form.fullName.trim(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
+        acceptedTerms: true,
       })
 
       // Registration creates an authenticated session and attempts to send a
@@ -293,6 +307,59 @@ export default function Registration() {
             </p>
           )}
         </div>
+        <div>
+          <label
+            htmlFor="acceptedTerms"
+            className="flex cursor-pointer items-start gap-3 text-sm text-tafera-text-muted"
+          >
+            <input
+              id="acceptedTerms"
+              type="checkbox"
+              required
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked)
+                setError(null)
+                setFieldErrors((current) => {
+                  if (!current.acceptedTerms) return current
+                  const next = { ...current }
+                  delete next.acceptedTerms
+                  return next
+                })
+              }}
+              aria-invalid={Boolean(getFieldError('acceptedTerms'))}
+              aria-describedby={
+                getFieldError('acceptedTerms') ? 'acceptedTerms-error' : undefined
+              }
+              className="mt-1 h-4 w-4 shrink-0 rounded border-tafera-border accent-tafera-primary focus:ring-2 focus:ring-tafera-primary"
+            />
+            <span className="text-sm leading-relaxed">
+              I agree to the{' '}
+              <Link
+                to="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-tafera-primary hover:underline"
+              >
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link
+                to="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-tafera-primary hover:underline"
+              >
+                Privacy Policy
+              </Link>
+            </span>
+          </label>
+          {getFieldError('acceptedTerms') && (
+            <p id="acceptedTerms-error" role="alert" className="mt-1.5 text-sm text-red-500">
+              {getFieldError('acceptedTerms')}
+            </p>
+          )}
+        </div>
         <Button
           type="submit"
           variant="primary"
@@ -312,7 +379,16 @@ export default function Registration() {
         </p>
       </form>
 
-      <div className="mt-8 flex justify-end sm:mt-10">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 sm:mt-10">
+        <div className="flex items-center gap-3 text-xs text-tafera-text-muted">
+          <Link to="/privacy" className="transition-colors hover:text-tafera-primary hover:underline">
+            Privacy Policy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link to="/terms" className="transition-colors hover:text-tafera-primary hover:underline">
+            Terms of Service
+          </Link>
+        </div>
         <Link to="/">
           <Button variant="ghost">Back to home</Button>
         </Link>

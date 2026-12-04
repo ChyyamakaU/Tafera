@@ -105,6 +105,8 @@ before(async () => {
          status "${schema}".enum_users_status NOT NULL DEFAULT 'active',
          auth_version integer NOT NULL DEFAULT 1,
          email_verified_at timestamptz,
+         terms_accepted_at timestamptz,
+         terms_version varchar(32),
          created_at timestamptz NOT NULL DEFAULT now(),
          updated_at timestamptz NOT NULL DEFAULT now()
        )`,
@@ -651,7 +653,7 @@ test('CSRF is still enforced before the rate limiter runs', async (t) => {
         Cookie: cookie,
         'Content-Type': 'application/json',
       },
-      body: { fullName: 'Ada', email: 'ada@example.com', password: PASSWORD },
+      body: { fullName: 'Ada', email: 'ada@example.com', password: PASSWORD, acceptedTerms: true },
     })
     assert.equal(missingCsrf.status, 403)
     assert.equal(missingCsrf.body.error.code, 'CSRF_TOKEN_INVALID')
@@ -663,6 +665,7 @@ test('CSRF is still enforced before the rate limiter runs', async (t) => {
       fullName: 'Ada',
       email: 'ada@example.com',
       password: PASSWORD,
+      acceptedTerms: true,
     })
     assert.equal(validCsrf.status, 201)
   } finally {

@@ -14,14 +14,14 @@ export async function fetchCsrfToken() {
   return data.csrfToken
 }
 
-export async function register({ fullName, email, password }) {
+export async function register({ fullName, email, password, acceptedTerms }) {
   const csrfToken = await fetchCsrfToken()
   const { data } = await request('/api/auth/register', {
     method: 'POST',
     headers: {
       'X-CSRF-Token': csrfToken,
     },
-    body: JSON.stringify({ fullName, email, password }),
+    body: JSON.stringify({ fullName, email, password, acceptedTerms }),
   })
   return data
 }

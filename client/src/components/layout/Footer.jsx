@@ -1,13 +1,13 @@
 import { useContext, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AuthContext } from '../../contexts/AuthContext'
 import FeedbackModal from '../common/FeedbackModal'
 
 const FOOTER_LINKS = [
-  { to: '/about', label: 'About' },
-  { to: '/trust-and-safety', label: 'Trust and Safety' },
-  { to: '/privacy', label: 'Privacy' },
-  { to: '/contact', label: 'Contact' },
-  { to: '/social', label: 'Socials' },
+  { to: '/safety', label: 'Safety' },
+  { to: '/privacy', label: 'Privacy Policy' },
+  { to: '/terms', label: 'Terms of Service' },
+  { href: 'mailto:support@tafera.app', label: 'Contact' },
 ]
 
 export default function Footer() {
@@ -31,13 +31,22 @@ export default function Footer() {
           <nav aria-label="Footer navigation" className="w-full md:w-auto">
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2.5 md:gap-6">
               {FOOTER_LINKS.map((link) => (
-                <li key={link.to}>
-                  <a
-                    href={link.to.startsWith('/') ? '#' : link.to}
-                    className="text-sm text-tafera-text-muted transition-colors hover:text-tafera-primary"
-                  >
-                    {link.label}
-                  </a>
+                <li key={link.to || link.href}>
+                  {link.to ? (
+                    <Link
+                      to={link.to}
+                      className="text-sm text-tafera-text-muted transition-colors hover:text-tafera-primary"
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={link.href}
+                      className="text-sm text-tafera-text-muted transition-colors hover:text-tafera-primary"
+                    >
+                      {link.label}
+                    </a>
+                  )}
                 </li>
               ))}
               {isAuthenticated && (

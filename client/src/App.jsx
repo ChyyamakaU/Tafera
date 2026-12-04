@@ -40,6 +40,8 @@ import AdminFeedback from './pages/admin/AdminFeedback'
 import Notifications from './pages/Notifications'
 import Inbox from './pages/Inbox'
 import Search from './pages/Search'
+import PrivacyPolicy from './pages/PrivacyPolicy'
+import TermsOfService from './pages/TermsOfService'
 import NotFound from './pages/NotFound'
 import ErrorBoundary from './components/common/ErrorBoundary'
 import { RequireAdmin, RequireAuth } from './components/auth/RequireAuth'
@@ -75,6 +77,8 @@ function App() {
         <Route path="search" element={<RequireVerifiedEmail><Search /></RequireVerifiedEmail>} />
         <Route path="login" element={<Login />} />
         <Route path="register" element={<Registration />} />
+        <Route path="privacy" element={<PrivacyPolicy />} />
+        <Route path="terms" element={<TermsOfService />} />
         <Route path="verify-email" element={<VerifyEmail />} />
         <Route path="onboarding" element={<RequireVerifiedEmail><Onboarding /></RequireVerifiedEmail>} />
         <Route path="profile" element={<RequireVerifiedEmail><Profile /></RequireVerifiedEmail>} />

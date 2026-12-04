@@ -34,6 +34,10 @@ describe('IdentityVerificationSection', () => {
     render(<IdentityVerificationSection />)
 
     const ninInput = await screen.findByLabelText('National Identification Number (11-digit NIN)')
+    expect(
+      screen.getByText(/Your NIN and selfie are used solely to verify your identity/i),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
     fireEvent.change(ninInput, { target: { value: '12345675678' } })
 
     const selfie = new File(['jpg'], 'selfie.jpg', { type: 'image/jpeg' })

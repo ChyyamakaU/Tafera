@@ -51,6 +51,7 @@ describe('Admin security, self-protection, and audit logging', () => {
       fullName: 'Regular User',
       email: 'regular@example.com',
       password: 'VeryStrongPassword!123',
+      acceptedTerms: true,
       role: 'admin',
       status: 'suspended',
       isSuspended: true,

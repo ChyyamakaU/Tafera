@@ -134,6 +134,16 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: false,
       },
+      termsAcceptedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        defaultValue: null,
+      },
+      termsVersion: {
+        type: DataTypes.STRING(32),
+        allowNull: true,
+        defaultValue: null,
+      },
     },
     {
       tableName: 'users',

@@ -7,6 +7,8 @@ const UserModel = require('../src/models/user')
 const {
   SAFE_USER_FIELDS,
   toSafeUser,
+  toPublicUser,
+  toPublicProfile,
 } = require('../src/utils/safeUser')
 
 const sequelize = new Sequelize('postgres://user:pass@127.0.0.1:5432/test', {
@@ -64,6 +66,29 @@ test('new attributes map to the existing snake_case columns', () => {
   assert.equal(User.rawAttributes.authVersion.field, 'auth_version')
   assert.equal(User.rawAttributes.emailVerifiedAt.field, 'email_verified_at')
   assert.equal(User.rawAttributes.fullName.field, 'full_name')
+  assert.equal(User.rawAttributes.termsAcceptedAt.field, 'terms_accepted_at')
+  assert.equal(User.rawAttributes.termsVersion.field, 'terms_version')
+})
+
+test('termsAcceptedAt and termsVersion default to null and never leak in serialized profiles', () => {
+  const defaultUser = buildUser()
+  assert.equal(defaultUser.get('termsAcceptedAt'), null)
+  assert.equal(defaultUser.get('termsVersion'), null)
+
+  const consented = buildUser({
+    termsAcceptedAt: new Date('2026-12-04T00:00:00.000Z'),
+    termsVersion: '2026-12-04',
+  })
+
+  for (const serialized of [
+    consented.toJSON(),
+    toSafeUser(consented),
+    toPublicUser(consented),
+    toPublicProfile(consented),
+  ]) {
+    assert.equal(Object.hasOwn(serialized, 'termsAcceptedAt'), false)
+    assert.equal(Object.hasOwn(serialized, 'termsVersion'), false)
+  }
 })
 
 test('invalid email values are rejected by model validation', async () => {

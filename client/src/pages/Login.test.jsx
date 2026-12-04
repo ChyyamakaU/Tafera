@@ -70,6 +70,8 @@ describe('Login page rendering', () => {
     expect(screen.getByText('Sign in to your Tafera account to continue.')).toBeInTheDocument()
     expect(screen.getByText('Create an account')).toBeInTheDocument()
     expect(screen.getByText('Back to home')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms')
   })
 })
 

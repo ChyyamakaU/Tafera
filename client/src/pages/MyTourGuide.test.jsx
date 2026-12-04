@@ -62,6 +62,10 @@ describe('MyTourGuide application and approved guide dashboard', () => {
     })
     expect(formSection.className).toContain('mx-auto')
     expect(formSection.className).toContain('max-w-2xl')
+    expect(
+      screen.getByText(/Your NIN and selfie are used solely to verify your identity and guide authenticity/i),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
 
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Lekki' } })
     fireEvent.change(screen.getByLabelText('Nigerian State'), { target: { value: 'Lagos' } })

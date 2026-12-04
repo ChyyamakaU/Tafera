@@ -265,6 +265,20 @@ export default function IdentityVerificationSection({
                 )}
               </div>
 
+              <p className="rounded-lg border border-tafera-border bg-tafera-bg/60 px-3.5 py-2.5 text-xs leading-relaxed text-tafera-text-muted">
+                Your NIN and selfie are used solely to verify your identity and are never
+                displayed publicly or shared with advertisers. Read our{' '}
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-tafera-primary hover:underline"
+                >
+                  Privacy Policy
+                </a>
+                .
+              </p>
+
               <Button type="submit" disabled={submitting}>
                 {submitting ? 'Submitting verification...' : 'Submit NIN & Selfie for Verification'}
               </Button>

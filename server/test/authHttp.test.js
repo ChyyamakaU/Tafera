@@ -114,6 +114,8 @@ before(async () => {
          status "${schema}".enum_users_status NOT NULL DEFAULT 'active',
          auth_version integer NOT NULL DEFAULT 1,
          email_verified_at timestamptz,
+         terms_accepted_at timestamptz,
+         terms_version varchar(32),
          created_at timestamptz NOT NULL DEFAULT now(),
          updated_at timestamptz NOT NULL DEFAULT now()
        )`,
@@ -604,6 +606,7 @@ const registerUser = async (client, overrides = {}) => {
     fullName: 'Ada Lovelace',
     email: 'ada@example.com',
     password: PASSWORD,
+    acceptedTerms: true,
     ...overrides,
   })
 
@@ -637,6 +640,8 @@ const assertSafeUser = (user) => {
   assert.equal(Object.hasOwn(user, 'passwordHash'), false)
   assert.equal(Object.hasOwn(user, 'authVersion'), false)
   assert.equal(Object.hasOwn(user, 'emailVerifiedAt'), false)
+  assert.equal(Object.hasOwn(user, 'termsAcceptedAt'), false)
+  assert.equal(Object.hasOwn(user, 'termsVersion'), false)
 }
 
 test('registration creates a safe user, hashes the password and starts a session', async (t) => {
@@ -652,6 +657,7 @@ test('registration creates a safe user, hashes the password and starts a session
       fullName: '  Ada Lovelace ',
       email: '  ADA@Example.COM ',
       password: PASSWORD,
+      acceptedTerms: true,
     })
 
     assert.equal(response.status, 201)
@@ -681,6 +687,11 @@ test('registration creates a safe user, hashes the password and starts a session
     })
 
     assert.ok(stored)
+    assert.ok(stored.termsAcceptedAt instanceof Date)
+    assert.equal(
+      stored.termsVersion,
+      require('../src/constants/legal').CURRENT_LEGAL_VERSION,
+    )
     assert.match(stored.passwordHash, /^\$argon2id\$/)
     assert.notEqual(stored.passwordHash, PASSWORD)
     assert.equal(
@@ -717,12 +728,20 @@ test('registration rejects invalid and weak input', async (t) => {
     for (const [body, expectedField] of [
       [{}, 'fullName'],
       [
-        { fullName: 'Ada', email: 'not-an-email', password: PASSWORD },
+        { fullName: 'Ada', email: 'not-an-email', password: PASSWORD, acceptedTerms: true },
         'email',
       ],
       [
-        { fullName: 'Ada', email: 'ada@example.com', password: 'short' },
+        { fullName: 'Ada', email: 'ada@example.com', password: 'short', acceptedTerms: true },
         'password',
+      ],
+      [
+        { fullName: 'Ada', email: 'ada@example.com', password: PASSWORD },
+        'acceptedTerms',
+      ],
+      [
+        { fullName: 'Ada', email: 'ada@example.com', password: PASSWORD, acceptedTerms: false },
+        'acceptedTerms',
       ],
     ]) {
       const response = await client.post('/api/auth/register', body)
@@ -979,6 +998,7 @@ test('CSRF tokens protect state-changing routes but not safe methods', async (t)
         fullName: 'Ada Lovelace',
         email: 'ada@example.com',
         password: PASSWORD,
+        acceptedTerms: true,
       },
       { csrf: false },
     )
@@ -991,6 +1011,7 @@ test('CSRF tokens protect state-changing routes but not safe methods', async (t)
         fullName: 'Ada Lovelace',
         email: 'ada@example.com',
         password: PASSWORD,
+        acceptedTerms: true,
       },
       { csrf: 'not-a-valid-token' },
     )
@@ -1005,6 +1026,7 @@ test('CSRF tokens protect state-changing routes but not safe methods', async (t)
       fullName: 'Ada Lovelace',
       email: 'ada@example.com',
       password: PASSWORD,
+      acceptedTerms: true,
     })
     assert.equal(registered.status, 201)
     assert.equal(typeof client.csrfToken, 'string')
@@ -1026,6 +1048,7 @@ test('registration rotates CSRF tokens so the anonymous token is invalid', async
       fullName: 'Ada Lovelace',
       email: 'ada@example.com',
       password: PASSWORD,
+      acceptedTerms: true,
     })
     assert.equal(registered.status, 201)
 
