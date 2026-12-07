@@ -17,7 +17,7 @@ import { getSafeRedirectPath } from '../utils/safeRedirect'
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 export default function Onboarding() {
   const { user, completeOnboarding, updateUser } = useAuth()
@@ -169,294 +169,331 @@ export default function Onboarding() {
   }
 
   return (
-    <main className="app-container max-w-2xl py-8 sm:py-12">
-      <div className="rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-soft sm:p-8">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span
-              data-testid="onboarding-step-label"
-              className="inline-flex rounded-full bg-tafera-primary/10 px-3 py-1 text-xs font-semibold text-tafera-primary"
-            >
-              Step {step} of 2
-            </span>
-            <div className="flex items-center gap-1.5" aria-hidden="true">
+    <main className="min-h-screen bg-[#FAF8F3] py-8 sm:py-12">
+      <div className="app-container max-w-2xl">
+        <div className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-9">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
               <span
-                className={`h-1.5 w-8 rounded-full transition-colors ${
-                  step >= 1 ? 'bg-tafera-primary' : 'bg-tafera-border'
-                }`}
-              />
-              <span
-                className={`h-1.5 w-8 rounded-full transition-colors ${
-                  step >= 2 ? 'bg-tafera-primary' : 'bg-tafera-border'
-                }`}
-              />
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={finishing || savingStep1}
-            onClick={handleCompleteAndExit}
-            className="text-xs font-semibold text-tafera-text-muted transition-colors hover:text-tafera-primary disabled:opacity-50"
-          >
-            Skip for now
-          </button>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-tafera-text"
-          >
-            {error}
-          </div>
-        )}
-
-        {step === 1 ? (
-          <section aria-label="Set up your profile" className="mt-6">
-            <h1 className="font-heading text-2xl font-bold text-tafera-text">
-              Welcome to Tafera, {user?.fullName?.split(/\s+/)[0] || 'traveller'}
-            </h1>
-            <p className="mt-1.5 text-sm text-tafera-text-muted">
-              Add a few optional details so other travellers and verified guides can recognize you.
-            </p>
-
-            <form onSubmit={handleSaveStep1} className="mt-6 space-y-5">
-              <div className="flex flex-wrap items-center gap-4">
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="Profile photo preview"
-                    className="h-16 w-16 rounded-full border border-tafera-border object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    className="flex h-16 w-16 items-center justify-center rounded-full border border-tafera-border bg-tafera-card text-xl font-bold text-tafera-primary"
-                  >
-                    {user?.fullName?.slice(0, 1).toUpperCase() || 'T'}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <label
-                    htmlFor="onboarding-avatar"
-                    className="mb-1 block text-xs font-semibold text-tafera-text"
-                  >
-                    Profile photo <span className="font-normal text-tafera-text-muted">(optional)</span>
-                  </label>
-                  <input
-                    id="onboarding-avatar"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={savingStep1 || finishing}
-                    onChange={handleAvatarChange}
-                    className="block w-full text-xs text-tafera-text-muted file:mr-3 file:rounded-md file:border file:border-tafera-border file:bg-tafera-card file:px-3 py-1 file:text-xs file:font-semibold file:text-tafera-text"
-                  />
-                  <span className="mt-1 block text-[11px] text-tafera-text-muted">
-                    JPEG, PNG, or WebP · up to 5 MB
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="onboarding-bio"
-                  className="mb-1 block text-sm font-medium text-tafera-text"
+                data-testid="onboarding-step-label"
+                className="inline-flex rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B]"
+              >
+                Step {step} of 2
+              </span>
+              <div className="flex items-center gap-2" aria-hidden="true">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
+                    step > 1
+                      ? 'bg-[#E1EFE6] text-[#14362B]'
+                      : 'bg-[#14362B] text-white'
+                  }`}
                 >
-                  Short bio <span className="font-normal text-tafera-text-muted">(optional)</span>
-                </label>
-                <textarea
-                  id="onboarding-bio"
-                  rows={3}
-                  maxLength={500}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Tell fellow travellers what places or experiences you love..."
-                  className={inputClass}
+                  {step > 1 ? (
+                    <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                      <path
+                        fillRule="evenodd"
+                        d="M16.704 5.29a1 1 0 010 1.415l-7.25 7.25a1 1 0 01-1.414 0l-3.25-3.25a1 1 0 011.414-1.414L8.75 11.836l6.543-6.545a1 1 0 011.411 0z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  ) : (
+                    '1'
+                  )}
+                </span>
+                <span
+                  className={`h-1 w-7 rounded-full transition-colors ${
+                    step >= 2 ? 'bg-[#14362B]' : 'bg-[#E8E4DA]'
+                  }`}
                 />
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold transition-colors ${
+                    step === 2
+                      ? 'bg-[#14362B] text-white'
+                      : 'border border-[#E8E4DA] bg-[#FAF8F3] text-[#4A5550]'
+                  }`}
+                >
+                  2
+                </span>
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={finishing || savingStep1}
+              onClick={handleCompleteAndExit}
+              className="text-xs font-semibold text-[#4A5550] transition-colors hover:text-[#14362B] disabled:opacity-50"
+            >
+              Skip for now
+            </button>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
+            >
+              {error}
+            </div>
+          )}
+
+          {step === 1 ? (
+            <section aria-label="Set up your profile" className="mt-6">
+              <h1 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+                Welcome to Tafera, {user?.fullName?.split(/\s+/)[0] || 'traveller'}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
+                Add a few optional details so other travellers and verified guides can recognize you.
+              </p>
+
+              <form onSubmit={handleSaveStep1} className="mt-6 space-y-5">
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4">
+                  {avatarPreview ? (
+                    <img
+                      src={avatarPreview}
+                      alt="Profile photo preview"
+                      className="h-16 w-16 rounded-full object-cover ring-4 ring-[#FAF8F3]"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="flex h-16 w-16 items-center justify-center rounded-full bg-[#E1EFE6] font-heading text-xl font-semibold text-[#14362B] ring-4 ring-[#FAF8F3]"
+                    >
+                      {user?.fullName?.slice(0, 1).toUpperCase() || 'T'}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="onboarding-avatar"
+                      className="mb-1.5 block text-xs font-semibold text-[#14362B]"
+                    >
+                      Profile photo <span className="font-normal text-[#4A5550]">(optional)</span>
+                    </label>
+                    <input
+                      id="onboarding-avatar"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={savingStep1 || finishing}
+                      onChange={handleAvatarChange}
+                      className="block w-full text-xs text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#E1EFE6]"
+                    />
+                    <span className="mt-1.5 block text-[11px] text-[#4A5550]">
+                      JPEG, PNG, or WebP · up to 5 MB
+                    </span>
+                  </div>
+                </div>
+
                 <div>
                   <label
-                    htmlFor="onboarding-city"
-                    className="mb-1 block text-sm font-medium text-tafera-text"
+                    htmlFor="onboarding-bio"
+                    className="mb-1.5 block text-sm font-medium text-[#14362B]"
                   >
-                    City <span className="font-normal text-tafera-text-muted">(optional)</span>
+                    Short bio <span className="font-normal text-[#4A5550]">(optional)</span>
                   </label>
-                  <input
-                    id="onboarding-city"
-                    type="text"
-                    maxLength={100}
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g., Lagos, Abuja, Calabar"
+                  <textarea
+                    id="onboarding-bio"
+                    rows={3}
+                    maxLength={500}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Tell fellow travellers what places or experiences you love..."
                     className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="onboarding-state"
-                    className="mb-1 block text-sm font-medium text-tafera-text"
-                  >
-                    State / territory <span className="font-normal text-tafera-text-muted">(optional)</span>
-                  </label>
-                  <select
-                    id="onboarding-state"
-                    value={stateName}
-                    onChange={(e) => setStateName(e.target.value)}
-                    className={inputClass}
-                  >
-                    <option value="" className="bg-tafera-card text-tafera-text">
-                      Select a state or territory
-                    </option>
-                    {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st} className="bg-tafera-card text-tafera-text">
-                        {st}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="onboarding-city"
+                      className="mb-1.5 block text-sm font-medium text-[#14362B]"
+                    >
+                      City <span className="font-normal text-[#4A5550]">(optional)</span>
+                    </label>
+                    <input
+                      id="onboarding-city"
+                      type="text"
+                      maxLength={100}
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="e.g., Lagos, Abuja, Calabar"
+                      className={inputClass}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="onboarding-state"
+                      className="mb-1.5 block text-sm font-medium text-[#14362B]"
+                    >
+                      State / territory <span className="font-normal text-[#4A5550]">(optional)</span>
+                    </label>
+                    <select
+                      id="onboarding-state"
+                      value={stateName}
+                      onChange={(e) => setStateName(e.target.value)}
+                      className={inputClass}
+                    >
+                      <option value="" className="bg-white text-[#14362B]">
+                        Select a state or territory
                       </option>
-                    ))}
-                  </select>
+                      {NIGERIAN_STATES.map((st) => (
+                        <option key={st} value={st} className="bg-white text-[#14362B]">
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DA] pt-5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingStep1 || finishing}
+                    onClick={() => {
+                      setError(null)
+                      setStep(2)
+                    }}
+                    className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                  >
+                    Skip
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={savingStep1 || finishing}
+                    className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
+                    {savingStep1 ? 'Saving...' : 'Continue'}
+                  </Button>
+                </div>
+              </form>
+            </section>
+          ) : (
+            <section aria-label="Follow travellers and verified guides" className="mt-6">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h1 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+                    Follow travellers &amp; verified guides
+                  </h1>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
+                    Follow a few people to fill your feed with real stories and trusted local tips.
+                  </p>
+                </div>
+                <span
+                  data-testid="onboarding-following-count"
+                  className="rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]"
+                >
+                  {followedCount > 0
+                    ? `Following ${followedCount} ${followedCount === 1 ? 'traveller' : 'travellers'}`
+                    : 'Optional'}
+                </span>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-4">
+              {suggestionsLoading ? (
+                <div className="mt-5 space-y-3" aria-label="Loading suggested travellers">
+                  {[1, 2, 3].map((item) => (
+                    <div
+                      key={item}
+                      className="h-16 animate-pulse rounded-2xl border border-[#E8E4DA] bg-[#ECE7DC]"
+                    />
+                  ))}
+                </div>
+              ) : suggestions.length === 0 ? (
+                <p className="mt-5 rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3] p-5 text-sm text-[#4A5550]">
+                  You&apos;re all set — explore the Discover tab anytime to meet new travellers and guides.
+                </p>
+              ) : (
+                <ul className="mt-5 space-y-3">
+                  {suggestions.map((person) => {
+                    const isFollowing = Boolean(followedIds[person.id])
+                    const busy = Boolean(followBusyIds[person.id])
+                    const locationText = [person.city, person.state].filter(Boolean).join(', ')
+                    return (
+                      <li
+                        key={person.id}
+                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4"
+                      >
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="relative inline-flex shrink-0">
+                            {person.profileImage ? (
+                              <img
+                                src={person.profileImage}
+                                alt=""
+                                className="h-10 w-10 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                              />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#E1EFE6] font-heading text-sm font-semibold text-[#14362B] ring-1 ring-[#E8E4DA]"
+                              >
+                                {person.fullName?.slice(0, 1).toUpperCase() || '?'}
+                              </span>
+                            )}
+                            <OnlineIndicator isOnline={Boolean(person.isOnline)} />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-[#14362B]">
+                                {person.fullName}
+                              </span>
+                              <VerifiedBadges user={person} compact />
+                            </div>
+                            {locationText && (
+                              <p className="text-xs text-[#4A5550]">{locationText}</p>
+                            )}
+                            {person.bio && (
+                              <p className="mt-0.5 line-clamp-2 text-xs text-[#4A5550]">
+                                {person.bio}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={isFollowing ? 'outline' : 'primary'}
+                          disabled={busy || finishing}
+                          aria-pressed={isFollowing}
+                          aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${person.fullName}`}
+                          onClick={() => handleToggleFollow(person.id)}
+                          className={`shrink-0 rounded-full ${
+                            isFollowing
+                              ? 'border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white'
+                              : 'bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]'
+                          }`}
+                        >
+                          {isFollowing ? 'Following' : 'Follow'}
+                        </Button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DA] pt-5">
                 <Button
                   type="button"
-                  variant="ghost"
-                  disabled={savingStep1 || finishing}
-                  onClick={() => {
-                    setError(null)
-                    setStep(2)
-                  }}
+                  variant="outline"
+                  disabled={finishing}
+                  onClick={() => setStep(1)}
+                  className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 >
-                  Skip
+                  Back
                 </Button>
-                <Button type="submit" variant="primary" disabled={savingStep1 || finishing}>
-                  {savingStep1 ? 'Saving...' : 'Continue'}
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={finishing}
+                  onClick={handleCompleteAndExit}
+                  className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  {finishing ? 'Finishing...' : 'Finish & explore feed'}
                 </Button>
               </div>
-            </form>
-          </section>
-        ) : (
-          <section aria-label="Follow travellers and verified guides" className="mt-6">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <div>
-                <h1 className="font-heading text-2xl font-bold text-tafera-text">
-                  Follow travellers &amp; verified guides
-                </h1>
-                <p className="mt-1 text-sm text-tafera-text-muted">
-                  Follow a few people to fill your feed with real stories and trusted local tips.
-                </p>
-              </div>
-              <span
-                data-testid="onboarding-following-count"
-                className="text-xs font-semibold text-tafera-primary"
-              >
-                {followedCount > 0
-                  ? `Following ${followedCount} ${followedCount === 1 ? 'traveller' : 'travellers'}`
-                  : 'Optional'}
-              </span>
-            </div>
-
-            {suggestionsLoading ? (
-              <div className="mt-5 space-y-3" aria-label="Loading suggested travellers">
-                {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="h-16 animate-pulse rounded-xl border border-tafera-border bg-tafera-card"
-                  />
-                ))}
-              </div>
-            ) : suggestions.length === 0 ? (
-              <p className="mt-5 rounded-xl border border-dashed border-tafera-border bg-tafera-card p-4 text-sm text-tafera-text-muted">
-                You&apos;re all set — explore the Discover tab anytime to meet new travellers and guides.
-              </p>
-            ) : (
-              <ul className="mt-5 space-y-3">
-                {suggestions.map((person) => {
-                  const isFollowing = Boolean(followedIds[person.id])
-                  const busy = Boolean(followBusyIds[person.id])
-                  const locationText = [person.city, person.state].filter(Boolean).join(', ')
-                  return (
-                    <li
-                      key={person.id}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5"
-                    >
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="relative inline-flex shrink-0">
-                          {person.profileImage ? (
-                            <img
-                              src={person.profileImage}
-                              alt=""
-                              className="h-10 w-10 rounded-full object-cover"
-                            />
-                          ) : (
-                            <span
-                              aria-hidden="true"
-                              className="flex h-10 w-10 items-center justify-center rounded-full bg-tafera-primary/15 text-sm font-bold text-tafera-primary"
-                            >
-                              {person.fullName?.slice(0, 1).toUpperCase() || '?'}
-                            </span>
-                          )}
-                          <OnlineIndicator isOnline={Boolean(person.isOnline)} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold text-tafera-text">
-                              {person.fullName}
-                            </span>
-                            <VerifiedBadges user={person} compact />
-                          </div>
-                          {locationText && (
-                            <p className="text-xs text-tafera-text-muted">{locationText}</p>
-                          )}
-                          {person.bio && (
-                            <p className="mt-0.5 line-clamp-2 text-xs text-tafera-text-muted">
-                              {person.bio}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={isFollowing ? 'outline' : 'primary'}
-                        disabled={busy || finishing}
-                        aria-pressed={isFollowing}
-                        aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${person.fullName}`}
-                        onClick={() => handleToggleFollow(person.id)}
-                        className="shrink-0"
-                      >
-                        {isFollowing ? 'Following' : 'Follow'}
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-4">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={finishing}
-                onClick={() => setStep(1)}
-              >
-                Back
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                disabled={finishing}
-                onClick={handleCompleteAndExit}
-              >
-                {finishing ? 'Finishing...' : 'Finish & explore feed'}
-              </Button>
-            </div>
-          </section>
-        )}
+            </section>
+          )}
+        </div>
       </div>
     </main>
   )

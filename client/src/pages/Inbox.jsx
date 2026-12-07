@@ -50,7 +50,7 @@ function formatMessageTime(isoString) {
 
 function OfficialBadge() {
   return (
-    <span className="inline-flex items-center rounded-full border border-tafera-primary/30 bg-tafera-primary/10 px-2 py-0.5 text-[11px] font-semibold text-tafera-primary">
+    <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-[11px] font-semibold text-[#14362B]">
       Official
     </span>
   )
@@ -64,7 +64,7 @@ function ParticipantAvatar({ participant, size = 'md', showOnline = true }) {
   if (participant?.isOfficialSystem) {
     return (
       <span
-        className={`inline-flex shrink-0 items-center justify-center rounded-full border border-tafera-primary/30 bg-tafera-primary/10 font-heading font-bold text-tafera-primary ${sizeClass}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#14362B] font-heading font-bold text-[#FAF8F3] ${sizeClass}`}
         aria-hidden="true"
       >
         T
@@ -79,7 +79,7 @@ function ParticipantAvatar({ participant, size = 'md', showOnline = true }) {
   return (
     <span className="relative inline-flex shrink-0">
       {participant?.profileImage ? (
-        <span className={`inline-flex overflow-hidden rounded-full border border-tafera-border ${sizeClass}`}>
+        <span className={`inline-flex overflow-hidden rounded-full border border-[#E8E4DA] ${sizeClass}`}>
           <img
             src={participant.profileImage}
             alt={participant.fullName || 'Member'}
@@ -88,13 +88,13 @@ function ParticipantAvatar({ participant, size = 'md', showOnline = true }) {
         </span>
       ) : (
         <span
-          className={`inline-flex items-center justify-center overflow-hidden rounded-full border border-tafera-border bg-tafera-surface font-semibold text-tafera-primary ${sizeClass}`}
+          className={`inline-flex items-center justify-center overflow-hidden rounded-full border border-[#E8E4DA] bg-[#E1EFE6] font-semibold text-[#14362B] ${sizeClass}`}
           aria-hidden="true"
         >
           {initial}
         </span>
       )}
-      <OnlineIndicator isOnline={isOnline} ringClass="ring-tafera-card" />
+      <OnlineIndicator isOnline={isOnline} ringClass="ring-white" />
     </span>
   )
 }
@@ -663,13 +663,13 @@ export default function Inbox() {
     return (
       <div
         role="alert"
-        className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-tafera-text"
+        className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
       >
         <p>{text}</p>
         {isVerifiedOnly && (
           <Link
             to="/settings#verification"
-            className="mt-1.5 inline-block text-xs font-semibold text-tafera-primary hover:underline"
+            className="mt-1.5 inline-block text-xs font-semibold text-[#14362B] hover:underline"
           >
             Complete NIN &amp; Selfie verification →
           </Link>
@@ -689,7 +689,7 @@ export default function Inbox() {
           onClick={() => openConversation(conv.id, { openMobile: true })}
           aria-current={isSelected ? 'true' : undefined}
           className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors ${
-            isSelected ? 'bg-tafera-surface' : 'hover:bg-tafera-surface/60'
+            isSelected ? 'bg-[#E1EFE6]/55' : 'hover:bg-[#FAF8F3]'
           }`}
         >
           <ParticipantAvatar participant={other} />
@@ -699,8 +699,8 @@ export default function Inbox() {
                 <span
                   className={`truncate text-sm ${
                     hasUnread
-                      ? 'font-bold text-tafera-text'
-                      : 'font-semibold text-tafera-text'
+                      ? 'font-bold text-[#14362B]'
+                      : 'font-semibold text-[#14362B]'
                   }`}
                 >
                   {other?.fullName || 'Tafera Member'}
@@ -711,7 +711,7 @@ export default function Inbox() {
                   <VerifiedBadges user={other} size="sm" />
                 )}
               </div>
-              <span className="shrink-0 text-[11px] text-tafera-text-muted">
+              <span className="shrink-0 text-[11px] text-[#4A5550]">
                 {formatTimestamp(conv.lastMessageAt)}
               </span>
             </div>
@@ -719,19 +719,19 @@ export default function Inbox() {
               <p
                 className={`truncate text-xs ${
                   hasUnread
-                    ? 'font-medium text-tafera-text'
-                    : 'text-tafera-text-muted'
+                    ? 'font-medium text-[#14362B]'
+                    : 'text-[#4A5550]'
                 }`}
               >
                 {conv.lastMessagePreview || 'Chat request'}
               </p>
               {badgeLabel ? (
-                <span className="shrink-0 rounded-full border border-tafera-border bg-tafera-card px-2 py-0.5 text-[10px] font-semibold text-tafera-text-muted">
+                <span className="shrink-0 rounded-full bg-[#FDF3DC] px-2 py-0.5 text-[10px] font-semibold text-[#8A5A00]">
                   {badgeLabel}
                 </span>
               ) : hasUnread ? (
                 <span
-                  className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                  className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-[#F26744] px-1.5 py-0.5 text-[10px] font-bold text-white"
                   aria-label={`${conv.unreadCount} unread in thread`}
                 >
                   {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
@@ -773,27 +773,28 @@ export default function Inbox() {
   const totalRequestsCount = incomingRequests.length + outgoingRequests.length
 
   return (
-    <section className="bg-tafera-bg py-2 sm:py-4">
+    <section className="bg-[#FAF8F3] py-6 sm:py-10">
       <div className="app-container">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <h1 className="font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
+              <h1 className="font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
                 Inbox
               </h1>
               {totalUnreadCount > 0 && (
-                <span className="inline-flex items-center rounded-full bg-tafera-accent px-2.5 py-0.5 text-xs font-bold text-tafera-on-accent">
+                <span className="inline-flex items-center rounded-full bg-[#F26744] px-2.5 py-0.5 text-xs font-bold text-white">
                   {totalUnreadCount} unread
                 </span>
               )}
             </div>
-            <p className="mt-1 text-sm text-tafera-text-muted">
+            <p className="mt-1 text-sm text-[#4A5550]">
               Private direct messages, chat requests, and official Tafera updates.
             </p>
           </div>
           <Button
             type="button"
-            variant="primary"
+            variant="accent"
+            className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
             onClick={() => {
               setComposeError(null)
               setComposeOpen(true)
@@ -803,33 +804,33 @@ export default function Inbox() {
           </Button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft md:grid md:min-h-[560px] md:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm md:grid md:min-h-[560px] md:grid-cols-[320px_minmax(0,1fr)]">
           {/* Left Pane: Chats | Requests */}
           <aside
             aria-label="Conversations"
-            className={`flex flex-col border-tafera-border md:border-r ${
+            className={`flex flex-col border-[#E8E4DA] md:border-r ${
               mobileShowThread ? 'hidden md:flex' : 'flex'
             }`}
           >
             <div
               role="tablist"
               aria-label="Inbox sections"
-              className="grid grid-cols-2 border-b border-tafera-border bg-tafera-surface/60 p-1.5"
+              className="grid grid-cols-2 gap-1 border-b border-[#E8E4DA] bg-[#FAF8F3] p-2"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'chats'}
                 onClick={() => setActiveTab('chats')}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                   activeTab === 'chats'
-                    ? 'bg-tafera-card text-tafera-primary shadow-soft'
-                    : 'text-tafera-text-muted hover:text-tafera-text'
+                    ? 'bg-[#E1EFE6] text-[#14362B]'
+                    : 'text-[#4A5550] hover:text-[#14362B]'
                 }`}
               >
                 <span>Chats</span>
                 {unreadMessageCount > 0 && (
-                  <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent">
+                  <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-[#F26744] px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {unreadMessageCount}
                   </span>
                 )}
@@ -839,17 +840,17 @@ export default function Inbox() {
                 role="tab"
                 aria-selected={activeTab === 'requests'}
                 onClick={() => setActiveTab('requests')}
-                className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`flex items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
                   activeTab === 'requests'
-                    ? 'bg-tafera-card text-tafera-primary shadow-soft'
-                    : 'text-tafera-text-muted hover:text-tafera-text'
+                    ? 'bg-[#E1EFE6] text-[#14362B]'
+                    : 'text-[#4A5550] hover:text-[#14362B]'
                 }`}
               >
                 <span>Requests</span>
                 {pendingRequestCount > 0 && (
                   <span
                     aria-label={`${pendingRequestCount} pending chat requests`}
-                    className="inline-flex min-w-4 items-center justify-center rounded-full bg-tafera-accent px-1.5 py-0.5 text-[10px] font-bold text-tafera-on-accent"
+                    className="inline-flex min-w-4 items-center justify-center rounded-full bg-[#F26744] px-1.5 py-0.5 text-[10px] font-bold text-white"
                   >
                     {pendingRequestCount}
                   </span>
@@ -862,7 +863,7 @@ export default function Inbox() {
                 {[1, 2, 3].map((item) => (
                   <div
                     key={item}
-                    className="h-16 animate-pulse rounded-lg border border-tafera-border bg-tafera-surface"
+                    className="h-16 animate-pulse rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]"
                   />
                 ))}
               </div>
@@ -872,7 +873,7 @@ export default function Inbox() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="mt-3 w-full"
+                  className="mt-3 w-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                   onClick={() => loadConversations()}
                 >
                   Retry
@@ -881,32 +882,32 @@ export default function Inbox() {
             ) : activeTab === 'chats' ? (
               conversations.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-                  <p className="font-heading text-base font-semibold text-tafera-text">
+                  <p className="font-heading text-base font-semibold text-[#14362B]">
                     No active chats yet
                   </p>
-                  <p className="mt-1 text-sm text-tafera-text-muted">
+                  <p className="mt-1 text-sm text-[#4A5550]">
                     Send a message to start a chat request with travelers and tour guides across Nigeria.
                   </p>
                   <Button
                     type="button"
                     variant="outline"
-                    className="mt-4"
+                    className="mt-4 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                     onClick={() => setComposeOpen(true)}
                   >
                     Start a conversation
                   </Button>
                 </div>
               ) : (
-                <ul className="divide-y divide-tafera-border overflow-y-auto">
+                <ul className="divide-y divide-[#E8E4DA] overflow-y-auto">
                   {conversations.map((conv) => renderConversationListItem(conv))}
                 </ul>
               )
             ) : totalRequestsCount === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-                <p className="font-heading text-base font-semibold text-tafera-text">
+                <p className="font-heading text-base font-semibold text-[#14362B]">
                   No pending requests
                 </p>
-                <p className="mt-1 text-sm text-tafera-text-muted">
+                <p className="mt-1 text-sm text-[#4A5550]">
                   New chat requests from travelers will appear here for you to accept or decline.
                 </p>
               </div>
@@ -914,10 +915,10 @@ export default function Inbox() {
               <div className="overflow-y-auto">
                 {incomingRequests.length > 0 && (
                   <div>
-                    <p className="border-b border-tafera-border bg-tafera-surface/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
+                    <p className="border-b border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4A5550]">
                       Incoming ({incomingRequests.length})
                     </p>
-                    <ul className="divide-y divide-tafera-border">
+                    <ul className="divide-y divide-[#E8E4DA]">
                       {incomingRequests.map((conv) =>
                         renderConversationListItem(conv, 'New'),
                       )}
@@ -926,10 +927,10 @@ export default function Inbox() {
                 )}
                 {outgoingRequests.length > 0 && (
                   <div>
-                    <p className="border-b border-tafera-border bg-tafera-surface/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
+                    <p className="border-b border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4A5550]">
                       Sent ({outgoingRequests.length})
                     </p>
-                    <ul className="divide-y divide-tafera-border">
+                    <ul className="divide-y divide-[#E8E4DA]">
                       {outgoingRequests.map((conv) =>
                         renderConversationListItem(conv, 'Pending'),
                       )}
@@ -948,12 +949,12 @@ export default function Inbox() {
           >
             {selectedSummary || isDraftMode ? (
               <>
-                <div className="flex items-center justify-between gap-3 border-b border-tafera-border bg-tafera-surface/60 px-4 py-3">
+                <div className="flex items-center justify-between gap-3 border-b border-[#E8E4DA] bg-[#FAF8F3] px-4 py-3.5">
                   <div className="flex min-w-0 items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setMobileShowThread(false)}
-                      className="inline-flex items-center rounded-md border border-tafera-border bg-tafera-card px-2.5 py-1.5 text-xs font-semibold text-tafera-text hover:bg-tafera-surface md:hidden"
+                      className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-white px-3 py-1.5 text-xs font-semibold text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white md:hidden"
                     >
                       ← Back
                     </button>
@@ -962,7 +963,7 @@ export default function Inbox() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         {headerParticipant?.isOfficialSystem ? (
                           <>
-                            <span className="truncate font-heading text-sm font-bold text-tafera-text">
+                            <span className="truncate font-heading text-sm font-bold text-[#14362B]">
                               {headerParticipant.fullName || 'Tafera Team'}
                             </span>
                             <OfficialBadge />
@@ -971,7 +972,7 @@ export default function Inbox() {
                           <>
                             <Link
                               to={`/users/${headerParticipant?.id}`}
-                              className="truncate font-heading text-sm font-bold text-tafera-text hover:text-tafera-primary hover:underline"
+                              className="truncate font-heading text-sm font-bold text-[#14362B] hover:text-[#F26744] hover:underline"
                             >
                               {headerParticipant?.fullName || 'Tafera Member'}
                             </Link>
@@ -979,13 +980,13 @@ export default function Inbox() {
                           </>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-tafera-text-muted">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#4A5550]">
                         {headerParticipant?.username && (
                           <span className="truncate">@{headerParticipant.username}</span>
                         )}
                         {!headerParticipant?.isOfficialSystem && headerParticipant?.isOnline && (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E1EFE6] px-2 py-0.5 text-[11px] font-semibold text-[#14362B]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#14362B]" aria-hidden="true" />
                             Active now
                           </span>
                         )}
@@ -1000,14 +1001,14 @@ export default function Inbox() {
                         aria-label="Conversation options"
                         aria-haspopup="menu"
                         aria-expanded={headerMenuOpen}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#4A5550] transition-colors hover:bg-white hover:text-[#14362B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
                       >
                         <span aria-hidden="true" className="text-sm font-bold leading-none tracking-widest">•••</span>
                       </button>
                       {headerMenuOpen && (
                         <div
                           role="menu"
-                          className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-tafera-border bg-tafera-card py-1 shadow-card"
+                          className="absolute right-0 top-full z-30 mt-1 w-44 rounded-2xl border border-[#E8E4DA] bg-white py-1.5 shadow-sm"
                         >
                           <button
                             type="button"
@@ -1016,7 +1017,7 @@ export default function Inbox() {
                               setHeaderMenuOpen(false)
                               setReportTarget(headerParticipant)
                             }}
-                            className="block w-full px-3.5 py-2 text-left text-xs font-medium text-tafera-text transition-colors hover:bg-tafera-surface"
+                            className="block w-full px-4 py-2 text-left text-xs font-medium text-[#14362B] transition-colors hover:bg-[#FAF8F3]"
                           >
                             Report user
                           </button>
@@ -1029,7 +1030,7 @@ export default function Inbox() {
                                 setBlockError(null)
                                 setBlockTarget(headerParticipant)
                               }}
-                              className="block w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                              className="block w-full px-4 py-2 text-left text-xs font-medium text-[#B83B1D] transition-colors hover:bg-[#FDECE8]"
                             >
                               Block user
                             </button>
@@ -1043,8 +1044,8 @@ export default function Inbox() {
                 <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4 sm:px-6">
                   {threadLoading ? (
                     <div className="space-y-3">
-                      <div className="h-20 w-3/4 animate-pulse rounded-xl bg-tafera-surface" />
-                      <div className="ml-auto h-14 w-2/3 animate-pulse rounded-xl bg-tafera-surface" />
+                      <div className="h-20 w-3/4 animate-pulse rounded-2xl bg-[#FAF8F3]" />
+                      <div className="ml-auto h-14 w-2/3 animate-pulse rounded-2xl bg-[#FAF8F3]" />
                     </div>
                   ) : threadError ? (
                     renderErrorAlert(threadError)
@@ -1054,17 +1055,17 @@ export default function Inbox() {
                       className="flex h-full flex-col items-center justify-center py-12 text-center"
                     >
                       <ParticipantAvatar participant={draftRecipient} />
-                      <p className="mt-3 font-heading text-base font-bold text-tafera-text">
+                      <p className="mt-3 font-heading text-base font-bold text-[#14362B]">
                         {draftRecipient.fullName}
                       </p>
-                      <p className="mt-1 max-w-sm text-sm text-tafera-text-muted">
+                      <p className="mt-1 max-w-sm text-sm text-[#4A5550]">
                         Send a message to start a chat request with{' '}
-                        <strong>{draftRecipient.fullName}</strong>. Once they accept, the
+                        <strong className="text-[#14362B]">{draftRecipient.fullName}</strong>. Once they accept, the
                         conversation moves to your Chats.
                       </p>
                     </div>
                   ) : messages.length === 0 ? (
-                    <div className="py-12 text-center text-sm text-tafera-text-muted">
+                    <div className="py-12 text-center text-sm text-[#4A5550]">
                       No messages in this thread yet.
                     </div>
                   ) : (
@@ -1078,15 +1079,15 @@ export default function Inbox() {
                           <div
                             className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[75%] ${
                               isOwn
-                                ? 'bg-tafera-primary text-white'
-                                : 'border border-tafera-border bg-tafera-surface text-tafera-text'
+                                ? 'bg-[#14362B] text-white'
+                                : 'border border-[#E8E4DA] bg-[#FAF8F3] text-[#14362B]'
                             }`}
                           >
                             <p className="whitespace-pre-line break-words">
                               {msg.body}
                             </p>
                           </div>
-                          <span className="mt-1 px-1 text-[11px] text-tafera-text-muted">
+                          <span className="mt-1 px-1 text-[11px] text-[#4A5550]">
                             {formatMessageTime(msg.createdAt)}
                           </span>
                         </div>
@@ -1096,19 +1097,19 @@ export default function Inbox() {
                   <div ref={messagesEndRef} />
                 </div>
 
-                <div className="border-t border-tafera-border bg-tafera-surface/40 p-4">
+                <div className="border-t border-[#E8E4DA] bg-[#FAF8F3] p-4">
                   {sendError && <div className="mb-3">{renderErrorAlert(sendError)}</div>}
 
                   {isSystemThread ? (
                     <div
                       data-testid="system-readonly-notice"
-                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                      className="rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 text-sm text-[#4A5550]"
                     >
                       This is an official read-only announcement thread from the Tafera Team.
                       Need help or want to manage your preferences? Visit{' '}
                       <Link
                         to="/settings"
-                        className="font-semibold text-tafera-primary hover:underline"
+                        className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                       >
                         Settings
                       </Link>
@@ -1117,12 +1118,12 @@ export default function Inbox() {
                   ) : isBlockedThread ? (
                     <div
                       data-testid="blocked-thread-notice"
-                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                      className="rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 text-sm text-[#4A5550]"
                     >
                       Messaging is disabled because this user is blocked. Manage blocked accounts in{' '}
                       <Link
                         to="/settings#privacy"
-                        className="font-semibold text-tafera-primary hover:underline"
+                        className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                       >
                         Settings → Privacy &amp; Safety
                       </Link>
@@ -1131,13 +1132,13 @@ export default function Inbox() {
                   ) : isIncomingPending ? (
                     <div
                       data-testid="incoming-request-actions"
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-tafera-border bg-tafera-card px-4 py-3"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3.5 shadow-sm"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-tafera-text">
+                        <p className="text-sm font-semibold text-[#14362B]">
                           Chat request from {headerParticipant?.fullName || 'this member'}
                         </p>
-                        <p className="text-xs text-tafera-text-muted">
+                        <p className="text-xs text-[#4A5550]">
                           Accept to reply and move this conversation to Chats, or decline to ignore.
                         </p>
                       </div>
@@ -1146,14 +1147,16 @@ export default function Inbox() {
                           type="button"
                           variant="outline"
                           disabled={Boolean(respondingAction)}
+                          className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                           onClick={handleDeclineRequest}
                         >
                           {respondingAction === 'decline' ? 'Declining...' : 'Decline'}
                         </Button>
                         <Button
                           type="button"
-                          variant="primary"
+                          variant="accent"
                           disabled={Boolean(respondingAction)}
+                          className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                           onClick={handleAcceptRequest}
                         >
                           {respondingAction === 'accept' ? 'Accepting...' : 'Accept'}
@@ -1163,23 +1166,23 @@ export default function Inbox() {
                   ) : isOutgoingPending ? (
                     <div
                       data-testid="outgoing-request-notice"
-                      className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-tafera-text"
+                      className="rounded-2xl border border-[#8A5A00]/20 bg-[#FDF3DC] px-4 py-3 text-sm text-[#8A5A00]"
                     >
                       Chat request sent. You’ll be able to send more messages once{' '}
-                      <strong>{headerParticipant?.fullName || 'this member'}</strong>{' '}
+                      <strong className="text-[#14362B]">{headerParticipant?.fullName || 'this member'}</strong>{' '}
                       accepts your request.
                     </div>
                   ) : isDeclinedThread ? (
                     <div
                       data-testid="declined-request-notice"
-                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                      className="rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 text-sm text-[#4A5550]"
                     >
                       This chat request was declined.
                     </div>
                   ) : isRecipientPaused ? (
                     <div
                       data-testid="recipient-messages-paused"
-                      className="rounded-lg border border-tafera-border bg-tafera-card px-4 py-3 text-sm text-tafera-text-muted"
+                      className="rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 text-sm text-[#4A5550]"
                     >
                       This member has paused private messages.
                       {!isDraftMode && ' Your existing chat history remains readable.'}
@@ -1202,11 +1205,12 @@ export default function Inbox() {
                               ? `Write a message to ${headerParticipant?.fullName || 'this traveler'}...`
                               : `Message ${headerParticipant?.fullName || 'this traveler'}...`
                           }
-                          className="min-h-[44px] flex-1 resize-none rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
+                          className="min-h-[44px] flex-1 resize-none rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
                         />
                         <Button
                           type="submit"
-                          variant="primary"
+                          variant="accent"
+                          className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                           disabled={sending || !draft.trim()}
                         >
                           {sending ? 'Sending...' : 'Send'}
@@ -1219,7 +1223,7 @@ export default function Inbox() {
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
                 {threadLoading ? (
-                  <div className="h-20 w-64 animate-pulse rounded-xl bg-tafera-surface" />
+                  <div className="h-20 w-64 animate-pulse rounded-2xl bg-[#FAF8F3]" />
                 ) : threadError ? (
                   <div className="max-w-md space-y-4">
                     <button
@@ -1228,7 +1232,7 @@ export default function Inbox() {
                         setThreadError(null)
                         setMobileShowThread(false)
                       }}
-                      className="inline-flex items-center rounded-md border border-tafera-border bg-tafera-card px-3 py-1.5 text-xs font-semibold text-tafera-text hover:bg-tafera-surface md:hidden"
+                      className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white md:hidden"
                     >
                       ← Back to Inbox
                     </button>
@@ -1236,10 +1240,10 @@ export default function Inbox() {
                   </div>
                 ) : (
                   <>
-                    <h2 className="font-heading text-lg font-bold text-tafera-text">
+                    <h2 className="font-heading text-lg font-bold text-[#14362B]">
                       Select a conversation
                     </h2>
-                    <p className="mt-1 max-w-sm text-sm text-tafera-text-muted">
+                    <p className="mt-1 max-w-sm text-sm text-[#4A5550]">
                       Choose a chat from the list, review incoming requests, or start a new private message.
                     </p>
                   </>
@@ -1253,16 +1257,16 @@ export default function Inbox() {
       {/* New Message Recipient Picker Modal */}
       {composeOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/40 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-message-modal-title"
         >
-          <div className="w-full max-w-lg rounded-xl border border-tafera-border bg-tafera-card p-5 shadow-card">
+          <div className="w-full max-w-lg rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <h2
                 id="new-message-modal-title"
-                className="font-heading text-lg font-bold text-tafera-text"
+                className="font-heading text-xl font-bold text-[#14362B]"
               >
                 New Message
               </h2>
@@ -1270,13 +1274,13 @@ export default function Inbox() {
                 type="button"
                 onClick={closeComposeModal}
                 aria-label="Close new message dialog"
-                className="rounded-md px-2 py-1 text-sm text-tafera-text-muted hover:bg-tafera-surface hover:text-tafera-text"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-sm text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
               >
                 ✕
               </button>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-4">
               <label htmlFor="recipient-search-input" className="sr-only">
                 Search members to message
               </label>
@@ -1286,19 +1290,19 @@ export default function Inbox() {
                 value={recipientQuery}
                 onChange={(e) => setRecipientQuery(e.target.value)}
                 placeholder="Search by name, @username, or Nigerian city..."
-                className="w-full rounded-lg border border-tafera-border bg-tafera-surface px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary/30"
+                className="w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
               />
             </div>
 
             {composeError && <div className="mt-3">{renderErrorAlert(composeError)}</div>}
 
-            <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-tafera-border rounded-lg border border-tafera-border">
+            <div className="mt-4 max-h-72 overflow-y-auto divide-y divide-[#E8E4DA] rounded-2xl border border-[#E8E4DA]">
               {recipientsLoading ? (
-                <p className="p-4 text-center text-sm text-tafera-text-muted">
+                <p className="p-4 text-center text-sm text-[#4A5550]">
                   Loading travelers...
                 </p>
               ) : recipientResults.length === 0 ? (
-                <p className="p-4 text-center text-sm text-tafera-text-muted">
+                <p className="p-4 text-center text-sm text-[#4A5550]">
                   No matching members found.
                 </p>
               ) : (
@@ -1309,18 +1313,18 @@ export default function Inbox() {
                       key={recipient.id}
                       type="button"
                       onClick={() => handleChooseRecipient(recipient)}
-                      className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-tafera-surface"
+                      className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[#FAF8F3]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <ParticipantAvatar participant={recipient} size="sm" />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold text-tafera-text">
+                            <span className="truncate text-sm font-semibold text-[#14362B]">
                               {recipient.fullName}
                             </span>
                             <VerifiedBadges user={recipient} size="sm" />
                           </div>
-                          <p className="truncate text-xs text-tafera-text-muted">
+                          <p className="truncate text-xs text-[#4A5550]">
                             {[
                               recipient.username ? `@${recipient.username}` : null,
                               recipient.city || recipient.state,
@@ -1330,7 +1334,7 @@ export default function Inbox() {
                           </p>
                         </div>
                       </div>
-                      <span className="shrink-0 text-xs font-semibold text-tafera-primary">
+                      <span className="shrink-0 rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]">
                         {paused ? 'Messages paused' : 'Message'}
                       </span>
                     </button>

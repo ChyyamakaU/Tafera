@@ -16,7 +16,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 const fieldClass =
-  'mt-1 w-full rounded-lg border border-tafera-border bg-tafera-bg px-3 py-2 text-sm text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const createPreviewUrl = (file) =>
   typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
@@ -46,15 +46,15 @@ function AdminStoriesSkeleton() {
       {[1, 2, 3].map((item) => (
         <div
           key={item}
-          className="rounded-lg border border-tafera-border bg-tafera-surface p-5"
+          className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 space-y-2">
-              <div className="h-4 w-28 animate-pulse rounded bg-tafera-border/60" />
-              <div className="h-5 w-2/3 animate-pulse rounded bg-tafera-border/70" />
-              <div className="h-3.5 w-full animate-pulse rounded bg-tafera-border/50" />
+              <div className="h-4 w-28 animate-pulse rounded bg-[#E8E4DA]/60" />
+              <div className="h-5 w-2/3 animate-pulse rounded bg-[#E8E4DA]/70" />
+              <div className="h-3.5 w-full animate-pulse rounded bg-[#E8E4DA]/50" />
             </div>
-            <div className="h-8 w-24 animate-pulse rounded-md bg-tafera-border/60" />
+            <div className="h-8 w-24 animate-pulse rounded-full bg-[#E8E4DA]/60" />
           </div>
         </div>
       ))}
@@ -269,16 +269,16 @@ export default function Admin() {
   const featuredCount = stories.filter((item) => item.isFeatured).length
 
   return (
-    <main className="app-container max-w-4xl py-10">
+    <main className="app-container max-w-4xl py-8">
       <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
             Editorial curation
           </p>
-          <h1 className="mt-1 text-2xl font-heading font-bold text-tafera-text sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-heading font-bold text-[#14362B] sm:text-3xl">
             Homepage Traveller Stories
           </h1>
-          <p className="mt-2 text-sm text-tafera-text-muted">
+          <p className="mt-2 text-sm text-[#4A5550]">
             Curate, feature, and order stories shown on the Tafera homepage.{' '}
             {featuredCount > 0
               ? `${featuredCount} currently featured.`
@@ -287,13 +287,20 @@ export default function Admin() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
+            variant="accent"
+            className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
             onClick={() => (showForm ? resetForm() : openCreateForm())}
             disabled={saving}
           >
             {showForm ? 'Close form' : 'New story'}
           </Button>
           <Link to="/">
-            <Button variant="ghost">Back to home</Button>
+            <Button
+              variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+            >
+              Back to home
+            </Button>
           </Link>
         </div>
       </header>
@@ -301,12 +308,12 @@ export default function Admin() {
       {error && (
         <div
           role="alert"
-          className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text"
+          className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           <span>{error}</span>
           <button
             type="button"
-            className="font-semibold text-tafera-primary underline"
+            className="font-semibold text-[#14362B] underline"
             onClick={loadData}
           >
             Retry
@@ -317,23 +324,23 @@ export default function Admin() {
       {showForm && (
         <section
           aria-label={editingId ? 'Edit curated story' : 'Create curated story'}
-          className="mb-8 rounded-lg border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
+          className="mb-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
         >
-          <h2 className="mb-4 font-heading text-lg font-bold text-tafera-text">
+          <h2 className="mb-4 font-heading text-lg font-bold text-[#14362B]">
             {editingId ? 'Edit curated story' : 'Create curated story'}
           </h2>
 
           {formError && (
             <div
               role="alert"
-              className="mb-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-xs text-tafera-text"
+              className="mb-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
             >
               {formError}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="text-sm text-tafera-text-muted sm:col-span-2">
+            <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
               Headline
               <input
                 className={fieldClass}
@@ -346,7 +353,7 @@ export default function Admin() {
               />
             </label>
 
-            <label className="text-sm text-tafera-text-muted sm:col-span-2">
+            <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
               Story excerpt
               <textarea
                 className={fieldClass}
@@ -359,7 +366,7 @@ export default function Admin() {
               />
             </label>
 
-            <label className="text-sm text-tafera-text-muted">
+            <label className="text-sm font-medium text-[#14362B]">
               Author attribution
               <input
                 className={fieldClass}
@@ -372,7 +379,7 @@ export default function Admin() {
               />
             </label>
 
-            <label className="text-sm text-tafera-text-muted">
+            <label className="text-sm font-medium text-[#14362B]">
               Badge label
               <input
                 className={fieldClass}
@@ -384,7 +391,7 @@ export default function Admin() {
               />
             </label>
 
-            <label className="text-sm text-tafera-text-muted sm:col-span-2">
+            <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
               Linked destination (optional)
               <select
                 aria-label="Linked destination"
@@ -392,16 +399,16 @@ export default function Admin() {
                 value={form.destinationId}
                 onChange={(event) => setForm((current) => ({ ...current, destinationId: event.target.value }))}
               >
-                <option value="" className="bg-tafera-card text-tafera-text">No linked destination</option>
+                <option value="" className="bg-white text-[#14362B]">No linked destination</option>
                 {destinations.map((destination) => (
-                  <option key={destination.id} value={destination.id} className="bg-tafera-card text-tafera-text">
+                  <option key={destination.id} value={destination.id} className="bg-white text-[#14362B]">
                     {destination.name} ({destination.country})
                   </option>
                 ))}
               </select>
             </label>
 
-            <label className="text-sm text-tafera-text-muted">
+            <label className="text-sm font-medium text-[#14362B]">
               Custom cover image URL (optional)
               <input
                 className={fieldClass}
@@ -413,7 +420,7 @@ export default function Admin() {
               />
             </label>
 
-            <label className="text-sm text-tafera-text-muted">
+            <label className="text-sm font-medium text-[#14362B]">
               Or upload cover image (Cloudinary)
               <input
                 aria-label="Upload cover image"
@@ -425,19 +432,19 @@ export default function Admin() {
             </label>
 
             {coverFile && (
-              <div className="flex items-center gap-3 rounded-md border border-tafera-border bg-tafera-bg p-2.5 sm:col-span-2">
+              <div className="flex items-center gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3 sm:col-span-2">
                 {coverPreview && (
                   <img
                     src={coverPreview}
                     alt="Selected cover preview"
-                    className="h-14 w-20 rounded object-cover"
+                    className="h-14 w-20 rounded-xl object-cover"
                   />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-tafera-text">{coverFile.name}</p>
+                  <p className="truncate text-xs font-medium text-[#14362B]">{coverFile.name}</p>
                   <button
                     type="button"
-                    className="mt-1 text-xs font-medium text-tafera-primary hover:underline"
+                    className="mt-1 text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                     onClick={() => {
                       revokePreviewUrl(coverPreviewRef.current)
                       setCoverFile(null)
@@ -450,7 +457,7 @@ export default function Admin() {
               </div>
             )}
 
-            <label className="text-sm text-tafera-text-muted sm:col-span-2">
+            <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
               Cover alt text (optional)
               <input
                 className={fieldClass}
@@ -462,21 +469,32 @@ export default function Admin() {
               />
             </label>
 
-            <label className="inline-flex items-center gap-2 text-sm text-tafera-text sm:col-span-2">
+            <label className="inline-flex items-center gap-2 text-sm text-[#14362B] sm:col-span-2">
               <input
                 type="checkbox"
                 checked={form.isFeatured}
                 onChange={(event) => setForm((current) => ({ ...current, isFeatured: event.target.checked }))}
-                className="h-4 w-4 rounded border-tafera-border text-tafera-primary focus:ring-tafera-primary"
+                className="h-4 w-4 rounded border-[#E8E4DA] text-[#14362B] focus:ring-[#14362B]/20"
               />
               Feature on homepage
             </label>
 
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button type="submit" disabled={saving}>
+              <Button
+                type="submit"
+                variant="accent"
+                className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                disabled={saving}
+              >
                 {saving ? 'Saving...' : editingId ? 'Save story' : 'Publish story'}
               </Button>
-              <Button type="button" variant="ghost" disabled={saving} onClick={resetForm}>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                disabled={saving}
+                onClick={resetForm}
+              >
                 Cancel
               </Button>
             </div>
@@ -487,14 +505,19 @@ export default function Admin() {
       {loading ? (
         <AdminStoriesSkeleton />
       ) : stories.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-tafera-border bg-tafera-surface px-6 py-12 text-center">
-          <h2 className="font-heading text-lg font-bold text-tafera-text">
+        <div className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white px-6 py-12 text-center shadow-sm">
+          <h2 className="font-heading text-lg font-bold text-[#14362B]">
             No curated stories yet
           </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-tafera-text-muted">
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#4A5550]">
             The homepage currently falls back to destination-linked traveller posts. Create your first curated story to take manual editorial control.
           </p>
-          <Button className="mt-5" size="sm" onClick={openCreateForm}>
+          <Button
+            className="mt-5 bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+            variant="accent"
+            size="sm"
+            onClick={openCreateForm}
+          >
             Create first story
           </Button>
         </div>
@@ -507,7 +530,7 @@ export default function Admin() {
             return (
               <li
                 key={story.id}
-                className="rounded-lg border border-tafera-border bg-tafera-surface p-4 shadow-soft sm:p-5"
+                className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 gap-3.5">
@@ -515,41 +538,41 @@ export default function Admin() {
                       <img
                         src={previewSrc}
                         alt={story.coverImageAlt || story.title}
-                        className="h-16 w-24 shrink-0 rounded-md border border-tafera-border object-cover"
+                        className="h-16 w-24 shrink-0 rounded-2xl border border-[#E8E4DA] object-cover"
                       />
                     ) : (
                       <div
                         aria-hidden="true"
-                        className="flex h-16 w-24 shrink-0 items-center justify-center rounded-md border border-tafera-border bg-tafera-bg text-xs text-tafera-text-muted"
+                        className="flex h-16 w-24 shrink-0 items-center justify-center rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] text-xs text-[#4A5550]"
                       >
                         No cover
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-tafera-text-muted">
+                        <span className="text-xs font-semibold text-[#4A5550]">
                           #{index + 1}
                         </span>
                         <span
-                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             story.isFeatured
-                              ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                              : 'border-tafera-border bg-tafera-bg text-tafera-text-muted'
+                              ? 'bg-[#E1EFE6] text-[#14362B]'
+                              : 'bg-[#FAF8F3] text-[#4A5550] border border-[#E8E4DA]'
                           }`}
                         >
                           {story.isFeatured ? 'Featured' : 'Hidden'}
                         </span>
-                        <span className="text-xs text-tafera-text-muted">
+                        <span className="text-xs text-[#4A5550]">
                           {story.badgeLabel}
                         </span>
                       </div>
-                      <h2 className="mt-1.5 font-heading text-base font-bold text-tafera-text sm:text-lg">
+                      <h2 className="mt-1.5 font-heading text-base font-bold text-[#14362B] sm:text-lg">
                         {story.title}
                       </h2>
-                      <p className="mt-1 line-clamp-2 text-sm text-tafera-text-muted">
+                      <p className="mt-1 line-clamp-2 text-sm text-[#4A5550]">
                         {story.excerpt}
                       </p>
-                      <p className="mt-2 text-xs text-tafera-text-muted">
+                      <p className="mt-2 text-xs text-[#4A5550]">
                         By {story.authorName}
                         {story.destination?.name ? ` · ${story.destination.name}` : ''}
                       </p>
@@ -579,6 +602,7 @@ export default function Admin() {
                       size="sm"
                       variant="outline"
                       disabled={isItemBusy}
+                      className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                       onClick={() => handleToggleFeatured(story)}
                     >
                       {story.isFeatured ? 'Hide' : 'Feature'}
@@ -597,6 +621,7 @@ export default function Admin() {
                       variant="ghost"
                       disabled={isItemBusy}
                       aria-label={`Delete ${story.title}`}
+                      className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                       onClick={() => handleDelete(story)}
                     >
                       Delete

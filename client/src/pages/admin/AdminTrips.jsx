@@ -9,7 +9,7 @@ import {
 import { getErrorMessage } from '../../services/errors'
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 export default function AdminTrips() {
   const [trips, setTrips] = useState([])
@@ -108,13 +108,13 @@ export default function AdminTrips() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+        <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
           Group trip management
         </p>
-        <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
+        <h1 className="mt-2 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
           Group Trips
         </h1>
-        <p className="mt-1 text-sm text-tafera-text-muted">
+        <p className="mt-1 text-sm text-[#4A5550]">
           Inspect group trips, organisers, participant rosters, and moderate reported itineraries.
         </p>
       </header>
@@ -125,9 +125,9 @@ export default function AdminTrips() {
           setPage(1)
           setFilters((c) => ({ ...c, search: searchInput.trim() }))
         }}
-        className="grid grid-cols-1 gap-3 rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:grid-cols-[1.5fr_0.8fr_auto] sm:items-end"
+        className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E8E4DA] bg-white p-4 shadow-sm sm:grid-cols-[1.5fr_0.8fr_auto] sm:items-end"
       >
-        <label className="text-xs font-semibold text-tafera-text">
+        <label className="text-xs font-semibold text-[#14362B]">
           Search group trips
           <input
             type="search"
@@ -137,7 +137,7 @@ export default function AdminTrips() {
             className={inputClass}
           />
         </label>
-        <label className="text-xs font-semibold text-tafera-text">
+        <label className="text-xs font-semibold text-[#14362B]">
           Status
           <select
             aria-label="Filter group trips by status"
@@ -148,41 +148,47 @@ export default function AdminTrips() {
             }}
             className={inputClass}
           >
-            <option value="" className="bg-tafera-card text-tafera-text">All statuses</option>
-            <option value="published" className="bg-tafera-card text-tafera-text">Published</option>
-            <option value="draft" className="bg-tafera-card text-tafera-text">Draft</option>
-            <option value="cancelled" className="bg-tafera-card text-tafera-text">Cancelled</option>
-            <option value="completed" className="bg-tafera-card text-tafera-text">Completed</option>
+            <option value="" className="bg-white text-[#14362B]">All statuses</option>
+            <option value="published" className="bg-white text-[#14362B]">Published</option>
+            <option value="draft" className="bg-white text-[#14362B]">Draft</option>
+            <option value="cancelled" className="bg-white text-[#14362B]">Cancelled</option>
+            <option value="completed" className="bg-white text-[#14362B]">Completed</option>
           </select>
         </label>
-        <Button type="submit">Search</Button>
+        <Button
+          type="submit"
+          variant="accent"
+          className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+        >
+          Search
+        </Button>
       </form>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text">
+        <div role="alert" className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]">
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-lg border border-tafera-primary/30 bg-tafera-card p-3.5 text-sm text-tafera-text">
+        <div role="status" className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]">
           {notice}
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-xl border border-tafera-border bg-tafera-card shadow-soft">
+      <div className="overflow-x-auto rounded-3xl border border-[#E8E4DA] bg-white shadow-sm">
         {loading ? (
           <div className="space-y-2 p-5" aria-label="Loading group trips">
             {[1, 2, 3].map((row) => (
-              <div key={row} className="h-14 animate-pulse rounded bg-tafera-surface" />
+              <div key={row} className="h-14 animate-pulse rounded-xl bg-[#FAF8F3]" />
             ))}
           </div>
         ) : trips.length === 0 ? (
-          <p className="px-5 py-12 text-center text-sm text-tafera-text-muted">
+          <p className="px-5 py-12 text-center text-sm text-[#4A5550]">
             No group trips match the current filters.
           </p>
         ) : (
           <table className="w-full min-w-[680px] text-left text-sm">
-            <thead className="border-b border-tafera-border bg-tafera-surface text-xs uppercase tracking-wider text-tafera-text-muted">
+            <thead className="border-b border-[#E8E4DA] bg-[#FAF8F3] text-xs uppercase tracking-wider text-[#4A5550]">
               <tr>
                 <th className="px-4 py-3 font-semibold">Trip</th>
                 <th className="px-4 py-3 font-semibold">Organiser</th>
@@ -191,48 +197,56 @@ export default function AdminTrips() {
                 <th className="px-4 py-3 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-tafera-border">
+            <tbody className="divide-y divide-[#E8E4DA]">
               {trips.map((trip) => (
-                <tr key={trip.id} className="hover:bg-tafera-surface/60">
-                  <td className="px-4 py-3">
+                <tr key={trip.id} className="hover:bg-[#FAF8F3]/70">
+                  <td className="px-4 py-3.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-tafera-text">{trip.title}</span>
+                      <span className="font-semibold text-[#14362B]">{trip.title}</span>
                       {trip.openReportsCount > 0 && (
-                        <span className="rounded-full bg-tafera-lime px-2 py-0.5 text-[10px] font-bold text-tafera-ink">
+                        <span className="rounded-full bg-[#FDECE8] px-2.5 py-0.5 text-[10px] font-bold text-[#B83B1D]">
                           {trip.openReportsCount} report{trip.openReportsCount === 1 ? '' : 's'}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-tafera-text-muted">
+                    <p className="text-xs text-[#4A5550]">
                       {trip.startDate} – {trip.endDate}
                     </p>
                   </td>
-                  <td className="px-4 py-3 text-xs">
-                    <p className="font-medium text-tafera-text">
+                  <td className="px-4 py-3.5 text-xs">
+                    <p className="font-medium text-[#14362B]">
                       {trip.creator?.fullName || 'Unknown'}
                     </p>
-                    <p className="text-tafera-text-muted">{trip.creator?.email || ''}</p>
+                    <p className="text-[#4A5550]">{trip.creator?.email || ''}</p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-tafera-text-muted">
+                  <td className="px-4 py-3.5 text-xs text-[#4A5550]">
                     {trip.participantCount ?? 0}
                     {trip.maxParticipants ? ` / ${trip.maxParticipants}` : ''} approved
                     {trip.pendingParticipantCount > 0
                       ? ` · ${trip.pendingParticipantCount} pending`
                       : ''}
                   </td>
-                  <td className="px-4 py-3 text-xs">
+                  <td className="px-4 py-3.5 text-xs">
                     <span
                       className={`inline-flex rounded-full px-2.5 py-0.5 font-semibold capitalize ${
-                        trip.status === 'published'
-                          ? 'bg-tafera-accent text-tafera-on-accent'
-                          : 'border border-tafera-border bg-tafera-surface text-tafera-text-muted'
+                        trip.status === 'published' || trip.status === 'completed'
+                          ? 'bg-[#E1EFE6] text-[#14362B]'
+                          : trip.status === 'cancelled'
+                            ? 'bg-[#FDECE8] text-[#B83B1D]'
+                            : 'bg-[#FDF3DC] text-[#8A5A00]'
                       }`}
                     >
                       {trip.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button type="button" size="sm" variant="outline" onClick={() => openDetail(trip)}>
+                  <td className="px-4 py-3.5 text-right">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                      onClick={() => openDetail(trip)}
+                    >
                       Inspect
                     </Button>
                   </td>
@@ -249,18 +263,20 @@ export default function AdminTrips() {
             type="button"
             size="sm"
             variant="outline"
+            className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             disabled={!pagination.hasPreviousPage}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
             Previous
           </Button>
-          <span className="text-xs text-tafera-text-muted">
+          <span className="text-xs text-[#4A5550]">
             Page {pagination.page} of {pagination.totalPages}
           </span>
           <Button
             type="button"
             size="sm"
             variant="outline"
+            className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             disabled={!pagination.hasNextPage}
             onClick={() => setPage((p) => p + 1)}
           >
@@ -272,65 +288,71 @@ export default function AdminTrips() {
       {/* Group Trip Detail & Moderation Modal */}
       {selectedTrip && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/40 p-4 backdrop-blur-[2px]"
           onClick={() => setSelectedTrip(null)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-trip-modal-title"
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-card"
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-tafera-border px-5 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E8E4DA] bg-[#FAF8F3] px-6 py-4">
               <div>
-                <h2 id="admin-trip-modal-title" className="font-heading text-lg font-bold text-tafera-text">
+                <h2 id="admin-trip-modal-title" className="font-heading text-lg font-bold text-[#14362B]">
                   {selectedTrip.title}
                 </h2>
-                <p className="text-xs text-tafera-text-muted">
+                <p className="text-xs text-[#4A5550]">
                   {selectedTrip.startDate} – {selectedTrip.endDate} · Status:{' '}
-                  <span className="font-semibold capitalize text-tafera-text">{selectedTrip.status}</span>
+                  <span className="font-semibold capitalize text-[#14362B]">{selectedTrip.status}</span>
                 </p>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={() => setSelectedTrip(null)}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                onClick={() => setSelectedTrip(null)}
+              >
                 Close
               </Button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-5">
+            <div className="flex-1 space-y-5 overflow-y-auto p-6">
               {selectedTrip.description && (
-                <p className="text-sm text-tafera-text-muted">{selectedTrip.description}</p>
+                <p className="text-sm text-[#4A5550]">{selectedTrip.description}</p>
               )}
 
-              <div className="rounded-lg border border-tafera-border bg-tafera-surface p-3.5 text-xs">
-                <p className="font-semibold text-tafera-text">Organiser</p>
-                <p className="mt-1 text-tafera-text-muted">
+              <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 text-xs">
+                <p className="font-semibold text-[#14362B]">Organiser</p>
+                <p className="mt-1 text-[#4A5550]">
                   {selectedTrip.creator?.fullName || 'Unknown'} · {selectedTrip.creator?.email || 'No email'} · Account:{' '}
                   <span className="capitalize">{selectedTrip.creator?.status || 'active'}</span>
                 </p>
               </div>
 
               {detailLoading ? (
-                <div className="h-24 animate-pulse rounded-lg bg-tafera-surface" />
+                <div className="h-24 animate-pulse rounded-2xl bg-[#FAF8F3]" />
               ) : (
                 <>
                   <div>
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-tafera-text-muted">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
                       Participants ({selectedTrip.participants?.length || 0})
                     </h3>
                     {!selectedTrip.participants?.length ? (
-                      <p className="rounded-lg border border-dashed border-tafera-border bg-tafera-surface p-3 text-xs text-tafera-text-muted">
+                      <p className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3] p-3.5 text-xs text-[#4A5550]">
                         No participants registered for this trip.
                       </p>
                     ) : (
-                      <ul className="divide-y divide-tafera-border rounded-lg border border-tafera-border bg-tafera-surface">
+                      <ul className="divide-y divide-[#E8E4DA] rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]">
                         {selectedTrip.participants.map((p) => (
-                          <li key={p.id} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
+                          <li key={p.id} className="flex items-center justify-between px-4 py-2.5 text-xs">
                             <div>
-                              <p className="font-semibold text-tafera-text">{p.user?.fullName || 'Traveller'}</p>
-                              <p className="text-tafera-text-muted">{p.user?.email || ''}</p>
+                              <p className="font-semibold text-[#14362B]">{p.user?.fullName || 'Traveller'}</p>
+                              <p className="text-[#4A5550]">{p.user?.email || ''}</p>
                             </div>
-                            <span className="rounded-full border border-tafera-border bg-tafera-card px-2 py-0.5 font-semibold capitalize text-tafera-text">
+                            <span className="rounded-full bg-[#E1EFE6] px-2.5 py-0.5 font-semibold capitalize text-[#14362B]">
                               {p.status}
                             </span>
                           </li>
@@ -341,14 +363,14 @@ export default function AdminTrips() {
 
                   {selectedTrip.reports?.length > 0 && (
                     <div>
-                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-tafera-text-muted">
+                      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
                         Associated Reports ({selectedTrip.reports.length})
                       </h3>
                       <ul className="space-y-2">
                         {selectedTrip.reports.map((rep) => (
                           <li
                             key={rep.id}
-                            className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-tafera-text"
+                            className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-xs text-[#B83B1D]"
                           >
                             <span className="font-semibold capitalize">{rep.reason}</span> ·{' '}
                             <span className="capitalize">{rep.status.replace('_', ' ')}</span>
@@ -361,7 +383,7 @@ export default function AdminTrips() {
                 </>
               )}
 
-              <label className="block text-xs font-semibold text-tafera-text">
+              <label className="block text-xs font-semibold text-[#14362B]">
                 Moderation reason (optional, saved to audit log)
                 <input
                   type="text"
@@ -379,6 +401,7 @@ export default function AdminTrips() {
                     type="button"
                     size="sm"
                     variant="accent"
+                    className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                     disabled={busyId === selectedTrip.id}
                     onClick={() => handleStatusChange(selectedTrip, 'published')}
                   >
@@ -390,6 +413,7 @@ export default function AdminTrips() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                     disabled={busyId === selectedTrip.id}
                     onClick={() => handleStatusChange(selectedTrip, 'draft')}
                   >
@@ -401,6 +425,7 @@ export default function AdminTrips() {
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                     disabled={busyId === selectedTrip.id}
                     onClick={() => handleStatusChange(selectedTrip, 'cancelled')}
                   >
@@ -411,6 +436,7 @@ export default function AdminTrips() {
                   type="button"
                   size="sm"
                   variant="ghost"
+                  className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                   disabled={busyId === selectedTrip.id}
                   onClick={() => handleDeleteTrip(selectedTrip)}
                 >

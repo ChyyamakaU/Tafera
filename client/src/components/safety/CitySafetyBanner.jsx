@@ -39,40 +39,40 @@ export default function CitySafetyBanner({ state = '', city = '', className = ''
   return (
     <aside
       aria-label="City Safety Notice"
-      className={`rounded-xl border p-4 shadow-soft ${
+      className={`rounded-2xl border p-4 shadow-sm sm:p-5 ${
         isHighAlert
-          ? 'border-red-500/35 bg-red-500/10'
-          : 'border-amber-500/35 bg-amber-500/10'
+          ? 'border-[#F26744]/30 bg-[#FDECE8]'
+          : 'border-[#D99B16]/30 bg-[#FDF3DC]'
       } ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
+              className={`rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
                 isHighAlert
-                  ? 'bg-red-500/20 text-red-700 dark:text-red-300'
-                  : 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                  ? 'bg-white/80 text-[#B83B1D]'
+                  : 'bg-white/80 text-[#8A5A00]'
               }`}
             >
               City Safety Notice
             </span>
-            <span className="text-xs font-semibold text-tafera-text">
+            <span className="text-xs font-semibold text-[#14362B]">
               {alerts.length} active {alerts.length === 1 ? 'update' : 'updates'}
               {state ? ` in ${state}` : ''}
             </span>
           </div>
-          <p className="mt-1.5 text-sm font-semibold text-tafera-text">
+          <p className="mt-2 font-heading text-base font-semibold text-[#14362B]">
             {topAlert.title}
           </p>
-          <p className="mt-0.5 text-xs text-tafera-text-muted">
+          <p className="mt-0.5 text-xs text-[#4A5550]">
             {topAlert.corridorOrLandmark} · {topAlert.city}, {topAlert.state}
           </p>
         </div>
 
         <Link
           to={safetyHref}
-          className="shrink-0 rounded-md border border-tafera-border bg-tafera-card px-3 py-1.5 text-xs font-semibold text-tafera-primary transition-colors hover:bg-tafera-surface"
+          className="shrink-0 rounded-full border border-[#E8E4DA] bg-white px-4 py-1.5 text-xs font-semibold text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
         >
           View Safety Alerts →
         </Link>

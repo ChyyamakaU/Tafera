@@ -53,7 +53,7 @@ function ActorAvatar({ actor }) {
       <img
         src={actor.profileImage}
         alt={actor.fullName || 'Traveller'}
-        className="h-9 w-9 shrink-0 rounded-full border border-tafera-border object-cover"
+        className="h-9 w-9 shrink-0 rounded-full border border-[#E8E4DA] object-cover"
       />
     )
   }
@@ -61,7 +61,7 @@ function ActorAvatar({ actor }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-tafera-border bg-tafera-surface text-xs font-semibold text-tafera-primary"
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E8E4DA] bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
     >
       {initial}
     </span>
@@ -201,7 +201,7 @@ export default function NotificationBellPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Notifications"
-        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-tafera-border bg-tafera-card p-2 text-tafera-text transition-colors hover:bg-tafera-surface hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
+        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E8E4DA] bg-white p-2 text-[#14362B] transition-colors hover:border-[#14362B]/30 hover:bg-[#FAF8F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
       >
         <svg
           className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
@@ -221,7 +221,7 @@ export default function NotificationBellPopover({
           <span
             data-testid="header-notification-badge"
             aria-hidden="true"
-            className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-tafera-accent px-1 py-0.5 text-[10px] font-bold leading-none text-tafera-on-accent"
+            className="absolute -right-1 -top-1 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-[#F26744] px-1 py-0.5 text-[10px] font-bold leading-none text-white"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -232,17 +232,17 @@ export default function NotificationBellPopover({
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed left-3 right-3 top-16 z-[65] overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-card md:absolute md:left-auto md:right-0 md:top-full md:mt-2 md:w-96"
+          className="fixed left-3 right-3 top-16 z-[65] overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm md:absolute md:left-auto md:right-0 md:top-full md:mt-2 md:w-96"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-tafera-border bg-tafera-surface/60 px-4 py-3">
-            <h2 className="font-heading text-sm font-bold text-tafera-text">
+          <div className="flex items-center justify-between gap-2 border-b border-[#E8E4DA] bg-[#FAF8F3] px-5 py-3.5">
+            <h2 className="font-heading text-sm font-bold text-[#14362B]">
               Notifications
             </h2>
             <button
               type="button"
               onClick={handleMarkAllRead}
               disabled={!hasUnreadInPopover || markingAll}
-              className="text-xs font-semibold text-tafera-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+              className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               {markingAll ? 'Updating...' : 'Mark all read'}
             </button>
@@ -250,7 +250,10 @@ export default function NotificationBellPopover({
 
           <div className="max-h-80 overflow-y-auto overscroll-contain">
             {error && (
-              <p role="alert" className="p-3 text-xs text-red-600 dark:text-red-400">
+              <p
+                role="alert"
+                className="m-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-3.5 py-2.5 text-xs text-[#B83B1D]"
+              >
                 {error}
               </p>
             )}
@@ -259,40 +262,40 @@ export default function NotificationBellPopover({
                 {[1, 2, 3].map((row) => (
                   <div
                     key={row}
-                    className="h-12 animate-pulse rounded-lg bg-tafera-surface"
+                    className="h-12 animate-pulse rounded-2xl bg-[#FAF8F3]"
                   />
                 ))}
               </div>
             ) : items.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-tafera-text-muted">
+              <p className="px-4 py-8 text-center text-sm text-[#4A5550]">
                 You&apos;re all caught up! New likes, comments, and follows will appear here.
               </p>
             ) : (
-              <ul className="divide-y divide-tafera-border">
+              <ul className="divide-y divide-[#E8E4DA]">
                 {items.map((item) => (
                   <li
                     key={item.id}
-                    className={item.isRead ? '' : 'bg-tafera-primary/[0.04]'}
+                    className={item.isRead ? '' : 'bg-[#E1EFE6]/45'}
                   >
                     <Link
                       to={getNotificationTarget(item)}
                       onClick={(event) => handleNotificationClick(event, item)}
-                      className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-tafera-surface/70"
+                      className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-[#FAF8F3]"
                     >
                       <ActorAvatar actor={item.actor} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm leading-snug text-tafera-text">
+                          <p className="text-sm leading-snug text-[#14362B]">
                             {item.message}
                           </p>
                           {!item.isRead && (
                             <span
                               aria-label="Unread"
-                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-tafera-accent"
+                              className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#F26744]"
                             />
                           )}
                         </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-xs text-tafera-text-muted">
+                        <div className="mt-1 flex items-center gap-1.5 text-xs text-[#4A5550]">
                           {item.actor && <VerifiedBadges user={item.actor} compact />}
                           <span>{formatRelativeTime(item.createdAt)}</span>
                         </div>
@@ -304,11 +307,11 @@ export default function NotificationBellPopover({
             )}
           </div>
 
-          <div className="border-t border-tafera-border bg-tafera-surface/40 px-4 py-2.5 text-center">
+          <div className="border-t border-[#E8E4DA] bg-[#FAF8F3] px-4 py-3 text-center">
             <Link
               to="/notifications"
               onClick={() => setOpen(false)}
-              className="text-xs font-semibold text-tafera-primary hover:underline"
+              className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
             >
               View all notifications
             </Link>

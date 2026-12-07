@@ -5,7 +5,7 @@ import { notifyMessagesUpdated, startConversation } from '../../services/message
 import { getErrorMessage } from '../../services/errors'
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 export function formatTripInquiryMessage({
   destination,
@@ -115,7 +115,7 @@ export default function TripInquiryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/55 p-4 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose?.()
       }}
@@ -124,17 +124,17 @@ export default function TripInquiryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="trip-inquiry-modal-title"
-        className="w-full max-w-lg rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-card"
+        className="w-full max-w-lg rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-xl sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
               id="trip-inquiry-modal-title"
-              className="font-heading text-lg font-bold text-tafera-text"
+              className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]"
             >
               Inquire about a trip
             </h2>
-            <p className="mt-1 text-xs text-tafera-text-muted">
+            <p className="mt-1 text-xs leading-relaxed text-[#4A5550]">
               Send a structured trip inquiry to {guide.fullName || 'this verified guide'} via Tafera Inbox.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function TripInquiryModal({
             type="button"
             onClick={() => !submitting && onClose?.()}
             aria-label="Close trip inquiry modal"
-            className="rounded-md px-2 py-1 text-sm font-medium text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-text"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B]"
           >
             ✕
           </button>
@@ -152,7 +152,7 @@ export default function TripInquiryModal({
           <div>
             <label
               htmlFor="inquiry-destination"
-              className="mb-1 block text-sm font-medium text-tafera-text"
+              className="mb-1.5 block text-sm font-semibold text-[#14362B]"
             >
               Destination
             </label>
@@ -172,7 +172,7 @@ export default function TripInquiryModal({
             <div>
               <label
                 htmlFor="inquiry-dates"
-                className="mb-1 block text-sm font-medium text-tafera-text"
+                className="mb-1.5 block text-sm font-semibold text-[#14362B]"
               >
                 Preferred dates / duration
               </label>
@@ -191,7 +191,7 @@ export default function TripInquiryModal({
             <div>
               <label
                 htmlFor="inquiry-group-size"
-                className="mb-1 block text-sm font-medium text-tafera-text"
+                className="mb-1.5 block text-sm font-semibold text-[#14362B]"
               >
                 Group size
               </label>
@@ -211,9 +211,9 @@ export default function TripInquiryModal({
           <div>
             <label
               htmlFor="inquiry-notes"
-              className="mb-1 block text-sm font-medium text-tafera-text"
+              className="mb-1.5 block text-sm font-semibold text-[#14362B]"
             >
-              Trip notes <span className="font-normal text-tafera-text-muted">(optional)</span>
+              Trip notes <span className="font-normal text-[#4A5550]">(optional)</span>
             </label>
             <textarea
               id="inquiry-notes"
@@ -229,7 +229,7 @@ export default function TripInquiryModal({
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-tafera-text"
+              className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
             >
               {error}
             </div>
@@ -241,10 +241,16 @@ export default function TripInquiryModal({
               variant="ghost"
               disabled={submitting}
               onClick={() => onClose?.()}
+              className="text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
             >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" disabled={submitting}>
+            <Button
+              type="submit"
+              variant="accent"
+              disabled={submitting}
+              className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+            >
               {submitting ? 'Sending inquiry...' : 'Send trip inquiry'}
             </Button>
           </div>

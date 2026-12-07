@@ -20,7 +20,7 @@ import {
 } from '../services/scrapbooks'
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -32,10 +32,10 @@ function imageDate(takenAt) {
 function VisibilityBadge({ isPublic }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+      className={`inline-flex shrink-0 items-center rounded-full px-3 py-0.5 text-xs font-semibold ${
         isPublic
-          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-          : 'border border-tafera-border bg-tafera-surface text-tafera-text-muted'
+          ? 'bg-[#E1EFE6] text-[#14362B]'
+          : 'border border-[#E8E4DA] bg-[#FAF8F3] text-[#4A5550]'
       }`}
     >
       {isPublic ? 'Public' : 'Private'}
@@ -351,521 +351,585 @@ export default function MyScrapbooks() {
 
   if (authLoading || loading) {
     return (
-      <main className="app-container py-8 sm:py-10">
-        <div
-          className="h-36 animate-pulse rounded-lg border border-tafera-border bg-tafera-surface"
-          aria-label="Loading your scrapbooks"
-        />
+      <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
+        <div className="app-container">
+          <div
+            className="h-44 animate-pulse rounded-3xl border border-[#E8E4DA] bg-[#ECE7DC]"
+            aria-label="Loading your scrapbooks"
+          />
+        </div>
       </main>
     )
   }
 
   return (
-    <main className="app-container py-6 sm:py-10">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
-            Personal collection
-          </p>
-          <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
-            My Scrapbook
-          </h1>
-          <p className="mt-1 text-sm text-tafera-text-muted sm:text-base">
-            Keep your private travel albums organized, or publish favourites to the public Tafera Scrapbook.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/scrapbooks">
-            <Button variant="outline">Explore public Scrapbook</Button>
-          </Link>
-          {isAuthenticated && (
-            <Button onClick={() => setShowCreate((value) => !value)}>
-              {showCreate ? 'Cancel' : 'Create scrapbook'}
-            </Button>
-          )}
-        </div>
-      </header>
-
-      {!isAuthenticated ? (
-        <section className="rounded-lg border border-tafera-border bg-tafera-surface p-5">
-          <p>Sign in to create and manage your personal travel scrapbooks.</p>
-          <Link to="/login" className="mt-3 inline-block">
-            <Button>Sign in</Button>
-          </Link>
-        </section>
-      ) : (
-        <>
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text"
-            >
-              {error}
-              <button
-                type="button"
-                className="ml-2 font-semibold text-tafera-primary underline"
-                onClick={loadJournals}
+    <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
+      <div className="app-container">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-5 sm:mb-10">
+          <div className="max-w-2xl">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              Personal collection
+            </p>
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
+              My Scrapbook
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550] sm:text-base">
+              Keep your private travel albums organized, or publish favourites to the public Tafera Scrapbook.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link to="/scrapbooks">
+              <Button
+                variant="outline"
+                className="border-[#E8E4DA] bg-white px-5 py-2.5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               >
-                Retry
-              </button>
-            </div>
-          )}
+                Explore public Scrapbook
+              </Button>
+            </Link>
+            {isAuthenticated && (
+              <Button
+                variant="accent"
+                onClick={() => setShowCreate((value) => !value)}
+                className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+              >
+                {showCreate ? 'Cancel' : 'Create scrapbook'}
+              </Button>
+            )}
+          </div>
+        </header>
 
-          {showCreate && (
-            <form
-              onSubmit={submitCreate}
-              className="mb-6 grid grid-cols-1 gap-4 rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:grid-cols-2 sm:p-5"
-            >
-              <label className="text-sm font-medium text-tafera-text">
-                Album title
-                <input
-                  className={`${inputClass} mt-1`}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  required
-                  maxLength="150"
-                />
-              </label>
-
-              <label className="text-sm font-medium text-tafera-text">
-                Link a personal trip (optional)
-                <select
-                  className={`${inputClass} mt-1`}
-                  value={tripId}
-                  onChange={(event) => setTripId(event.target.value)}
+        {!isAuthenticated ? (
+          <section className="mx-auto max-w-xl rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm">
+            <p className="text-sm leading-relaxed text-[#4A5550]">
+              Sign in to create and manage your personal travel scrapbooks.
+            </p>
+            <Link to="/login" className="mt-5 inline-block">
+              <Button
+                variant="accent"
+                className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+              >
+                Sign in
+              </Button>
+            </Link>
+          </section>
+        ) : (
+          <>
+            {error && (
+              <div
+                role="alert"
+                className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
+              >
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
+                  onClick={loadJournals}
                 >
-                  <option value="" className="bg-tafera-card text-tafera-text">
-                    No trip linked
-                  </option>
-                  {trips.map((trip) => (
-                    <option key={trip.id} value={trip.id} className="bg-tafera-card text-tafera-text">
-                      {trip.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  Retry
+                </button>
+              </div>
+            )}
 
-              <label className="text-sm font-medium text-tafera-text sm:col-span-2">
-                Description
-                <textarea
-                  className={`${inputClass} mt-1`}
-                  rows="2"
-                  maxLength="1000"
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                />
-              </label>
-
-              <div className="sm:col-span-2">
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-tafera-border bg-tafera-card p-3">
+            {showCreate && (
+              <form
+                onSubmit={submitCreate}
+                className="mb-8 grid grid-cols-1 gap-4 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:grid-cols-2 sm:p-7"
+              >
+                <label className="text-sm font-semibold text-[#14362B]">
+                  Album title
                   <input
-                    type="checkbox"
-                    checked={createIsPublic}
-                    onChange={(event) => setCreateIsPublic(event.target.checked)}
-                    className="mt-1 h-4 w-4 accent-tafera-primary"
+                    className={`${inputClass} mt-1.5 font-normal`}
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    required
+                    maxLength="150"
                   />
-                  <span className="text-sm">
-                    <span className="block font-semibold text-tafera-text">
-                      Publish to the public Scrapbook feed
-                    </span>
-                    <span className="block text-xs text-tafera-text-muted">
-                      {createIsPublic
-                        ? 'Public — anyone on Tafera can view this scrapbook.'
-                        : 'Private by default — only you can view this scrapbook until you publish it.'}
-                    </span>
-                  </span>
                 </label>
-              </div>
 
-              <div className="sm:col-span-2">
-                <Button type="submit" disabled={saving || !title.trim()}>
-                  {saving ? 'Creating...' : 'Create scrapbook'}
-                </Button>
-              </div>
-            </form>
-          )}
+                <label className="text-sm font-semibold text-[#14362B]">
+                  Link a personal trip (optional)
+                  <select
+                    className={`${inputClass} mt-1.5 font-normal`}
+                    value={tripId}
+                    onChange={(event) => setTripId(event.target.value)}
+                  >
+                    <option value="" className="bg-white text-[#14362B]">
+                      No trip linked
+                    </option>
+                    {trips.map((trip) => (
+                      <option key={trip.id} value={trip.id} className="bg-white text-[#14362B]">
+                        {trip.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.8fr)]">
-            <section
-              aria-label="Your scrapbooks"
-              className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-5"
-            >
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-heading text-lg font-bold text-tafera-text">
-                  Your albums ({journals.length})
-                </h2>
-                <div className="flex items-center gap-1" role="group" aria-label="Filter by visibility">
-                  {[
-                    { id: 'all', label: `All (${journals.length})` },
-                    { id: 'public', label: `Public (${publicCount})` },
-                    { id: 'private', label: `Private (${privateCount})` },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setVisibilityFilter(tab.id)}
-                      className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                        visibilityFilter === tab.id
-                          ? 'bg-tafera-primary text-tafera-on-primary'
-                          : 'bg-tafera-card text-tafera-text-muted hover:text-tafera-text'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+                <label className="text-sm font-semibold text-[#14362B] sm:col-span-2">
+                  Description
+                  <textarea
+                    className={`${inputClass} mt-1.5 font-normal`}
+                    rows="2"
+                    maxLength="1000"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                  />
+                </label>
+
+                <div className="sm:col-span-2">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                    <input
+                      type="checkbox"
+                      checked={createIsPublic}
+                      onChange={(event) => setCreateIsPublic(event.target.checked)}
+                      className="mt-1 h-4 w-4 accent-[#14362B]"
+                    />
+                    <span className="text-sm">
+                      <span className="block font-semibold text-[#14362B]">
+                        Publish to the public Scrapbook feed
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
+                        {createIsPublic
+                          ? 'Public — anyone on Tafera can view this scrapbook.'
+                          : 'Private by default — only you can view this scrapbook until you publish it.'}
+                      </span>
+                    </span>
+                  </label>
                 </div>
-              </div>
 
-              {filteredJournals.length === 0 ? (
-                <div className="rounded-md border border-tafera-border bg-tafera-card p-4 text-sm text-tafera-text-muted">
-                  {journals.length === 0
-                    ? 'No scrapbooks yet. Create an album for a trip or a collection of memories.'
-                    : `No ${visibilityFilter} scrapbooks yet.`}
+                <div className="sm:col-span-2">
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    disabled={saving || !title.trim()}
+                    className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                  >
+                    {saving ? 'Creating...' : 'Create scrapbook'}
+                  </Button>
                 </div>
-              ) : (
-                <ul className="space-y-2.5">
-                  {filteredJournals.map((journal) => (
-                    <li
-                      key={journal.id}
-                      className={`rounded-lg border p-3 transition-colors ${
-                        selected?.id === journal.id
-                          ? 'border-tafera-primary bg-tafera-card'
-                          : 'border-tafera-border/70 bg-tafera-card hover:border-tafera-primary/50'
-                      }`}
-                    >
+              </form>
+            )}
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(280px,0.9fr)_minmax(0,1.8fr)]">
+              <section
+                aria-label="Your scrapbooks"
+                className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-6"
+              >
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
+                    Your albums ({journals.length})
+                  </h2>
+                  <div className="flex items-center gap-1.5" role="group" aria-label="Filter by visibility">
+                    {[
+                      { id: 'all', label: `All (${journals.length})` },
+                      { id: 'public', label: `Public (${publicCount})` },
+                      { id: 'private', label: `Private (${privateCount})` },
+                    ].map((tab) => (
                       <button
+                        key={tab.id}
                         type="button"
-                        onClick={() => chooseJournal(journal)}
-                        className="w-full text-left"
-                        aria-current={selected?.id === journal.id ? 'true' : undefined}
+                        onClick={() => setVisibilityFilter(tab.id)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                          visibilityFilter === tab.id
+                            ? 'bg-[#E1EFE6] text-[#14362B]'
+                            : 'border border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B]/30 hover:text-[#14362B]'
+                        }`}
                       >
-                        <span className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-tafera-text">
-                            {journal.title}
-                          </span>
-                          <VisibilityBadge isPublic={journal.isPublic} />
-                        </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-tafera-text-muted">
-                          <span>
-                            {journal.imageCount || 0}{' '}
-                            {(journal.imageCount || 0) === 1 ? 'photo' : 'photos'}
-                          </span>
-                          {journal.trip?.title && (
-                            <span className="truncate">· {journal.trip.title}</span>
-                          )}
-                        </span>
+                        {tab.label}
                       </button>
+                    ))}
+                  </div>
+                </div>
 
-                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-tafera-border/60 pt-2">
+                {filteredJournals.length === 0 ? (
+                  <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 text-sm text-[#4A5550]">
+                    {journals.length === 0
+                      ? 'No scrapbooks yet. Create an album for a trip or a collection of memories.'
+                      : `No ${visibilityFilter} scrapbooks yet.`}
+                  </div>
+                ) : (
+                  <ul className="space-y-3">
+                    {filteredJournals.map((journal) => (
+                      <li
+                        key={journal.id}
+                        className={`rounded-2xl border p-4 transition-colors ${
+                          selected?.id === journal.id
+                            ? 'border-[#14362B] bg-[#FAF8F3] shadow-sm'
+                            : 'border-[#E8E4DA] bg-white hover:border-[#14362B]/35'
+                        }`}
+                      >
                         <button
                           type="button"
-                          disabled={saving}
-                          onClick={() => toggleJournalVisibility(journal)}
-                          className="text-xs font-medium text-tafera-primary hover:underline disabled:opacity-50"
+                          onClick={() => chooseJournal(journal)}
+                          className="w-full text-left"
+                          aria-current={selected?.id === journal.id ? 'true' : undefined}
                         >
-                          {journal.isPublic ? 'Unpublish (make private)' : 'Publish to Scrapbook'}
+                          <span className="flex items-start justify-between gap-2">
+                            <span className="font-heading text-base font-semibold text-[#14362B]">
+                              {journal.title}
+                            </span>
+                            <VisibilityBadge isPublic={journal.isPublic} />
+                          </span>
+                          <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#4A5550]">
+                            <span>
+                              {journal.imageCount || 0}{' '}
+                              {(journal.imageCount || 0) === 1 ? 'photo' : 'photos'}
+                            </span>
+                            {journal.trip?.title && (
+                              <span className="truncate">· {journal.trip.title}</span>
+                            )}
+                          </span>
                         </button>
-                        {journal.isPublic && (
-                          <Link
-                            to={`/scrapbooks/${journal.id}`}
-                            className="text-xs text-tafera-text-muted hover:text-tafera-primary hover:underline"
+
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E8E4DA] pt-2.5">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => toggleJournalVisibility(journal)}
+                            className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline disabled:opacity-50"
                           >
-                            View public
+                            {journal.isPublic ? 'Unpublish (make private)' : 'Publish to Scrapbook'}
+                          </button>
+                          {journal.isPublic && (
+                            <Link
+                              to={`/scrapbooks/${journal.id}`}
+                              className="text-xs font-medium text-[#4A5550] hover:text-[#14362B] hover:underline"
+                            >
+                              View public
+                            </Link>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="min-w-0 rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-7">
+                {!selected ? (
+                  <div className="py-16 text-center">
+                    <span
+                      aria-hidden="true"
+                      className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+                    >
+                      <svg
+                        className="h-6 w-6"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A1.5 1.5 0 0021.75 18V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"
+                        />
+                      </svg>
+                    </span>
+                    <p className="text-sm text-[#4A5550]">
+                      Choose an album to view, edit visibility, and organize its memories.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="break-words font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+                            {selected.title}
+                          </h2>
+                          <VisibilityBadge isPublic={selected.isPublic} />
+                        </div>
+                        <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
+                          {selected.description || 'No description yet.'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {selected.isPublic && (
+                          <Link to={`/scrapbooks/${selected.id}`}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-[#14362B] hover:bg-[#E1EFE6]"
+                            >
+                              View public page
+                            </Button>
                           </Link>
                         )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={saving}
+                          onClick={() => toggleJournalVisibility(selected)}
+                          className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                        >
+                          {selected.isPublic ? 'Make private' : 'Make public'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={saving}
+                          onClick={removeJournal}
+                          className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
+                        >
+                          Delete album
+                        </Button>
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            <section className="min-w-0 rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-5">
-              {!selected ? (
-                <div className="py-12 text-center text-sm text-tafera-text-muted">
-                  Choose an album to view, edit visibility, and organize its memories.
-                </div>
-              ) : (
-                <>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="break-words font-heading text-xl font-bold text-tafera-text sm:text-2xl">
-                          {selected.title}
-                        </h2>
-                        <VisibilityBadge isPublic={selected.isPublic} />
-                      </div>
-                      <p className="mt-1 text-sm text-tafera-text-muted">
-                        {selected.description || 'No description yet.'}
-                      </p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {selected.isPublic && (
-                        <Link to={`/scrapbooks/${selected.id}`}>
-                          <Button size="sm" variant="ghost">
-                            View public page
-                          </Button>
-                        </Link>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={saving}
-                        onClick={() => toggleJournalVisibility(selected)}
-                      >
-                        {selected.isPublic ? 'Make private' : 'Make public'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={saving}
-                        onClick={removeJournal}
-                      >
-                        Delete album
-                      </Button>
-                    </div>
-                  </div>
 
-                  <form
-                    onSubmit={submitEdit}
-                    aria-label="Edit scrapbook details"
-                    className="mt-4 grid grid-cols-1 gap-3 rounded-lg border border-tafera-border bg-tafera-bg p-4 sm:grid-cols-2"
-                  >
-                    <label className="text-xs font-medium text-tafera-text-muted">
-                      Album title
-                      <input
-                        aria-label="Edit album title"
-                        className={`${inputClass} mt-1`}
-                        value={editTitle}
-                        onChange={(event) => setEditTitle(event.target.value)}
-                        required
-                        maxLength="150"
-                      />
-                    </label>
-
-                    <label className="text-xs font-medium text-tafera-text-muted">
-                      Trip association
-                      <select
-                        aria-label="Link scrapbook to a trip"
-                        className={`${inputClass} mt-1`}
-                        value={selected.tripId || ''}
-                        onChange={(event) => updateTripLink(event.target.value)}
-                        disabled={saving}
-                      >
-                        <option value="" className="bg-tafera-card text-tafera-text">
-                          No trip linked
-                        </option>
-                        {trips.map((trip) => (
-                          <option
-                            key={trip.id}
-                            value={trip.id}
-                            className="bg-tafera-card text-tafera-text"
-                          >
-                            {trip.title}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="text-xs font-medium text-tafera-text-muted sm:col-span-2">
-                      Description
-                      <textarea
-                        aria-label="Edit album description"
-                        className={`${inputClass} mt-1`}
-                        rows="2"
-                        maxLength="1000"
-                        value={editDescription}
-                        onChange={(event) => setEditDescription(event.target.value)}
-                      />
-                    </label>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-                      <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-tafera-text">
+                    <form
+                      onSubmit={submitEdit}
+                      aria-label="Edit scrapbook details"
+                      className="mt-5 grid grid-cols-1 gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 sm:grid-cols-2"
+                    >
+                      <label className="text-xs font-semibold text-[#14362B]">
+                        Album title
                         <input
-                          type="checkbox"
-                          checked={editIsPublic}
-                          onChange={(event) => setEditIsPublic(event.target.checked)}
-                          className="h-4 w-4 accent-tafera-primary"
+                          aria-label="Edit album title"
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          value={editTitle}
+                          onChange={(event) => setEditTitle(event.target.value)}
+                          required
+                          maxLength="150"
                         />
-                        <span>Visible on public Scrapbook</span>
                       </label>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={saving || !editTitle.trim()}
-                      >
-                        {saving ? 'Saving...' : 'Save changes'}
-                      </Button>
-                    </div>
-                  </form>
 
-                  <form
-                    onSubmit={submitImage}
-                    className="mt-5 grid grid-cols-1 gap-3 rounded-lg border border-tafera-border bg-tafera-bg p-4 sm:grid-cols-2"
-                  >
-                    <h3 className="font-semibold text-tafera-text sm:col-span-2">
-                      Add a travel photo
-                    </h3>
-                    <label className="text-sm text-tafera-text-muted sm:col-span-2">
-                      Photo (JPEG, PNG or WebP, up to 5 MB)
-                      <input
-                        className={`${inputClass} mt-1 file:mr-3 file:rounded-md file:border file:border-tafera-border file:bg-tafera-surface file:px-3 file:py-1 file:text-xs file:font-semibold file:text-tafera-text hover:file:bg-tafera-bg`}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        required
-                        onChange={(event) => setFile(event.target.files?.[0] || null)}
-                      />
-                    </label>
-                    {previewUrl && (
-                      <div className="sm:col-span-2">
-                        <img
-                          className="max-h-56 max-w-full rounded-md object-contain"
-                          src={previewUrl}
-                          alt="Selected photo preview"
-                        />
-                      </div>
-                    )}
-                    <label className="text-sm text-tafera-text-muted">
-                      Caption
-                      <input
-                        className={`${inputClass} mt-1`}
-                        value={caption}
-                        maxLength="1000"
-                        onChange={(event) => setCaption(event.target.value)}
-                      />
-                    </label>
-                    <label className="text-sm text-tafera-text-muted">
-                      Date taken
-                      <input
-                        className={`${inputClass} mt-1`}
-                        type="date"
-                        value={takenAt}
-                        onChange={(event) => setTakenAt(event.target.value)}
-                      />
-                    </label>
-                    <label className="text-sm text-tafera-text-muted sm:col-span-2">
-                      Image description for accessibility
-                      <input
-                        className={`${inputClass} mt-1`}
-                        value={altText}
-                        maxLength="255"
-                        onChange={(event) => setAltText(event.target.value)}
-                      />
-                    </label>
-                    <div className="sm:col-span-2">
-                      <Button type="submit" disabled={saving || !file}>
-                        {saving ? 'Uploading...' : 'Upload photo'}
-                      </Button>
-                    </div>
-                  </form>
-
-                  <div className="mt-5">
-                    <h3 className="mb-3 font-semibold text-tafera-text">
-                      Memories ({selected.images?.length || 0}/50)
-                    </h3>
-                    {!selected.images?.length ? (
-                      <p className="rounded-md border border-tafera-border bg-tafera-card p-4 text-sm text-tafera-text-muted">
-                        No photos in this album yet. Your first upload becomes its cover photo.
-                      </p>
-                    ) : (
-                      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        {[...selected.images]
-                          .sort((a, b) => a.displayOrder - b.displayOrder)
-                          .map((image, index, ordered) => (
-                            <li
-                              key={image.id}
-                              className="min-w-0 overflow-hidden rounded-md border border-tafera-border bg-tafera-card"
+                      <label className="text-xs font-semibold text-[#14362B]">
+                        Trip association
+                        <select
+                          aria-label="Link scrapbook to a trip"
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          value={selected.tripId || ''}
+                          onChange={(event) => updateTripLink(event.target.value)}
+                          disabled={saving}
+                        >
+                          <option value="" className="bg-white text-[#14362B]">
+                            No trip linked
+                          </option>
+                          {trips.map((trip) => (
+                            <option
+                              key={trip.id}
+                              value={trip.id}
+                              className="bg-white text-[#14362B]"
                             >
-                              <img
-                                src={image.imageUrl}
-                                alt={image.altText || image.caption || 'Travel memory'}
-                                className="aspect-video w-full object-cover"
-                                loading="lazy"
-                              />
-                              <div className="space-y-2 p-3">
-                                <p className="break-words text-sm text-tafera-text">
-                                  {image.caption || 'No caption'}
-                                </p>
-                                <p className="text-xs text-tafera-text-muted">
-                                  {image.takenAt
-                                    ? new Date(image.takenAt).toLocaleDateString()
-                                    : 'Date not recorded'}
-                                  {image.isCover ? ' · Cover' : ''}
-                                </p>
-                                <div className="flex flex-wrap gap-1">
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label="Edit photo caption and date"
-                                    onClick={() => {
-                                      const nextCaption = window.prompt(
-                                        'Photo caption',
-                                        image.caption || '',
-                                      )
-                                      if (nextCaption === null) return
-                                      const nextDate = window.prompt(
-                                        'Date taken (YYYY-MM-DD)',
-                                        imageDate(image.takenAt),
-                                      )
-                                      if (nextDate === null) return
-                                      const changes = {
-                                        caption: nextCaption.trim() || undefined,
-                                      }
-                                      if (nextDate.trim()) {
-                                        changes.takenAt = nextDate.trim()
-                                      } else if (image.takenAt) {
-                                        changes.takenAt = imageDate(image.takenAt)
-                                      }
-                                      saveImage(image, changes)
-                                    }}
-                                  >
-                                    Edit details
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={saving || index === 0}
-                                    onClick={() => moveImage(image, -1)}
-                                  >
-                                    Move earlier
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={saving || index === ordered.length - 1}
-                                    onClick={() => moveImage(image, 1)}
-                                  >
-                                    Move later
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={saving || image.isCover}
-                                    onClick={() => saveImage(image, { isCover: true })}
-                                  >
-                                    Set cover
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    disabled={saving}
-                                    onClick={() => removeImage(image)}
-                                  >
-                                    Delete photo
-                                  </Button>
-                                </div>
-                              </div>
-                            </li>
+                              {trip.title}
+                            </option>
                           ))}
-                      </ul>
-                    )}
-                  </div>
-                </>
-              )}
-            </section>
-          </div>
-        </>
-      )}
+                        </select>
+                      </label>
+
+                      <label className="text-xs font-semibold text-[#14362B] sm:col-span-2">
+                        Description
+                        <textarea
+                          aria-label="Edit album description"
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          rows="2"
+                          maxLength="1000"
+                          value={editDescription}
+                          onChange={(event) => setEditDescription(event.target.value)}
+                        />
+                      </label>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+                        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#14362B]">
+                          <input
+                            type="checkbox"
+                            checked={editIsPublic}
+                            onChange={(event) => setEditIsPublic(event.target.checked)}
+                            className="h-4 w-4 accent-[#14362B]"
+                          />
+                          <span>Visible on public Scrapbook</span>
+                        </label>
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="accent"
+                          disabled={saving || !editTitle.trim()}
+                          className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                        >
+                          {saving ? 'Saving...' : 'Save changes'}
+                        </Button>
+                      </div>
+                    </form>
+
+                    <form
+                      onSubmit={submitImage}
+                      className="mt-6 grid grid-cols-1 gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 sm:grid-cols-2"
+                    >
+                      <h3 className="font-heading text-lg font-semibold text-[#14362B] sm:col-span-2">
+                        Add a travel photo
+                      </h3>
+                      <label className="block rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-white p-4 text-sm font-medium text-[#14362B] sm:col-span-2">
+                        Photo (JPEG, PNG or WebP, up to 5 MB)
+                        <input
+                          className="mt-2 block w-full text-sm text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-[#E1EFE6] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          required
+                          onChange={(event) => setFile(event.target.files?.[0] || null)}
+                        />
+                      </label>
+                      {previewUrl && (
+                        <div className="sm:col-span-2">
+                          <img
+                            className="max-h-56 max-w-full rounded-2xl border border-[#E8E4DA] object-contain"
+                            src={previewUrl}
+                            alt="Selected photo preview"
+                          />
+                        </div>
+                      )}
+                      <label className="text-sm font-medium text-[#14362B]">
+                        Caption
+                        <input
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          value={caption}
+                          maxLength="1000"
+                          onChange={(event) => setCaption(event.target.value)}
+                        />
+                      </label>
+                      <label className="text-sm font-medium text-[#14362B]">
+                        Date taken
+                        <input
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          type="date"
+                          value={takenAt}
+                          onChange={(event) => setTakenAt(event.target.value)}
+                        />
+                      </label>
+                      <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
+                        Image description for accessibility
+                        <input
+                          className={`${inputClass} mt-1.5 font-normal`}
+                          value={altText}
+                          maxLength="255"
+                          onChange={(event) => setAltText(event.target.value)}
+                        />
+                      </label>
+                      <div className="sm:col-span-2">
+                        <Button
+                          type="submit"
+                          variant="accent"
+                          disabled={saving || !file}
+                          className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                        >
+                          {saving ? 'Uploading...' : 'Upload photo'}
+                        </Button>
+                      </div>
+                    </form>
+
+                    <div className="mt-6">
+                      <h3 className="mb-3.5 font-heading text-lg font-semibold text-[#14362B]">
+                        Memories ({selected.images?.length || 0}/50)
+                      </h3>
+                      {!selected.images?.length ? (
+                        <p className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 text-sm text-[#4A5550]">
+                          No photos in this album yet. Your first upload becomes its cover photo.
+                        </p>
+                      ) : (
+                        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          {[...selected.images]
+                            .sort((a, b) => a.displayOrder - b.displayOrder)
+                            .map((image, index, ordered) => (
+                              <li
+                                key={image.id}
+                                className="min-w-0 overflow-hidden rounded-2xl border border-[#E8E4DA] bg-white shadow-sm"
+                              >
+                                <img
+                                  src={image.imageUrl}
+                                  alt={image.altText || image.caption || 'Travel memory'}
+                                  className="aspect-video w-full object-cover"
+                                  loading="lazy"
+                                />
+                                <div className="space-y-2 p-4">
+                                  <p className="break-words text-sm text-[#14362B]">
+                                    {image.caption || 'No caption'}
+                                  </p>
+                                  <p className="text-xs text-[#4A5550]">
+                                    {image.takenAt
+                                      ? new Date(image.takenAt).toLocaleDateString()
+                                      : 'Date not recorded'}
+                                    {image.isCover ? ' · Cover' : ''}
+                                  </p>
+                                  <div className="flex flex-wrap gap-1 pt-1">
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      aria-label="Edit photo caption and date"
+                                      className="text-[#14362B] hover:bg-[#E1EFE6]"
+                                      onClick={() => {
+                                        const nextCaption = window.prompt(
+                                          'Photo caption',
+                                          image.caption || '',
+                                        )
+                                        if (nextCaption === null) return
+                                        const nextDate = window.prompt(
+                                          'Date taken (YYYY-MM-DD)',
+                                          imageDate(image.takenAt),
+                                        )
+                                        if (nextDate === null) return
+                                        const changes = {
+                                          caption: nextCaption.trim() || undefined,
+                                        }
+                                        if (nextDate.trim()) {
+                                          changes.takenAt = nextDate.trim()
+                                        } else if (image.takenAt) {
+                                          changes.takenAt = imageDate(image.takenAt)
+                                        }
+                                        saveImage(image, changes)
+                                      }}
+                                    >
+                                      Edit details
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={saving || index === 0}
+                                      onClick={() => moveImage(image, -1)}
+                                      className="text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
+                                    >
+                                      Move earlier
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={saving || index === ordered.length - 1}
+                                      onClick={() => moveImage(image, 1)}
+                                      className="text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
+                                    >
+                                      Move later
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={saving || image.isCover}
+                                      onClick={() => saveImage(image, { isCover: true })}
+                                      className="text-[#14362B] hover:bg-[#E1EFE6]"
+                                    >
+                                      Set cover
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      disabled={saving}
+                                      onClick={() => removeImage(image)}
+                                      className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
+                                    >
+                                      Delete photo
+                                    </Button>
+                                  </div>
+                                </div>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+                  </>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+      </div>
     </main>
   )
 }

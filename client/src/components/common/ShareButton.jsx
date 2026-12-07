@@ -134,16 +134,18 @@ export default function ShareButton({
 
   const sizeClass =
     size === 'md'
-      ? 'px-3.5 py-2 text-sm'
-      : 'px-2.5 py-1.5 text-xs'
+      ? 'px-4 py-2 text-sm'
+      : 'px-3 py-1.5 text-xs'
 
   return (
     <button
       type="button"
       onClick={handleShare}
       aria-label={copied ? 'Link copied' : ariaLabel || label}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md border border-tafera-border bg-tafera-card font-medium text-tafera-text transition-colors hover:border-tafera-primary hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${sizeClass} ${
-        copied ? 'border-tafera-primary text-tafera-primary' : ''
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full border font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 ${sizeClass} ${
+        copied
+          ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+          : 'border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white'
       } ${className}`}
     >
       {copied ? <CheckIcon /> : <ShareIcon />}

@@ -14,9 +14,9 @@ const STATUS_TABS = [
 ]
 
 const badgeClass = (status) => {
-  if (status === 'verified') return 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
-  if (status === 'rejected') return 'bg-red-500/15 text-red-700 dark:text-red-300'
-  return 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+  if (status === 'verified') return 'bg-[#E1EFE6] text-[#14362B]'
+  if (status === 'rejected') return 'bg-[#FDECE8] text-[#B83B1D]'
+  return 'bg-[#FDF3DC] text-[#8A5A00]'
 }
 
 export default function AdminIdentityVerifications() {
@@ -92,10 +92,13 @@ export default function AdminIdentityVerifications() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="font-heading text-2xl font-bold text-tafera-text">
+        <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
+          Trust &amp; Verification
+        </p>
+        <h1 className="mt-2 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
           Identity Verifications
         </h1>
-        <p className="mt-1 text-sm text-tafera-text-muted">
+        <p className="mt-1 text-sm text-[#4A5550]">
           Review member NIN (last 4 digits) and selfie submissions before awarding the Verified
           Member badge and unlocking Group Trip organizing.
         </p>
@@ -104,7 +107,7 @@ export default function AdminIdentityVerifications() {
       {notice && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-tafera-text"
+          className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
         >
           {notice}
         </div>
@@ -113,13 +116,13 @@ export default function AdminIdentityVerifications() {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text"
+          className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           {error}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-white p-4 shadow-sm">
         <div
           className="flex flex-wrap gap-1.5"
           role="group"
@@ -130,10 +133,10 @@ export default function AdminIdentityVerifications() {
               key={tab.id || 'all'}
               type="button"
               onClick={() => setStatusFilter(tab.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 statusFilter === tab.id
-                  ? 'bg-tafera-primary text-tafera-on-primary'
-                  : 'border border-tafera-border bg-tafera-card text-tafera-text-muted hover:text-tafera-text'
+                  ? 'bg-[#E1EFE6] text-[#14362B]'
+                  : 'border border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B] hover:text-[#14362B]'
               }`}
             >
               {tab.label}
@@ -154,18 +157,23 @@ export default function AdminIdentityVerifications() {
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search member name or email..."
             aria-label="Search identity verifications"
-            className="rounded-lg border border-tafera-border bg-tafera-card px-3 py-1.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none"
+            className="rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
           />
-          <Button size="sm" type="submit" variant="outline">
+          <Button
+            size="sm"
+            type="submit"
+            variant="outline"
+            className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+          >
             Search
           </Button>
         </form>
       </div>
 
       {loading ? (
-        <div className="h-44 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface" />
+        <div className="h-44 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white" />
       ) : verifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-14 text-center text-sm text-tafera-text-muted">
+        <div className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white px-6 py-14 text-center text-sm text-[#4A5550] shadow-sm">
           No member identity verifications found for this filter.
         </div>
       ) : (
@@ -175,7 +183,7 @@ export default function AdminIdentityVerifications() {
             return (
               <li
                 key={item.userId}
-                className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft"
+                className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
@@ -190,14 +198,14 @@ export default function AdminIdentityVerifications() {
                         <img
                           src={item.selfieImageUrl}
                           alt={`${item.fullName || 'Member'} identity selfie`}
-                          className="h-24 w-24 rounded-xl border border-tafera-border object-cover"
+                          className="h-24 w-24 rounded-2xl border border-[#E8E4DA] object-cover"
                         />
                       </a>
                     )}
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-heading text-lg font-bold text-tafera-text">
+                        <h2 className="font-heading text-lg font-bold text-[#14362B]">
                           {item.fullName || 'Tafera Member'}
                         </h2>
                         <span
@@ -207,20 +215,20 @@ export default function AdminIdentityVerifications() {
                         </span>
                       </div>
 
-                      <p className="text-xs text-tafera-text-muted">
+                      <p className="text-xs text-[#4A5550]">
                         {item.email || 'No email'}
                         {item.username ? ` · @${item.username}` : ''}
                       </p>
 
-                      <p className="text-xs font-semibold text-tafera-text">
+                      <p className="text-xs font-semibold text-[#14362B]">
                         NIN (masked):{' '}
-                        <span className="font-mono text-tafera-primary">
+                        <span className="font-mono text-[#14362B]">
                           {item.maskedNin || 'Unavailable'}
                         </span>
                       </p>
 
                       {item.rejectionReason && (
-                        <p className="pt-1 text-xs text-red-600 dark:text-red-400">
+                        <p className="pt-1 text-xs font-medium text-[#B83B1D]">
                           Rejection reason: {item.rejectionReason}
                         </p>
                       )}
@@ -231,6 +239,8 @@ export default function AdminIdentityVerifications() {
                     {item.status !== 'verified' && (
                       <Button
                         size="sm"
+                        variant="accent"
+                        className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                         disabled={busyUserId === item.userId}
                         onClick={() => handleApprove(item)}
                       >
@@ -241,6 +251,7 @@ export default function AdminIdentityVerifications() {
                       <Button
                         size="sm"
                         variant="outline"
+                        className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                         disabled={busyUserId === item.userId}
                         onClick={() => {
                           setRejectingUserId(isRejecting ? null : item.userId)
@@ -254,10 +265,10 @@ export default function AdminIdentityVerifications() {
                 </div>
 
                 {isRejecting && (
-                  <div className="mt-4 rounded-xl border border-tafera-border bg-tafera-bg p-4">
+                  <div className="mt-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
                     <label
                       htmlFor={`id-reject-reason-${item.userId}`}
-                      className="mb-1 block text-xs font-semibold text-tafera-text"
+                      className="mb-1.5 block text-xs font-semibold text-[#14362B]"
                     >
                       Rejection reason (shown to member)
                     </label>
@@ -267,18 +278,21 @@ export default function AdminIdentityVerifications() {
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
                       placeholder="e.g., Selfie photo is blurry or face is not clearly visible."
-                      className="w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-sm text-tafera-text focus:border-tafera-primary focus:outline-none"
+                      className="w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
                     />
                     <div className="mt-2.5 flex justify-end gap-2">
                       <Button
                         size="sm"
-                        variant="ghost"
+                        variant="outline"
+                        className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                         onClick={() => setRejectingUserId(null)}
                       >
                         Cancel
                       </Button>
                       <Button
                         size="sm"
+                        variant="accent"
+                        className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                         disabled={busyUserId === item.userId}
                         onClick={() => handleConfirmReject(item)}
                       >

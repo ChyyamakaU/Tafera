@@ -8,7 +8,7 @@ import {
 } from '../../services/identityVerification'
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 export default function IdentityVerificationSection({
   onStatusChange,
@@ -114,34 +114,34 @@ export default function IdentityVerificationSection({
       aria-label="Identity Verification (NIN and Selfie)"
       className={
         embedded
-          ? 'rounded-xl border border-tafera-border bg-tafera-card p-5'
-          : 'mt-6 rounded-xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6'
+          ? 'rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-5 sm:p-6'
+          : 'mt-6 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8'
       }
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#14362B]">
             Trust &amp; Safety
           </p>
-          <h2 className="mt-1 font-heading text-xl font-bold text-tafera-text">
+          <h2 className="mt-2 font-heading text-xl font-semibold text-[#14362B]">
             Identity Verification (NIN &amp; Selfie)
           </h2>
-          <p className="mt-1 text-sm text-tafera-text-muted">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
             Verify your identity with your 11-digit Nigerian NIN and a selfie photo to unlock
-            the <strong>Verified Member</strong> badge and organize community{' '}
-            <strong>Group Trips</strong>. Personal trips remain open to all email-verified
+            the <strong className="text-[#14362B]">Verified Member</strong> badge and organize community{' '}
+            <strong className="text-[#14362B]">Group Trips</strong>. Personal trips remain open to all email-verified
             accounts.
           </p>
         </div>
 
         {!loading && status === 'verified' && <VerifiedUserBadge />}
         {!loading && status === 'pending' && (
-          <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+          <span className="rounded-full bg-[#FDF3DC] px-3 py-1 text-xs font-semibold text-[#8A5A00]">
             Pending Review
           </span>
         )}
         {!loading && status === 'rejected' && (
-          <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-semibold text-red-700 dark:text-red-300">
+          <span className="rounded-full bg-[#FDECE8] px-3 py-1 text-xs font-semibold text-[#B83B1D]">
             Verification Rejected
           </span>
         )}
@@ -150,7 +150,7 @@ export default function IdentityVerificationSection({
       {notice && (
         <div
           role="status"
-          className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 text-sm text-tafera-text"
+          className="mt-4 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
         >
           {notice}
         </div>
@@ -159,23 +159,23 @@ export default function IdentityVerificationSection({
       {error && (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text"
+          className="mt-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="mt-4 h-16 animate-pulse rounded-lg bg-tafera-card" />
+        <div className="mt-4 h-16 animate-pulse rounded-2xl bg-[#ECE7DC]" />
       ) : (
         <>
           {status === 'verified' && (
-            <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm text-tafera-text">
-              <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+            <div className="mt-4 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6]/70 p-4 text-sm text-[#14362B]">
+              <p className="font-semibold text-[#14362B]">
                 Your identity is verified.
               </p>
-              <p className="mt-1 text-tafera-text-muted">
-                You have unlocked your <strong>Verified Member</strong> badge and can organize
+              <p className="mt-1 text-[#4A5550]">
+                You have unlocked your <strong className="text-[#14362B]">Verified Member</strong> badge and can organize
                 community group trips across Tafera.
                 {verification?.maskedNin ? ` Verified NIN: ${verification.maskedNin}.` : ''}
               </p>
@@ -183,12 +183,12 @@ export default function IdentityVerificationSection({
           )}
 
           {status === 'pending' && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8D5A3] bg-[#FDF3DC]/80 p-4 text-sm">
               <div>
-                <p className="font-semibold text-tafera-text">
+                <p className="font-semibold text-[#8A5A00]">
                   Your NIN ({verification?.maskedNin || 'submitted'}) and selfie are under review.
                 </p>
-                <p className="mt-1 text-tafera-text-muted">
+                <p className="mt-1 text-[#4A5550]">
                   An administrator will review your submission shortly. Your raw NIN and selfie
                   are never displayed publicly.
                 </p>
@@ -197,6 +197,7 @@ export default function IdentityVerificationSection({
                 size="sm"
                 variant="outline"
                 onClick={() => setShowResubmit((open) => !open)}
+                className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               >
                 {showResubmit ? 'Cancel update' : 'Resubmit documents'}
               </Button>
@@ -204,11 +205,11 @@ export default function IdentityVerificationSection({
           )}
 
           {status === 'rejected' && (
-            <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/5 p-4 text-sm">
-              <p className="font-semibold text-red-600 dark:text-red-400">
+            <div className="mt-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-4 text-sm">
+              <p className="font-semibold text-[#B83B1D]">
                 Action needed — previous verification was not approved:
               </p>
-              <p className="mt-1 text-tafera-text-muted">
+              <p className="mt-1 text-[#4A5550]">
                 {verification?.rejectionReason ||
                   'Please submit a clear selfie photo and valid 11-digit NIN.'}
               </p>
@@ -220,7 +221,7 @@ export default function IdentityVerificationSection({
               <div>
                 <label
                   htmlFor="identity-nin"
-                  className="mb-1 block text-sm font-medium text-tafera-text"
+                  className="mb-1.5 block text-sm font-medium text-[#14362B]"
                 >
                   National Identification Number (11-digit NIN)
                 </label>
@@ -236,7 +237,7 @@ export default function IdentityVerificationSection({
                   placeholder="Enter 11-digit NIN"
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-tafera-text-muted">
+                <p className="mt-1.5 text-xs text-[#4A5550]">
                   Hashed securely on submission; only the last 4 digits are visible to admins.
                 </p>
               </div>
@@ -244,7 +245,7 @@ export default function IdentityVerificationSection({
               <div>
                 <label
                   htmlFor="identity-selfie"
-                  className="mb-1 block text-sm font-medium text-tafera-text"
+                  className="mb-1.5 block text-sm font-medium text-[#14362B]"
                 >
                   Selfie Verification Photo
                 </label>
@@ -254,32 +255,36 @@ export default function IdentityVerificationSection({
                   accept="image/jpeg,image/png,image/webp"
                   capture="user"
                   onChange={(e) => setSelfieFile(e.target.files?.[0] || null)}
-                  className="block w-full text-sm text-tafera-text file:mr-3 file:rounded-md file:border file:border-tafera-border file:bg-tafera-card file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-tafera-text hover:file:bg-tafera-surface"
+                  className="block w-full text-sm text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#E1EFE6]"
                 />
                 {selfiePreview && (
                   <img
                     src={selfiePreview}
                     alt="Identity verification selfie preview"
-                    className="mt-3 h-28 w-28 rounded-xl border border-tafera-border object-cover"
+                    className="mt-3 h-28 w-28 rounded-2xl border border-[#E8E4DA] object-cover shadow-sm"
                   />
                 )}
               </div>
 
-              <p className="rounded-lg border border-tafera-border bg-tafera-bg/60 px-3.5 py-2.5 text-xs leading-relaxed text-tafera-text-muted">
+              <p className="rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 text-xs leading-relaxed text-[#4A5550]">
                 Your NIN and selfie are used solely to verify your identity and are never
                 displayed publicly or shared with advertisers. Read our{' '}
                 <a
                   href="/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-tafera-primary hover:underline"
+                  className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                 >
                   Privacy Policy
                 </a>
                 .
               </p>
 
-              <Button type="submit" disabled={submitting}>
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+              >
                 {submitting ? 'Submitting verification...' : 'Submit NIN & Selfie for Verification'}
               </Button>
             </form>

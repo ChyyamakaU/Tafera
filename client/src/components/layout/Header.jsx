@@ -452,7 +452,7 @@ export default function Header() {
             {logoutLoading ? 'Signing out...' : 'Log out'}
           </button>
           {resendError && (
-            <div className="mb-3 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
+            <div className="mb-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]">
               {resendError}
             </div>
           )}
@@ -802,7 +802,7 @@ export default function Header() {
             {resendLoading ? 'Sending...' : 'Resend verification email'}
           </button>
           {resendError && (
-            <div className="mb-3 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
+            <div className="mb-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]">
               {resendError}
             </div>
           )}

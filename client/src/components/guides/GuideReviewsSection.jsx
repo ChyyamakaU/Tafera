@@ -12,7 +12,7 @@ import { getErrorMessage } from '../../services/errors'
 import { buildAuthLinkWithRedirect } from '../../utils/safeRedirect'
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 function StarIcon({ filled, className = 'h-4 w-4' }) {
   return (
@@ -168,32 +168,32 @@ export default function GuideReviewsSection({
     <section
       data-testid="guide-reviews-section"
       aria-label="Tour guide reviews"
-      className="mt-8 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
+      className="mt-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tafera-border pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E4DA] pb-5">
         <div>
-          <h2 className="font-heading text-lg font-bold text-tafera-text">
+          <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
             Traveller Reviews
           </h2>
-          <p className="mt-0.5 text-xs text-tafera-text-muted">
+          <p className="mt-1 text-xs text-[#4A5550]">
             Feedback from travellers who explored with {guideName}.
           </p>
         </div>
 
         <div
           data-testid="guide-rating-summary"
-          className="inline-flex items-center gap-1.5 rounded-full border border-tafera-border bg-tafera-card px-3.5 py-1.5 text-sm font-semibold text-tafera-text"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-1.5 text-sm font-semibold text-[#14362B]"
         >
-          <span className="text-amber-500" aria-hidden="true">★</span>
+          <span className="text-[#D99B16]" aria-hidden="true">★</span>
           {reviewCount > 0 && averageRating !== null ? (
             <span>
               {Number(averageRating).toFixed(1)}{' '}
-              <span className="font-normal text-tafera-text-muted">
+              <span className="font-normal text-[#4A5550]">
                 ({reviewCount} {reviewCount === 1 ? 'review' : 'reviews'})
               </span>
             </span>
           ) : (
-            <span className="font-normal text-tafera-text-muted">No reviews yet</span>
+            <span className="font-normal text-[#4A5550]">No reviews yet</span>
           )}
         </div>
       </div>
@@ -201,14 +201,14 @@ export default function GuideReviewsSection({
       {!isAuthenticated && (
         <div
           data-testid="guide-reviews-guest-cta"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tafera-border bg-tafera-card p-4 text-sm"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 text-sm"
         >
-          <p className="text-tafera-text-muted">
+          <p className="text-[#4A5550]">
             Sign in to inquire about a trip or share a review for {guideName}.
           </p>
           <Link
             to={buildAuthLinkWithRedirect('/login', `/users/${guideUserId}`)}
-            className="font-semibold text-tafera-primary hover:underline"
+            className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
           >
             Sign in
           </Link>
@@ -218,17 +218,17 @@ export default function GuideReviewsSection({
       {canReview && (
         <form
           onSubmit={handleSave}
-          className="mt-5 rounded-xl border border-tafera-border bg-tafera-card p-4"
+          className="mt-5 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-tafera-text">
+            <h3 className="font-heading text-base font-semibold text-[#14362B]">
               {myReview ? 'Your review' : `Review ${guideName}`}
             </h3>
             {myReview && !confirmDeleteOpen && (
               <button
                 type="button"
                 onClick={() => setConfirmDeleteOpen(true)}
-                className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                className="text-xs font-semibold text-[#B83B1D] hover:underline"
               >
                 Delete review
               </button>
@@ -239,9 +239,9 @@ export default function GuideReviewsSection({
             <div
               role="alertdialog"
               aria-label="Confirm delete review"
-              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-tafera-text"
+              className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-xs text-[#B83B1D]"
             >
-              <span>Remove your review for {guideName}?</span>
+              <span className="font-medium">Remove your review for {guideName}?</span>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
@@ -249,6 +249,7 @@ export default function GuideReviewsSection({
                   variant="ghost"
                   disabled={deleting}
                   onClick={() => setConfirmDeleteOpen(false)}
+                  className="text-[#4A5550] hover:bg-white/70 hover:text-[#14362B]"
                 >
                   Cancel
                 </Button>
@@ -258,6 +259,7 @@ export default function GuideReviewsSection({
                   variant="primary"
                   disabled={deleting}
                   onClick={handleDelete}
+                  className="bg-[#B83B1D] text-white shadow-sm hover:bg-[#9A2F16]"
                 >
                   {deleting ? 'Deleting...' : 'Confirm delete'}
                 </Button>
@@ -265,8 +267,8 @@ export default function GuideReviewsSection({
             </div>
           )}
 
-          <div className="mt-3">
-            <span className="mb-1.5 block text-xs font-medium text-tafera-text">
+          <div className="mt-3.5">
+            <span className="mb-1.5 block text-xs font-semibold text-[#14362B]">
               Rating
             </span>
             <div
@@ -283,10 +285,10 @@ export default function GuideReviewsSection({
                     aria-label={`Rate ${star} ${star === 1 ? 'star' : 'stars'}`}
                     aria-pressed={rating === star}
                     onClick={() => setRating(star)}
-                    className={`rounded-md p-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
+                    className={`rounded-full p-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B] ${
                       active
-                        ? 'text-amber-500'
-                        : 'text-tafera-text-muted/40 hover:text-amber-400'
+                        ? 'text-[#D99B16]'
+                        : 'text-[#D8D2C5] hover:text-[#F5C761]'
                     }`}
                   >
                     <StarIcon filled={active} className="h-6 w-6" />
@@ -294,20 +296,20 @@ export default function GuideReviewsSection({
                 )
               })}
               {rating > 0 && (
-                <span className="ml-2 text-xs font-medium text-tafera-text-muted">
+                <span className="ml-2 text-xs font-semibold text-[#4A5550]">
                   {rating} / 5
                 </span>
               )}
             </div>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-3">
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5">
             <div>
               <label
                 htmlFor="guide-review-location"
-                className="mb-1 block text-xs font-medium text-tafera-text"
+                className="mb-1.5 block text-xs font-semibold text-[#14362B]"
               >
-                Destination <span className="font-normal text-tafera-text-muted">(optional)</span>
+                Destination <span className="font-normal text-[#4A5550]">(optional)</span>
               </label>
               <input
                 id="guide-review-location"
@@ -323,9 +325,9 @@ export default function GuideReviewsSection({
             <div>
               <label
                 htmlFor="guide-review-comment"
-                className="mb-1 block text-xs font-medium text-tafera-text"
+                className="mb-1.5 block text-xs font-semibold text-[#14362B]"
               >
-                Review <span className="font-normal text-tafera-text-muted">(optional)</span>
+                Review <span className="font-normal text-[#4A5550]">(optional)</span>
               </label>
               <textarea
                 id="guide-review-comment"
@@ -340,18 +342,29 @@ export default function GuideReviewsSection({
           </div>
 
           {formError && (
-            <p role="alert" className="mt-2.5 text-xs text-red-500">
+            <p
+              role="alert"
+              className="mt-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-2.5 text-xs font-medium text-[#B83B1D]"
+            >
               {formError}
             </p>
           )}
           {formNotice && (
-            <p role="status" className="mt-2.5 text-xs font-medium text-tafera-primary">
+            <p
+              role="status"
+              className="mt-3 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-2.5 text-xs font-medium text-[#14362B]"
+            >
               {formNotice}
             </p>
           )}
 
-          <div className="mt-3 flex justify-end">
-            <Button type="submit" disabled={saving || rating < 1}>
+          <div className="mt-4 flex justify-end">
+            <Button
+              type="submit"
+              variant="accent"
+              disabled={saving || rating < 1}
+              className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+            >
               {saving
                 ? 'Saving...'
                 : myReview
@@ -367,42 +380,42 @@ export default function GuideReviewsSection({
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-20 animate-pulse rounded-xl border border-tafera-border bg-tafera-card"
+              className="h-24 animate-pulse rounded-2xl border border-[#E8E4DA] bg-[#ECE7DC]"
             />
           ))}
         </div>
       ) : loadError ? (
         <div
           role="alert"
-          className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-tafera-text"
+          className="mt-5 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           {loadError}
         </div>
       ) : reviews.length === 0 ? (
-        <p className="mt-5 text-sm text-tafera-text-muted">
+        <p className="mt-5 text-sm text-[#4A5550]">
           No traveller reviews yet.
         </p>
       ) : (
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-5 space-y-3.5">
           {reviews.map((review) => {
             const reviewerName = review.reviewer?.fullName || 'Traveller'
             return (
               <li
                 key={review.id}
-                className="rounded-xl border border-tafera-border bg-tafera-card p-4"
+                className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-3">
                     {review.reviewer?.profileImage ? (
                       <img
                         src={review.reviewer.profileImage}
                         alt=""
-                        className="h-8 w-8 rounded-full object-cover"
+                        className="h-9 w-9 rounded-full border border-[#E8E4DA] object-cover"
                       />
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/15 text-xs font-bold text-tafera-primary"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E8E4DA] bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
                       >
                         {reviewerName.slice(0, 1).toUpperCase()}
                       </span>
@@ -412,24 +425,24 @@ export default function GuideReviewsSection({
                         {review.reviewer?.id ? (
                           <Link
                             to={`/users/${review.reviewer.id}`}
-                            className="text-sm font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+                            className="text-sm font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                           >
                             {reviewerName}
                           </Link>
                         ) : (
-                          <span className="text-sm font-semibold text-tafera-text">
+                          <span className="text-sm font-semibold text-[#14362B]">
                             {reviewerName}
                           </span>
                         )}
                         <VerifiedBadges user={review.reviewer} compact />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-tafera-text-muted">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#4A5550]">
                         <span
                           aria-label={`${review.rating} out of 5 stars`}
-                          className="inline-flex items-center text-amber-500"
+                          className="inline-flex items-center text-[#D99B16]"
                         >
                           {'★'.repeat(Math.max(1, Math.min(5, Number(review.rating) || 0)))}
-                          <span className="text-tafera-text-muted/30">
+                          <span className="text-[#D8D2C5]">
                             {'★'.repeat(Math.max(0, 5 - (Number(review.rating) || 0)))}
                           </span>
                         </span>
@@ -439,14 +452,14 @@ export default function GuideReviewsSection({
                   </div>
 
                   {review.tripLocation && (
-                    <span className="rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-text-muted">
+                    <span className="rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]">
                       {review.tripLocation}
                     </span>
                   )}
                 </div>
 
                 {review.comment && (
-                  <p className="mt-2.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                  <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#14362B]">
                     {review.comment}
                   </p>
                 )}

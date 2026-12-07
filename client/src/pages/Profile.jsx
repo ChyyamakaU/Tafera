@@ -17,7 +17,7 @@ const initialForm = {
   fullName: '', username: '', bio: '', city: '', state: '', websiteUrl: '',
   instagramUrl: '', tiktokUrl: '', youtubeUrl: '',
 }
-const inputClass = 'w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+const inputClass = 'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -142,7 +142,17 @@ export default function Profile() {
     }
   }
 
-  if (loading) return <main className="app-container py-16"><div className="animate-pulse rounded-lg border border-tafera-border bg-tafera-surface p-10 text-center">Loading your traveller profile…</div></main>
+  if (loading) return (
+    <main className="min-h-screen bg-[#FAF8F3] py-16">
+      <div className="app-container">
+        <div className="animate-pulse rounded-3xl border border-[#E8E4DA] bg-white p-10 text-center text-sm font-medium text-[#4A5550] shadow-sm">
+          <div className="mx-auto mb-4 h-20 w-20 rounded-full bg-[#ECE7DC]" />
+          <div className="mx-auto mb-3 h-4 w-48 rounded-full bg-[#E5DFD2]" />
+          Loading your traveller profile…
+        </div>
+      </div>
+    </main>
+  )
 
   const isIdentityVerified = Boolean(
     profile?.isIdentityVerified ?? authUser?.isIdentityVerified,
@@ -157,145 +167,370 @@ export default function Profile() {
       ? {
           text: 'Verification pending review — we will update your badge once your NIN & Selfie check is complete.',
           cta: 'View Status',
-          tone: 'border-amber-500/30 bg-amber-500/5',
+          tone: 'border-[#E8D5A3] bg-[#FDF3DC] text-[#8A5A00]',
         }
       : identityVerificationStatus === 'rejected'
         ? {
             text: 'Verification needs attention — update your NIN & Selfie to host Group Trips & post Safety Alerts.',
             cta: 'View Status',
-            tone: 'border-red-500/30 bg-red-500/5',
+            tone: 'border-[#F26744]/30 bg-[#FDECE8] text-[#B83B1D]',
           }
         : {
             text: 'Verify your identity to host Group Trips & post Safety Alerts.',
             cta: 'Get Verified',
-            tone: 'border-tafera-border bg-tafera-surface',
+            tone: 'border-[#E8E4DA] bg-white text-[#14362B] shadow-sm',
           }
 
   return (
-    <main className="app-container py-6 sm:py-10">
-      <header className="mb-6 sm:mb-8"><h1 className="font-heading text-2xl font-bold text-tafera-text sm:text-3xl">Traveller profile</h1><p className="mt-1 text-sm text-tafera-text-muted sm:text-base">Share who you are and the journeys you’ve made.</p></header>
-      {error && <div role="alert" className="mb-4 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">{error}<button onClick={loadProfile} className="ml-2 font-semibold text-tafera-primary underline">Retry</button></div>}
-      {success && <p role="status" className="mb-4 rounded-md border border-tafera-primary/30 bg-tafera-primary/10 p-3 text-sm text-tafera-text">Profile updated successfully.</p>}
-
-      <section className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-surface">
-        {profile?.coverImage ? <img src={profile.coverImage} alt="Profile cover" className="h-24 w-full object-cover sm:h-36" /> : <div className="h-24 bg-gradient-to-r from-tafera-primary/15 via-tafera-accent/20 to-tafera-primary/10 sm:h-36" aria-hidden="true" />}
-        <div className="grid grid-cols-1 gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(200px,0.65fr)_minmax(0,1.7fr)]">
-          <div className="-mt-12 sm:-mt-16">
-            {profile?.profileImage ? <img src={profile.profileImage} alt={`${profile?.fullName || 'Your'} profile photo`} className="h-24 w-24 rounded-full border-4 border-tafera-surface bg-tafera-card object-cover sm:h-32 sm:w-32" /> : <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-tafera-surface bg-tafera-card text-3xl font-bold text-tafera-primary sm:h-32 sm:w-32">{profile?.fullName?.slice(0, 1) || 'T'}</div>}
-            <p className="mt-4 text-sm text-tafera-text-muted">Your traveller card</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h2 className="break-words font-heading text-xl font-bold text-tafera-text">{profile?.fullName}</h2>
-              <VerifiedBadges
-                user={{
-                  isIdentityVerified,
-                  isVerifiedTourGuide: Boolean(
-                    profile?.isVerifiedTourGuide ?? authUser?.isVerifiedTourGuide,
-                  ),
-                }}
-                compact
-              />
-            </div>
-            {profile?.username && <p className="text-sm text-tafera-text-muted">@{profile.username}</p>}
-            {(profile?.city || profile?.state) && <p className="mt-2 text-sm text-tafera-text-muted">{[profile.city, profile.state, 'Nigeria'].filter(Boolean).join(', ')}</p>}
-            {profile?.bio && <p className="mt-3 whitespace-pre-wrap text-sm text-tafera-text">{profile.bio}</p>}
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{[['websiteUrl', 'Website'], ['instagramUrl', 'Instagram'], ['tiktokUrl', 'TikTok'], ['youtubeUrl', 'YouTube']].filter(([key]) => profile?.[key]).map(([key, label]) => <a key={key} href={profile[key]} target="_blank" rel="noreferrer" className="text-tafera-primary hover:underline">{label}</a>)}</div>
-            <div className="mt-4 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConnectionsModal({ open: true, type: 'followers' })}
-                className="flex min-w-[5.25rem] flex-col items-center rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-center transition-colors hover:border-tafera-primary"
-              >
-                <span className="text-sm font-bold text-tafera-text">
-                  {countsLoading ? '…' : followersCount}
-                </span>
-                <span className="text-xs font-medium text-tafera-text-muted">Followers</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setConnectionsModal({ open: true, type: 'following' })}
-                className="flex min-w-[5.25rem] flex-col items-center rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-center transition-colors hover:border-tafera-primary"
-              >
-                <span className="text-sm font-bold text-tafera-text">
-                  {countsLoading ? '…' : followingCount}
-                </span>
-                <span className="text-xs font-medium text-tafera-text-muted">Following</span>
-              </button>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button onClick={() => { setError(null); setIsEditing(true) }}>Edit Profile</Button>
-              {profile?.id && (
-                <ShareButton
-                  url={`/share/users/${encodeURIComponent(profile.id)}`}
-                  title={`${profile.fullName || 'My profile'}${profile.username ? ` (@${profile.username})` : ''} on Tafera`}
-                  text={profile.bio || `Check out ${profile.fullName || 'my'} travel stories on Tafera.`}
-                  size="md"
-                  ariaLabel="Share your profile link"
-                />
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={toggleTheme}
-                aria-pressed={isDark}
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              >
-                {isDark ? 'Light mode' : 'Dark mode'}
-              </Button>
-            </div>
-          </div>
-
-          {isEditing && <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-tafera-text sm:col-span-2">Profile photo<div className="mt-1 flex items-center gap-3">{avatarPreview && <img src={avatarPreview} alt="Selected profile photo preview" className="h-12 w-12 rounded-full object-cover" />}<input className={`${inputClass} file:mr-3 file:rounded-md file:border file:border-tafera-border file:bg-tafera-surface file:px-3 file:py-1 file:text-xs file:font-semibold file:text-tafera-text`} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatar} disabled={saving} aria-label="Upload profile photo" /></div><span className="text-xs text-tafera-text-muted">JPEG, PNG or WebP · up to 5 MB</span></label>
-            <label className="text-sm font-medium text-tafera-text">Full name<input className={inputClass} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} required maxLength="100" aria-invalid={Boolean(fieldErrors.fullName)} /></label>
-            <label className="text-sm font-medium text-tafera-text">Username<input className={inputClass} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} placeholder="e.g. ada_travels" maxLength="30" aria-describedby="username-help" aria-invalid={Boolean(fieldErrors.username)} /><span id="username-help" className="text-xs text-tafera-text-muted">3–30 letters, numbers or underscores.</span></label>
-            {fieldErrors.username && <p className="text-xs text-red-500 sm:col-span-2">{fieldErrors.username}</p>}
-            <label className="text-sm font-medium text-tafera-text sm:col-span-2">Bio<textarea className={inputClass} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} rows="3" maxLength="500" placeholder="A little about your travels…" /></label>
-            <label className="text-sm font-medium text-tafera-text">City<input className={inputClass} value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} maxLength="100" placeholder="Lagos" /></label>
-            <label className="text-sm font-medium text-tafera-text">Nigerian state / territory<select className={inputClass} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })}><option value="" className="bg-tafera-card text-tafera-text">Select a state or territory</option>{NIGERIAN_STATES.map((state) => <option key={state} value={state} className="bg-tafera-card text-tafera-text">{state}</option>)}</select></label>
-            {[['websiteUrl', 'Personal website'], ['instagramUrl', 'Instagram URL'], ['tiktokUrl', 'TikTok URL'], ['youtubeUrl', 'YouTube URL']].map(([field, label]) => <label key={field} className="text-sm font-medium text-tafera-text">{label}<input className={inputClass} type="url" value={form[field]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} placeholder="https://…" /></label>)}
-            {Object.entries(fieldErrors).filter(([field]) => field !== 'username').map(([field, message]) => <p key={field} className="text-xs text-red-500 sm:col-span-2">{message}</p>)}
-            <div className="flex gap-2 sm:col-span-2"><Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</Button><Button type="button" variant="ghost" onClick={() => { setIsEditing(false); setAvatarFile(null); setFieldErrors({}) }}>Cancel</Button></div>
-          </form>}
-        </div>
-      </section>
-
-      {!isIdentityVerified && (
-        <div
-          data-testid="profile-verification-banner"
-          className={`mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 ${verificationBannerCopy.tone}`}
-        >
-          <p className="text-sm text-tafera-text">{verificationBannerCopy.text}</p>
-          <Link
-            to="/settings#verification"
-            className="inline-flex shrink-0 items-center justify-center rounded-md bg-tafera-accent px-3.5 py-1.5 text-xs font-semibold text-tafera-on-accent transition-colors hover:bg-tafera-accent/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+    <main className="min-h-screen bg-[#FAF8F3] py-8 sm:py-12">
+      <div className="app-container">
+        <header className="mb-6 sm:mb-8">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
+            Traveller profile
+          </h1>
+          <p className="mt-1.5 text-sm text-[#4A5550] sm:text-base">
+            Share who you are and the journeys you’ve made.
+          </p>
+        </header>
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
           >
-            {verificationBannerCopy.cta}
+            <span>{error}</span>
+            <button
+              onClick={loadProfile}
+              className="font-semibold text-[#14362B] underline transition-colors hover:text-[#F26744]"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {success && (
+          <p
+            role="status"
+            className="mb-5 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
+          >
+            Profile updated successfully.
+          </p>
+        )}
+
+        <section className="overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm">
+          {profile?.coverImage ? (
+            <img src={profile.coverImage} alt="Profile cover" className="h-28 w-full object-cover sm:h-40" />
+          ) : (
+            <div
+              className="h-28 bg-gradient-to-r from-[#E1EFE6] via-[#EFECE2] to-[#FDECE8]/80 sm:h-40"
+              aria-hidden="true"
+            />
+          )}
+          <div className="grid grid-cols-1 gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(220px,0.72fr)_minmax(0,1.65fr)]">
+            <div className="-mt-14 sm:-mt-20">
+              {profile?.profileImage ? (
+                <img
+                  src={profile.profileImage}
+                  alt={`${profile?.fullName || 'Your'} profile photo`}
+                  className="h-24 w-24 rounded-full bg-white object-cover shadow-sm ring-4 ring-[#FAF8F3] sm:h-32 sm:w-32"
+                />
+              ) : (
+                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#E1EFE6] font-heading text-3xl font-semibold text-[#14362B] shadow-sm ring-4 ring-[#FAF8F3] sm:h-32 sm:w-32">
+                  {profile?.fullName?.slice(0, 1) || 'T'}
+                </div>
+              )}
+              <p className="mt-4 inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-widest text-[#14362B]">
+                Your traveller card
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <h2 className="break-words font-heading text-2xl font-semibold text-[#14362B]">
+                  {profile?.fullName}
+                </h2>
+                <VerifiedBadges
+                  user={{
+                    isIdentityVerified,
+                    isVerifiedTourGuide: Boolean(
+                      profile?.isVerifiedTourGuide ?? authUser?.isVerifiedTourGuide,
+                    ),
+                  }}
+                  compact
+                />
+              </div>
+              {profile?.username && <p className="mt-0.5 text-sm text-[#4A5550]">@{profile.username}</p>}
+              {(profile?.city || profile?.state) && (
+                <p className="mt-2 text-sm text-[#4A5550]">
+                  {[profile.city, profile.state, 'Nigeria'].filter(Boolean).join(', ')}
+                </p>
+              )}
+              {profile?.bio && (
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[#14362B]">
+                  {profile.bio}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {[
+                  ['websiteUrl', 'Website'],
+                  ['instagramUrl', 'Instagram'],
+                  ['tiktokUrl', 'TikTok'],
+                  ['youtubeUrl', 'YouTube'],
+                ]
+                  .filter(([key]) => profile?.[key])
+                  .map(([key, label]) => (
+                    <a
+                      key={key}
+                      href={profile[key]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
+                      {label}
+                    </a>
+                  ))}
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConnectionsModal({ open: true, type: 'followers' })}
+                  className="flex min-w-[5.5rem] flex-col items-center rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2.5 text-center transition-colors hover:border-[#14362B]"
+                >
+                  <span className="font-heading text-base font-semibold text-[#14362B]">
+                    {countsLoading ? '…' : followersCount}
+                  </span>
+                  <span className="text-xs font-medium text-[#4A5550]">Followers</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConnectionsModal({ open: true, type: 'following' })}
+                  className="flex min-w-[5.5rem] flex-col items-center rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2.5 text-center transition-colors hover:border-[#14362B]"
+                >
+                  <span className="font-heading text-base font-semibold text-[#14362B]">
+                    {countsLoading ? '…' : followingCount}
+                  </span>
+                  <span className="text-xs font-medium text-[#4A5550]">Following</span>
+                </button>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <Button
+                  onClick={() => {
+                    setError(null)
+                    setIsEditing(true)
+                  }}
+                  className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Edit Profile
+                </Button>
+                {profile?.id && (
+                  <ShareButton
+                    url={`/share/users/${encodeURIComponent(profile.id)}`}
+                    title={`${profile.fullName || 'My profile'}${profile.username ? ` (@${profile.username})` : ''} on Tafera`}
+                    text={profile.bio || `Check out ${profile.fullName || 'my'} travel stories on Tafera.`}
+                    size="md"
+                    ariaLabel="Share your profile link"
+                  />
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={toggleTheme}
+                  aria-pressed={isDark}
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                  className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  {isDark ? 'Light mode' : 'Dark mode'}
+                </Button>
+              </div>
+            </div>
+
+            {isEditing && (
+              <form
+                onSubmit={handleSave}
+                className="grid grid-cols-1 gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-5 sm:grid-cols-2"
+              >
+                <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
+                  Profile photo
+                  <div className="mt-1.5 flex items-center gap-3">
+                    {avatarPreview && (
+                      <img
+                        src={avatarPreview}
+                        alt="Selected profile photo preview"
+                        className="h-12 w-12 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                      />
+                    )}
+                    <input
+                      className={`${inputClass} mt-0 file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-[#FAF8F3] file:px-3.5 file:py-1 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#E1EFE6]`}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAvatar}
+                      disabled={saving}
+                      aria-label="Upload profile photo"
+                    />
+                  </div>
+                  <span className="mt-1 block text-xs text-[#4A5550]">
+                    JPEG, PNG or WebP · up to 5 MB
+                  </span>
+                </label>
+                <label className="text-sm font-medium text-[#14362B]">
+                  Full name
+                  <input
+                    className={inputClass}
+                    value={form.fullName}
+                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                    required
+                    maxLength="100"
+                    aria-invalid={Boolean(fieldErrors.fullName)}
+                  />
+                </label>
+                <label className="text-sm font-medium text-[#14362B]">
+                  Username
+                  <input
+                    className={inputClass}
+                    value={form.username}
+                    onChange={(e) => setForm({ ...form, username: e.target.value })}
+                    placeholder="e.g. ada_travels"
+                    maxLength="30"
+                    aria-describedby="username-help"
+                    aria-invalid={Boolean(fieldErrors.username)}
+                  />
+                  <span id="username-help" className="mt-1 block text-xs text-[#4A5550]">
+                    3–30 letters, numbers or underscores.
+                  </span>
+                </label>
+                {fieldErrors.username && (
+                  <p className="text-xs font-medium text-[#B83B1D] sm:col-span-2">
+                    {fieldErrors.username}
+                  </p>
+                )}
+                <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
+                  Bio
+                  <textarea
+                    className={inputClass}
+                    value={form.bio}
+                    onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                    rows="3"
+                    maxLength="500"
+                    placeholder="A little about your travels…"
+                  />
+                </label>
+                <label className="text-sm font-medium text-[#14362B]">
+                  City
+                  <input
+                    className={inputClass}
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    maxLength="100"
+                    placeholder="Lagos"
+                  />
+                </label>
+                <label className="text-sm font-medium text-[#14362B]">
+                  Nigerian state / territory
+                  <select
+                    className={inputClass}
+                    value={form.state}
+                    onChange={(e) => setForm({ ...form, state: e.target.value })}
+                  >
+                    <option value="" className="bg-white text-[#14362B]">
+                      Select a state or territory
+                    </option>
+                    {NIGERIAN_STATES.map((state) => (
+                      <option key={state} value={state} className="bg-white text-[#14362B]">
+                        {state}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {[
+                  ['websiteUrl', 'Personal website'],
+                  ['instagramUrl', 'Instagram URL'],
+                  ['tiktokUrl', 'TikTok URL'],
+                  ['youtubeUrl', 'YouTube URL'],
+                ].map(([field, label]) => (
+                  <label key={field} className="text-sm font-medium text-[#14362B]">
+                    {label}
+                    <input
+                      className={inputClass}
+                      type="url"
+                      value={form[field]}
+                      onChange={(e) => setForm({ ...form, [field]: e.target.value })}
+                      placeholder="https://…"
+                    />
+                  </label>
+                ))}
+                {Object.entries(fieldErrors)
+                  .filter(([field]) => field !== 'username')
+                  .map(([field, message]) => (
+                    <p key={field} className="text-xs font-medium text-[#B83B1D] sm:col-span-2">
+                      {message}
+                    </p>
+                  ))}
+                <div className="flex flex-wrap gap-2.5 pt-2 sm:col-span-2">
+                  <Button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
+                    {saving ? 'Saving…' : 'Save profile'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                    onClick={() => {
+                      setIsEditing(false)
+                      setAvatarFile(null)
+                      setFieldErrors({})
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+
+        {!isIdentityVerified && (
+          <div
+            data-testid="profile-verification-banner"
+            className={`mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-4 ${verificationBannerCopy.tone}`}
+          >
+            <p className="text-sm font-medium">{verificationBannerCopy.text}</p>
+            <Link
+              to="/settings#verification"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#F26744] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]"
+            >
+              {verificationBannerCopy.cta}
+            </Link>
+          </div>
+        )}
+
+        {profile?.id && (
+          <>
+            <ProfileActivitySections
+              userId={profile.id}
+              isOwnProfile
+              profileName={profile.fullName || 'Your'}
+            />
+            <FollowConnectionsModal
+              isOpen={connectionsModal.open}
+              type={connectionsModal.type}
+              userId={profile.id}
+              profileName={profile.fullName || 'Your profile'}
+              canUnfollow
+              onClose={() => setConnectionsModal((current) => ({ ...current, open: false }))}
+              onTypeChange={(nextType) => setConnectionsModal({ open: true, type: nextType })}
+              onFollowingChanged={(delta) =>
+                setFollowingCount((count) => Math.max(0, count + delta))
+              }
+            />
+          </>
+        )}
+        <div className="mt-8">
+          <Link
+            to="/"
+            className="text-sm font-medium text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+          >
+            Back to home
           </Link>
         </div>
-      )}
-
-      {profile?.id && (
-        <>
-          <ProfileActivitySections
-            userId={profile.id}
-            isOwnProfile
-            profileName={profile.fullName || 'Your'}
-          />
-          <FollowConnectionsModal
-            isOpen={connectionsModal.open}
-            type={connectionsModal.type}
-            userId={profile.id}
-            profileName={profile.fullName || 'Your profile'}
-            canUnfollow
-            onClose={() => setConnectionsModal((current) => ({ ...current, open: false }))}
-            onTypeChange={(nextType) => setConnectionsModal({ open: true, type: nextType })}
-            onFollowingChanged={(delta) =>
-              setFollowingCount((count) => Math.max(0, count + delta))
-            }
-          />
-        </>
-      )}
-      <div className="mt-6"><Link to="/" className="text-sm font-medium text-tafera-primary hover:underline">Back to home</Link></div>
+      </div>
     </main>
   )
 }

@@ -121,26 +121,26 @@ export default function Notifications() {
   const unreadCount = notifications.filter((item) => !item.isRead).length
 
   return (
-    <section className="bg-tafera-bg py-10 sm:py-14">
+    <section className="bg-[#FAF8F3] py-10 sm:py-14">
       <div className="app-container max-w-4xl">
         <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">Your account</p>
-            <h1 className="mt-1 text-2xl font-heading font-bold text-tafera-text sm:text-3xl">Notifications</h1>
-            <p className="mt-2 text-sm text-tafera-text-muted">Updates from your Tafera community.</p>
+            <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">Your account</p>
+            <h1 className="mt-2 text-2xl font-heading font-bold text-[#14362B] sm:text-3xl">Notifications</h1>
+            <p className="mt-2 text-sm text-[#4A5550]">Updates from your Tafera community.</p>
           </div>
-          <button type="button" disabled={!unreadCount || busyId === 'all'} onClick={markAllRead} className="min-h-10 rounded-lg border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-text hover:bg-tafera-surface disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" disabled={!unreadCount || busyId === 'all'} onClick={markAllRead} className="min-h-10 rounded-full border border-[#E8E4DA] bg-white px-5 py-2 text-sm font-semibold text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
             {busyId === 'all' ? 'Updating…' : 'Mark all as read'}
           </button>
         </div>
-        {error && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">{error}</p>}
-        {loading ? <p className="py-12 text-center text-sm text-tafera-text-muted">Loading notifications…</p> : notifications.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-tafera-border bg-tafera-card px-5 py-12 text-center text-sm text-tafera-text-muted">You’re all caught up. New notifications will appear here.</p>
+        {error && <p role="alert" className="mb-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]">{error}</p>}
+        {loading ? <p className="py-12 text-center text-sm text-[#4A5550]">Loading notifications…</p> : notifications.length === 0 ? (
+          <p className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white px-5 py-12 text-center text-sm text-[#4A5550] shadow-sm">You’re all caught up. New notifications will appear here.</p>
         ) : (
-          <ul className="divide-y divide-tafera-border overflow-hidden rounded-xl border border-tafera-border bg-tafera-card">
+          <ul className="divide-y divide-[#E8E4DA] overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm">
             {notifications.map((item) => (
-              <li key={item.id} className={`flex items-start gap-3 p-4 sm:p-5 ${item.isRead ? '' : 'bg-tafera-primary/[0.035]'}`}>
-                <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.isRead ? 'bg-transparent' : 'bg-tafera-accent'}`} />
+              <li key={item.id} className={`flex items-start gap-3 p-4 sm:p-5 ${item.isRead ? '' : 'bg-[#E1EFE6]/45'}`}>
+                <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.isRead ? 'bg-transparent' : 'bg-[#F26744]'}`} />
                 <div className="min-w-0 flex-1">
                   <Link
                     to={notificationTarget(item)}
@@ -148,11 +148,11 @@ export default function Notifications() {
                     onAuxClick={(event) => {
                       if (event.button === 1 && !item.isRead) void markRead(item)
                     }}
-                    className="text-sm font-medium leading-relaxed text-tafera-text hover:text-tafera-primary"
+                    className="text-sm font-medium leading-relaxed text-[#14362B] hover:text-[#F26744]"
                   >
                     {item.message}
                   </Link>
-                  <p className="mt-1 text-xs text-tafera-text-muted">{item.createdAt ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.createdAt)) : ''}</p>
+                  <p className="mt-1 text-xs text-[#4A5550]">{item.createdAt ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(item.createdAt)) : ''}</p>
                 </div>
               </li>
             ))}

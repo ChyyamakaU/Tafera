@@ -40,16 +40,16 @@ export default class ErrorBoundary extends Component {
     return (
       <div
         role="alert"
-        className="flex min-h-svh items-center justify-center bg-tafera-bg px-4 py-12 text-tafera-text"
+        className="flex min-h-svh items-center justify-center bg-[#FAF8F3] px-4 py-12 text-[#14362B]"
       >
-        <div className="w-full max-w-md rounded-2xl border border-tafera-border bg-tafera-surface p-7 text-center shadow-soft sm:p-9">
-          <p className="inline-flex rounded-full bg-tafera-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+        <div className="w-full max-w-md rounded-3xl border border-[#E8E4DA] bg-white p-7 text-center shadow-sm sm:p-10">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#14362B]">
             Tafera
           </p>
-          <h1 className="mt-4 font-heading text-2xl font-bold text-tafera-text">
+          <h1 className="mt-4 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
             Something unexpected happened
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-tafera-text-muted">
+          <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550]">
             We hit a snag displaying this page. Reload to try again, or head back to your
             Tafera feed.
           </p>
@@ -57,14 +57,14 @@ export default class ErrorBoundary extends Component {
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center justify-center rounded-md bg-tafera-primary px-4 py-2 text-sm font-semibold text-tafera-on-primary transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-full bg-[#F26744] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F26744] focus-visible:ring-offset-2"
             >
               Reload page
             </button>
             <a
               href="/feed"
               onClick={this.handleReset}
-              className="inline-flex items-center justify-center rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:border-tafera-primary hover:text-tafera-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-full border border-[#E8E4DA] bg-white px-5 py-2.5 text-sm font-medium text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 focus-visible:ring-offset-2"
             >
               Back to Feed
             </a>

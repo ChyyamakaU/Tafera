@@ -57,28 +57,56 @@ export default function ScrapbookDetail() {
 
   if (loading) {
     return (
-      <main className="app-container py-8 sm:py-12">
-        <div
-          className="h-48 animate-pulse rounded-xl border border-tafera-border bg-tafera-surface"
-          aria-label="Loading scrapbook"
-        />
+      <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
+        <div className="app-container">
+          <div
+            className="h-52 animate-pulse rounded-3xl border border-[#E8E4DA] bg-[#ECE7DC]"
+            aria-label="Loading scrapbook"
+          />
+        </div>
       </main>
     )
   }
 
   if (notFound) {
     return (
-      <main className="app-container py-12 sm:py-16">
-        <div className="mx-auto max-w-lg rounded-2xl border border-tafera-border bg-tafera-surface p-8 text-center">
-          <h1 className="font-heading text-2xl font-bold text-tafera-text">
-            Scrapbook not available
-          </h1>
-          <p className="mt-2 text-sm text-tafera-text-muted">
-            This scrapbook may be private or no longer exists.
-          </p>
-          <Link to="/scrapbooks" className="mt-6 inline-block">
-            <Button>Back to Scrapbook</Button>
-          </Link>
+      <main className="min-h-screen bg-[#FAF8F3] py-14 sm:py-20">
+        <div className="app-container">
+          <div className="mx-auto max-w-lg rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm">
+            <span
+              aria-hidden="true"
+              className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+            >
+              <svg
+                className="h-6 w-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A1.5 1.5 0 0021.75 18V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z"
+                />
+              </svg>
+            </span>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+              Scrapbook not available
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550]">
+              This scrapbook may be private or no longer exists.
+            </p>
+            <Link to="/scrapbooks" className="mt-6 inline-block">
+              <Button
+                variant="accent"
+                className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+              >
+                Back to Scrapbook
+              </Button>
+            </Link>
+          </div>
         </div>
       </main>
     )
@@ -86,14 +114,34 @@ export default function ScrapbookDetail() {
 
   if (error || !journal) {
     return (
-      <main className="app-container py-12 sm:py-16">
-        <div role="alert" className="mx-auto max-w-lg rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-          <p className="text-sm text-tafera-text">{error || 'Unable to load scrapbook.'}</p>
-          <div className="mt-4 flex justify-center gap-3">
-            <Button size="sm" onClick={loadScrapbook}>Try again</Button>
-            <Link to="/scrapbooks">
-              <Button size="sm" variant="outline">Back to Scrapbook</Button>
-            </Link>
+      <main className="min-h-screen bg-[#FAF8F3] py-14 sm:py-20">
+        <div className="app-container">
+          <div
+            role="alert"
+            className="mx-auto max-w-lg rounded-3xl border border-[#F26744]/30 bg-[#FDECE8] p-8 text-center shadow-sm"
+          >
+            <p className="text-sm font-medium text-[#B83B1D]">
+              {error || 'Unable to load scrapbook.'}
+            </p>
+            <div className="mt-5 flex justify-center gap-3">
+              <Button
+                size="sm"
+                variant="accent"
+                onClick={loadScrapbook}
+                className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+              >
+                Try again
+              </Button>
+              <Link to="/scrapbooks">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  Back to Scrapbook
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -110,71 +158,77 @@ export default function ScrapbookDetail() {
   const destinationTags = (journal.trip?.destinations || []).filter((dest) => dest?.name)
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <main className="min-h-screen bg-[#FAF8F3] py-10 sm:py-14">
       <div className="app-container">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/scrapbooks"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-tafera-text-muted transition-colors hover:text-tafera-primary"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#4A5550] transition-colors hover:text-[#14362B]"
           >
             <span aria-hidden="true">←</span>
             <span>Back to Scrapbook</span>
           </Link>
           {isOwner && (
             <Link to={`/my-scrapbooks?journal=${journal.id}`}>
-              <Button size="sm" variant="outline">Manage in My Scrapbook</Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              >
+                Manage in My Scrapbook
+              </Button>
             </Link>
           )}
         </div>
 
-        <header className="mb-8 rounded-2xl border border-tafera-border bg-tafera-surface p-5 sm:p-8">
+        <header className="mb-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
                 journal.isPublic
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-tafera-card text-tafera-text-muted border border-tafera-border'
+                  ? 'bg-[#E1EFE6] text-[#14362B]'
+                  : 'border border-[#E8E4DA] bg-[#FAF8F3] text-[#4A5550]'
               }`}
             >
               {journal.isPublic ? 'Public' : 'Private'}
             </span>
             {journal.trip?.title && (
-              <span className="inline-flex items-center rounded-full bg-tafera-primary/10 px-2.5 py-0.5 text-xs font-medium text-tafera-primary">
+              <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]">
                 Trip: {journal.trip.title}
               </span>
             )}
             {destinationTags.map((dest) => (
               <span
                 key={dest.id || dest.name}
-                className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-card px-2.5 py-0.5 text-xs font-medium text-tafera-text"
+                className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-3 py-1 text-xs font-medium text-[#14362B]"
               >
                 {dest.name}
               </span>
             ))}
           </div>
 
-          <h1 className="mt-3 break-words font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+          <h1 className="mt-4 break-words font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
             {journal.title}
           </h1>
 
           {journal.description && (
-            <p className="mt-3 max-w-3xl whitespace-pre-line text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-3 max-w-3xl whitespace-pre-line text-sm leading-relaxed text-[#4A5550] sm:text-base">
               {journal.description}
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-tafera-border pt-4 text-sm text-tafera-text-muted">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#E8E4DA] pt-5 text-sm text-[#4A5550]">
             <div className="flex items-center gap-3">
               {journal.author?.profileImage ? (
                 <img
                   src={journal.author.profileImage}
                   alt={authorName}
-                  className="h-9 w-9 rounded-full border border-tafera-border object-cover"
+                  className="h-10 w-10 rounded-full border border-[#E8E4DA] object-cover"
                 />
               ) : (
                 <span
                   aria-hidden="true"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-tafera-border bg-tafera-card text-sm font-semibold text-tafera-primary"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E8E4DA] bg-[#E1EFE6] text-sm font-semibold text-[#14362B]"
                 >
                   {authorInitial(journal.author)}
                 </span>
@@ -183,21 +237,21 @@ export default function ScrapbookDetail() {
                 {journal.author?.id ? (
                   <Link
                     to={`/users/${journal.author.id}`}
-                    className="font-semibold text-tafera-text transition-colors hover:text-tafera-primary"
+                    className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744]"
                   >
                     {authorName}
                   </Link>
                 ) : (
-                  <p className="font-semibold text-tafera-text">{authorName}</p>
+                  <p className="font-semibold text-[#14362B]">{authorName}</p>
                 )}
                 {journal.createdAt && (
-                  <p className="text-xs text-tafera-text-muted">
+                  <p className="text-xs text-[#4A5550]">
                     Shared {formatDate(journal.createdAt)}
                   </p>
                 )}
               </div>
             </div>
-            <span className="text-xs font-medium text-tafera-text-muted">
+            <span className="rounded-full bg-[#FAF8F3] px-3 py-1 text-xs font-semibold text-[#4A5550]">
               {orderedImages.length} {orderedImages.length === 1 ? 'photo' : 'photos'}
             </span>
           </div>
@@ -205,36 +259,36 @@ export default function ScrapbookDetail() {
 
         <section aria-label="Scrapbook photos">
           {orderedImages.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-14 text-center text-sm text-tafera-text-muted">
+            <div className="rounded-3xl border border-dashed border-[#D8D2C5] bg-white px-6 py-16 text-center text-sm text-[#4A5550] shadow-sm">
               No photos have been added to this scrapbook yet.
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {orderedImages.map((image) => (
                 <li
                   key={image.id}
-                  className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft"
+                  className="overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:border-[#14362B]/30 hover:shadow-md"
                 >
                   <button
                     type="button"
                     onClick={() => setLightboxImage(image)}
-                    className="block w-full overflow-hidden bg-tafera-surface text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                    className="block w-full overflow-hidden bg-[#ECE7DC] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]"
                     aria-label={`View photo${image.caption ? `: ${image.caption}` : ''}`}
                   >
                     <img
                       src={image.imageUrl}
                       alt={image.altText || image.caption || journal.title}
-                      className="aspect-[4/3] w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                      className="aspect-[4/3] w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
                       loading="lazy"
                     />
                   </button>
-                  <div className="space-y-1.5 p-4">
+                  <div className="space-y-1.5 p-5">
                     {image.caption && (
-                      <p className="break-words text-sm text-tafera-text">
+                      <p className="break-words text-sm leading-relaxed text-[#14362B]">
                         {image.caption}
                       </p>
                     )}
-                    <p className="text-xs text-tafera-text-muted">
+                    <p className="text-xs text-[#4A5550]">
                       {image.takenAt ? formatDate(image.takenAt) : 'Memory'}
                       {image.isCover ? ' · Cover photo' : ''}
                     </p>
@@ -251,33 +305,33 @@ export default function ScrapbookDetail() {
           role="dialog"
           aria-modal="true"
           aria-label="Photo preview"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/80 p-4 backdrop-blur-sm"
           onClick={() => setLightboxImage(null)}
         >
           <div
-            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-xl border border-tafera-border bg-tafera-card"
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLightboxImage(null)}
               aria-label="Close photo preview"
-              className="absolute right-3 top-3 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white hover:bg-black/80"
+              className="absolute right-4 top-4 rounded-full bg-[#14362B]/80 px-4 py-1.5 text-xs font-semibold text-[#FAF8F3] backdrop-blur-sm transition-colors hover:bg-[#14362B]"
             >
               Close
             </button>
             <img
               src={lightboxImage.imageUrl}
               alt={lightboxImage.altText || lightboxImage.caption || journal.title}
-              className="max-h-[75vh] w-full object-contain bg-black"
+              className="max-h-[75vh] w-full bg-[#14362B] object-contain"
             />
             {(lightboxImage.caption || lightboxImage.takenAt) && (
-              <div className="p-4">
+              <div className="p-5">
                 {lightboxImage.caption && (
-                  <p className="text-sm text-tafera-text">{lightboxImage.caption}</p>
+                  <p className="text-sm text-[#14362B]">{lightboxImage.caption}</p>
                 )}
                 {lightboxImage.takenAt && (
-                  <p className="mt-1 text-xs text-tafera-text-muted">
+                  <p className="mt-1 text-xs text-[#4A5550]">
                     {formatDate(lightboxImage.takenAt)}
                   </p>
                 )}

@@ -72,15 +72,15 @@ const LANGUAGE_OPTIONS = [
 ]
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const requestStatusClass = (status) => {
-  if (status === 'accepted') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-  if (status === 'completed') return 'bg-tafera-primary/15 text-tafera-primary'
+  if (status === 'accepted') return 'bg-[#E1EFE6] text-[#14362B]'
+  if (status === 'completed') return 'border border-[#14362B]/15 bg-[#E1EFE6] text-[#14362B]'
   if (status === 'declined' || status === 'cancelled') {
-    return 'bg-red-500/15 text-red-700 dark:text-red-300'
+    return 'bg-[#FDECE8] text-[#B83B1D]'
   }
-  return 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+  return 'bg-[#FDF3DC] text-[#8A5A00]'
 }
 
 export default function MyTourGuide() {
@@ -254,41 +254,48 @@ export default function MyTourGuide() {
 
   if (authLoading || loading) {
     return (
-      <main className="app-container py-10">
-        <div
-          className="h-44 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface"
-          aria-label="Loading tour guide dashboard"
-        />
+      <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
+        <div className="app-container">
+          <div
+            className="h-44 animate-pulse rounded-3xl border border-[#E8E4DA] bg-[#ECE7DC]"
+            aria-label="Loading tour guide dashboard"
+          />
+        </div>
       </main>
     )
   }
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
       <div className="app-container">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
               {isVerifiedGuide ? 'Verified guide workspace' : 'Tour guide verification'}
             </p>
-            <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl lg:text-5xl">
               My Tour Guide
             </h1>
-            <p className="mt-2 text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               {isVerifiedGuide
                 ? 'Manage incoming traveller requests and track your outgoing bookings in one place.'
                 : 'Apply with your NIN and selfie verification photo to become a trusted local guide on Tafera.'}
             </p>
           </div>
           <Link to="/tour-guides">
-            <Button variant="outline">Browse Tour Guides</Button>
+            <Button
+              variant="outline"
+              className="border-[#E8E4DA] bg-white px-6 py-2.5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+            >
+              Browse Tour Guides
+            </Button>
           </Link>
         </header>
 
         {notice && (
           <div
             role="status"
-            className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
           >
             {notice}
           </div>
@@ -297,7 +304,7 @@ export default function MyTourGuide() {
         {error && (
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
           >
             {error}
           </div>
@@ -306,17 +313,17 @@ export default function MyTourGuide() {
         {profile && (
           <section
             aria-label="Verification status"
-            className={`mb-8 rounded-2xl border p-5 shadow-soft sm:p-6 ${
+            className={`mb-8 rounded-3xl border p-6 shadow-sm sm:p-7 ${
               profile.verificationStatus === 'verified'
-                ? 'border-emerald-500/30 bg-emerald-500/5'
+                ? 'border-[#14362B]/15 bg-[#E1EFE6]'
                 : profile.verificationStatus === 'rejected'
-                  ? 'border-red-500/30 bg-red-500/5'
-                  : 'border-amber-500/30 bg-amber-500/5'
+                  ? 'border-[#F26744]/30 bg-[#FDECE8]'
+                  : 'border-[#D99B16]/30 bg-[#FDF3DC]'
             }`}
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {profile.verificationStatus === 'verified' ? (
                     <>
                       <VerifiedGuideBadge />
@@ -324,10 +331,10 @@ export default function MyTourGuide() {
                     </>
                   ) : (
                     <span
-                      className={`rounded-full px-3 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                      className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide ${
                         profile.verificationStatus === 'rejected'
-                          ? 'bg-red-500/15 text-red-700 dark:text-red-300'
-                          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                          ? 'bg-white/80 text-[#B83B1D]'
+                          : 'bg-white/80 text-[#8A5A00]'
                       }`}
                     >
                       {profile.verificationStatus === 'rejected'
@@ -335,33 +342,33 @@ export default function MyTourGuide() {
                         : 'Pending Review'}
                     </span>
                   )}
-                  <span className="text-sm font-semibold text-tafera-text">
+                  <span className="text-sm font-semibold text-[#14362B]">
                     {profile.city}, {profile.state}
                   </span>
                 </div>
 
                 {profile.verificationStatus === 'pending' && (
-                  <p className="mt-2 text-sm text-tafera-text-muted">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550]">
                     Our admin team is reviewing your NIN ({profile.maskedNin || 'submitted'}) and
                     selfie verification photo. Once approved, your profile will appear in the
-                    public Tour Guides directory and <strong>My Tour Guide</strong> will unlock in
+                    public Tour Guides directory and <strong className="text-[#14362B]">My Tour Guide</strong> will unlock in
                     your My Travels menu.
                   </p>
                 )}
 
                 {profile.verificationStatus === 'verified' && (
-                  <p className="mt-2 text-sm text-tafera-text-muted">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550]">
                     Your profile is live in the public Tour Guides directory. Verified NIN:{' '}
-                    <span className="font-semibold text-tafera-text">{profile.maskedNin}</span>.
+                    <span className="font-semibold text-[#14362B]">{profile.maskedNin}</span>.
                   </p>
                 )}
 
                 {profile.verificationStatus === 'rejected' && (
-                  <div className="mt-2 text-sm text-tafera-text">
-                    <p className="font-semibold text-red-600 dark:text-red-400">
+                  <div className="mt-2.5 text-sm text-[#14362B]">
+                    <p className="font-semibold text-[#B83B1D]">
                       Your previous application was not approved:
                     </p>
-                    <p className="mt-1 text-tafera-text-muted">
+                    <p className="mt-1 text-[#4A5550]">
                       {profile.rejectionReason ||
                         'Please update your verification details and resubmit a clear selfie photo.'}
                     </p>
@@ -374,6 +381,7 @@ export default function MyTourGuide() {
                   size="sm"
                   variant="outline"
                   onClick={() => setShowResubmitForm((open) => !open)}
+                  className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 >
                   {showResubmitForm ? 'Hide resubmission form' : 'Update application'}
                 </Button>
@@ -385,14 +393,14 @@ export default function MyTourGuide() {
         {shouldShowApplicationForm && (
           <section
             aria-label="Tour guide verification application"
-            className="mx-auto mb-10 max-w-2xl rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7"
+            className="mx-auto mb-10 max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8"
           >
-            <h2 className="font-heading text-xl font-bold text-tafera-text">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               {profile?.verificationStatus === 'rejected'
                 ? 'Resubmit your Tour Guide application'
                 : 'Apply to become a verified Tour Guide'}
             </h2>
-            <p className="mt-1.5 text-sm text-tafera-text-muted">
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
               Complete your guide profile with an 11-digit Nigerian NIN and a live selfie photo for
               admin review. Your NIN and selfie are strictly private and are never shown publicly.
             </p>
@@ -400,7 +408,7 @@ export default function MyTourGuide() {
             <form onSubmit={handleSubmitApplication} className="mt-6 space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="tg-city" className="mb-1 block text-sm font-medium text-tafera-text">
+                  <label htmlFor="tg-city" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     City
                   </label>
                   <input
@@ -414,7 +422,7 @@ export default function MyTourGuide() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="tg-state" className="mb-1 block text-sm font-medium text-tafera-text">
+                  <label htmlFor="tg-state" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     Nigerian State
                   </label>
                   <select
@@ -425,7 +433,7 @@ export default function MyTourGuide() {
                     className={inputClass}
                   >
                     {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st} className="bg-tafera-card text-tafera-text">
+                      <option key={st} value={st} className="bg-white text-[#14362B]">
                         {st}
                       </option>
                     ))}
@@ -434,7 +442,7 @@ export default function MyTourGuide() {
               </div>
 
               <div>
-                <label htmlFor="tg-bio" className="mb-1 block text-sm font-medium text-tafera-text">
+                <label htmlFor="tg-bio" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                   Guide Bio
                 </label>
                 <textarea
@@ -451,7 +459,7 @@ export default function MyTourGuide() {
               </div>
 
               <div>
-                <p className="mb-2 text-sm font-medium text-tafera-text">Specialties</p>
+                <p className="mb-2 text-sm font-semibold text-[#14362B]">Specialties</p>
                 <div className="flex flex-wrap gap-2">
                   {SPECIALTY_OPTIONS.map((item) => {
                     const selected = form.specialties.includes(item)
@@ -461,10 +469,10 @@ export default function MyTourGuide() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleArrayValue('specialties', item)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                           selected
-                            ? 'bg-tafera-primary text-tafera-on-primary'
-                            : 'border border-tafera-border bg-tafera-card text-tafera-text-muted hover:text-tafera-text'
+                            ? 'border border-[#14362B]/25 bg-[#E1EFE6] text-[#14362B]'
+                            : 'border border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B]/40 hover:text-[#14362B]'
                         }`}
                       >
                         {item}
@@ -475,7 +483,7 @@ export default function MyTourGuide() {
               </div>
 
               <div>
-                <p className="mb-2 text-sm font-medium text-tafera-text">Languages spoken</p>
+                <p className="mb-2 text-sm font-semibold text-[#14362B]">Languages spoken</p>
                 <div className="flex flex-wrap gap-2">
                   {LANGUAGE_OPTIONS.map((item) => {
                     const selected = form.languages.includes(item)
@@ -485,10 +493,10 @@ export default function MyTourGuide() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => toggleArrayValue('languages', item)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                           selected
-                            ? 'bg-tafera-primary text-tafera-on-primary'
-                            : 'border border-tafera-border bg-tafera-card text-tafera-text-muted hover:text-tafera-text'
+                            ? 'border border-[#14362B]/25 bg-[#E1EFE6] text-[#14362B]'
+                            : 'border border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B]/40 hover:text-[#14362B]'
                         }`}
                       >
                         {item}
@@ -500,7 +508,7 @@ export default function MyTourGuide() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="tg-rate" className="mb-1 block text-sm font-medium text-tafera-text">
+                  <label htmlFor="tg-rate" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     Daily Rate in NGN (optional)
                   </label>
                   <input
@@ -515,7 +523,7 @@ export default function MyTourGuide() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="tg-years" className="mb-1 block text-sm font-medium text-tafera-text">
+                  <label htmlFor="tg-years" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     Years of Experience
                   </label>
                   <input
@@ -530,13 +538,13 @@ export default function MyTourGuide() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-tafera-border bg-tafera-bg p-4 space-y-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-tafera-primary">
+              <div className="space-y-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5">
+                <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#14362B]">
                   Identity Verification (Private — Admin Only)
                 </p>
 
                 <div>
-                  <label htmlFor="tg-nin" className="mb-1 block text-sm font-medium text-tafera-text">
+                  <label htmlFor="tg-nin" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     National Identification Number (11-digit NIN)
                   </label>
                   <input
@@ -553,13 +561,13 @@ export default function MyTourGuide() {
                     placeholder="Enter 11-digit NIN"
                     className={inputClass}
                   />
-                  <p className="mt-1 text-xs text-tafera-text-muted">
+                  <p className="mt-1.5 text-xs text-[#4A5550]">
                     Encrypted/hashed on submission. Only the last 4 digits are shown to admins.
                   </p>
                 </div>
 
-                <div>
-                  <label htmlFor="tg-selfie" className="mb-1 block text-sm font-medium text-tafera-text">
+                <div className="rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-white p-4">
+                  <label htmlFor="tg-selfie" className="mb-2 block text-sm font-semibold text-[#14362B]">
                     Selfie Verification Photo
                   </label>
                   <input
@@ -568,36 +576,41 @@ export default function MyTourGuide() {
                     accept="image/jpeg,image/png,image/webp"
                     capture="user"
                     onChange={(e) => setSelfieFile(e.target.files?.[0] || null)}
-                    className="block w-full text-sm text-tafera-text file:mr-3 file:rounded-md file:border file:border-tafera-border file:bg-tafera-card file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-tafera-text hover:file:bg-tafera-surface"
+                    className="block w-full text-sm text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-[#E1EFE6] file:px-4 file:py-1.5 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
                   />
                   {selfiePreview && (
                     <div className="mt-3">
                       <img
                         src={selfiePreview}
                         alt="Selfie verification preview"
-                        className="h-32 w-32 rounded-xl border border-tafera-border object-cover"
+                        className="h-32 w-32 rounded-2xl border border-[#E8E4DA] object-cover"
                       />
                     </div>
                   )}
                 </div>
               </div>
 
-              <p className="rounded-lg border border-tafera-border bg-tafera-bg/60 px-3.5 py-2.5 text-xs leading-relaxed text-tafera-text-muted">
+              <p className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-3 text-xs leading-relaxed text-[#4A5550]">
                 Your NIN and selfie are used solely to verify your identity and guide authenticity
                 and are never displayed publicly. Read our{' '}
                 <a
                   href="/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-tafera-primary hover:underline"
+                  className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
                 >
                   Privacy Policy
                 </a>
                 .
               </p>
 
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={submitting}>
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  type="submit"
+                  variant="accent"
+                  disabled={submitting}
+                  className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                >
                   {submitting ? 'Submitting application...' : 'Submit verification application'}
                 </Button>
                 {profile?.verificationStatus === 'pending' && (
@@ -605,6 +618,7 @@ export default function MyTourGuide() {
                     type="button"
                     variant="ghost"
                     onClick={() => setShowResubmitForm(false)}
+                    className="text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
                   >
                     Cancel
                   </Button>
@@ -616,11 +630,11 @@ export default function MyTourGuide() {
 
         {isVerifiedGuide && (
           <section className="mb-10" aria-label="Incoming traveller requests">
-            <h2 className="mb-4 font-heading text-xl font-bold text-tafera-text">
+            <h2 className="mb-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               Incoming Traveller Requests ({incomingRequests.length})
             </h2>
             {incomingRequests.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-10 text-center text-sm text-tafera-text-muted">
+              <div className="rounded-3xl border border-dashed border-[#D8D2C5] bg-white px-6 py-12 text-center text-sm text-[#4A5550] shadow-sm">
                 No incoming traveller requests yet. When travellers request your guiding services,
                 you can accept, decline, or mark tours completed here.
               </div>
@@ -629,26 +643,26 @@ export default function MyTourGuide() {
                 {incomingRequests.map((req) => (
                   <li
                     key={req.id}
-                    className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft"
+                    className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-heading text-base font-bold text-tafera-text">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="font-heading text-lg font-semibold text-[#14362B]">
                             {req.requester?.fullName || 'Tafera Traveller'}
                           </h3>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${requestStatusClass(req.status)}`}
+                            className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${requestStatusClass(req.status)}`}
                           >
                             {req.status}
                           </span>
                         </div>
-                        <p className="mt-1 text-sm text-tafera-text-muted">
+                        <p className="mt-1.5 text-sm text-[#4A5550]">
                           {req.city}, {req.state} · {req.startDate} – {req.endDate} ·{' '}
                           {req.groupSize} {req.groupSize === 1 ? 'traveller' : 'travellers'}
                         </p>
                         {req.notes && (
-                          <p className="mt-2 text-sm text-tafera-text">{req.notes}</p>
+                          <p className="mt-2.5 text-sm leading-relaxed text-[#14362B]">{req.notes}</p>
                         )}
                       </div>
 
@@ -657,8 +671,10 @@ export default function MyTourGuide() {
                           <>
                             <Button
                               size="sm"
+                              variant="accent"
                               disabled={busyRequestId === req.id}
                               onClick={() => handleRequestAction(req.id, 'accepted')}
+                              className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                             >
                               Accept
                             </Button>
@@ -667,6 +683,7 @@ export default function MyTourGuide() {
                               variant="outline"
                               disabled={busyRequestId === req.id}
                               onClick={() => handleRequestAction(req.id, 'declined')}
+                              className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                             >
                               Decline
                             </Button>
@@ -678,6 +695,7 @@ export default function MyTourGuide() {
                             variant="outline"
                             disabled={busyRequestId === req.id}
                             onClick={() => handleRequestAction(req.id, 'completed')}
+                            className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                           >
                             Mark Completed
                           </Button>
@@ -692,13 +710,13 @@ export default function MyTourGuide() {
         )}
 
         <section aria-label="Outgoing guide requests">
-          <h2 className="mb-4 font-heading text-xl font-bold text-tafera-text">
+          <h2 className="mb-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
             Your Guide Requests ({outgoingRequests.length})
           </h2>
           {outgoingRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-10 text-center text-sm text-tafera-text-muted">
+            <div className="rounded-3xl border border-dashed border-[#D8D2C5] bg-white px-6 py-12 text-center text-sm text-[#4A5550] shadow-sm">
               You haven’t requested a tour guide yet.{' '}
-              <Link to="/tour-guides" className="font-semibold text-tafera-primary hover:underline">
+              <Link to="/tour-guides" className="font-semibold text-[#14362B] underline hover:text-[#F26744]">
                 Explore verified tour guides
               </Link>
               .
@@ -708,25 +726,25 @@ export default function MyTourGuide() {
               {outgoingRequests.map((req) => (
                 <li
                   key={req.id}
-                  className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft"
+                  className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-heading text-base font-bold text-tafera-text">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h3 className="font-heading text-lg font-semibold text-[#14362B]">
                           {req.guide?.user?.fullName || 'Verified Tour Guide'}
                         </h3>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${requestStatusClass(req.status)}`}
+                          className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${requestStatusClass(req.status)}`}
                         >
                           {req.status}
                         </span>
                       </div>
-                      <p className="mt-1 text-sm text-tafera-text-muted">
+                      <p className="mt-1.5 text-sm text-[#4A5550]">
                         {req.city}, {req.state} · {req.startDate} – {req.endDate} ·{' '}
                         {req.groupSize} {req.groupSize === 1 ? 'traveller' : 'travellers'}
                       </p>
-                      {req.notes && <p className="mt-2 text-sm text-tafera-text">{req.notes}</p>}
+                      {req.notes && <p className="mt-2.5 text-sm leading-relaxed text-[#14362B]">{req.notes}</p>}
                     </div>
 
                     {['pending', 'accepted'].includes(req.status) && (
@@ -735,6 +753,7 @@ export default function MyTourGuide() {
                         variant="ghost"
                         disabled={busyRequestId === req.id}
                         onClick={() => handleRequestAction(req.id, 'cancelled')}
+                        className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                       >
                         Cancel Request
                       </Button>

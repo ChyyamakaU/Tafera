@@ -105,17 +105,24 @@ export default function AdminOverview() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
             Dashboard overview
           </p>
-          <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
+          <h1 className="mt-2 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
             Platform Summary
           </h1>
-          <p className="mt-1 text-sm text-tafera-text-muted">
+          <p className="mt-1 text-sm text-[#4A5550]">
             Live metrics and recent administrative actions across Tafera.
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={loadOverview} disabled={loading}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+          onClick={loadOverview}
+          disabled={loading}
+        >
           {loading ? 'Refreshing…' : 'Refresh data'}
         </Button>
       </header>
@@ -123,10 +130,16 @@ export default function AdminOverview() {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           <span>{error}</span>
-          <Button type="button" size="sm" variant="outline" onClick={loadOverview}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="border-[#F26744]/30 bg-white text-[#B83B1D] hover:bg-[#B83B1D] hover:text-white"
+            onClick={loadOverview}
+          >
             Retry
           </Button>
         </div>
@@ -137,11 +150,11 @@ export default function AdminOverview() {
           {[1, 2, 3, 4, 5, 6].map((item) => (
             <div
               key={item}
-              className="rounded-xl border border-tafera-border bg-tafera-card p-5"
+              className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
             >
-              <div className="h-3.5 w-1/2 animate-pulse rounded bg-tafera-surface" />
-              <div className="mt-3 h-8 w-20 animate-pulse rounded bg-tafera-surface" />
-              <div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-tafera-surface" />
+              <div className="h-3.5 w-1/2 animate-pulse rounded bg-[#FAF8F3]" />
+              <div className="mt-3 h-8 w-20 animate-pulse rounded bg-[#FAF8F3]" />
+              <div className="mt-3 h-3 w-2/3 animate-pulse rounded bg-[#FAF8F3]" />
             </div>
           ))}
         </div>
@@ -151,22 +164,22 @@ export default function AdminOverview() {
             <Link
               key={card.label}
               to={card.to}
-              className="group rounded-xl border border-tafera-border bg-tafera-card p-5 shadow-soft transition-colors hover:border-tafera-primary"
+              className="group rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm transition-colors hover:border-[#14362B]"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-tafera-text-muted">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
                   {card.label}
                 </p>
                 {card.highlight && (
-                  <span className="rounded-full bg-tafera-lime px-2 py-0.5 text-[10px] font-bold text-tafera-ink">
+                  <span className="rounded-full bg-[#FDF3DC] px-2.5 py-0.5 text-[10px] font-bold text-[#8A5A00]">
                     Action needed
                   </span>
                 )}
               </div>
-              <p className="mt-2 font-heading text-3xl font-extrabold text-tafera-text group-hover:text-tafera-primary">
+              <p className="mt-2 font-heading text-3xl font-extrabold text-[#14362B] group-hover:text-[#F26744]">
                 {card.value}
               </p>
-              <p className="mt-1.5 text-xs text-tafera-text-muted">{card.sub}</p>
+              <p className="mt-1.5 text-xs text-[#4A5550]">{card.sub}</p>
             </Link>
           ))}
         </section>
@@ -174,14 +187,14 @@ export default function AdminOverview() {
 
       <section
         aria-label="Recent administrative activity"
-        className="rounded-xl border border-tafera-border bg-tafera-surface p-5 sm:p-6"
+        className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-heading text-lg font-bold text-tafera-text">
+            <h2 className="font-heading text-lg font-bold text-[#14362B]">
               Recent Admin Activity
             </h2>
-            <p className="text-xs text-tafera-text-muted">
+            <p className="text-xs text-[#4A5550]">
               Audit trail of account, destination, moderation, and trip actions.
             </p>
           </div>
@@ -192,31 +205,31 @@ export default function AdminOverview() {
             {[1, 2, 3].map((row) => (
               <div
                 key={row}
-                className="h-14 animate-pulse rounded-lg border border-tafera-border bg-tafera-card"
+                className="h-14 animate-pulse rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]"
               />
             ))}
           </div>
         ) : recentActivity.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center text-sm text-tafera-text-muted">
+          <p className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3] px-4 py-8 text-center text-sm text-[#4A5550]">
             No administrative actions have been recorded yet.
           </p>
         ) : (
-          <ul className="divide-y divide-tafera-border overflow-hidden rounded-lg border border-tafera-border bg-tafera-card">
+          <ul className="divide-y divide-[#E8E4DA] overflow-hidden rounded-2xl border border-[#E8E4DA] bg-white">
             {recentActivity.map((entry) => (
               <li
                 key={entry.id}
                 className="flex flex-col gap-1 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-tafera-text">
+                  <p className="text-sm font-semibold text-[#14362B]">
                     {ACTION_LABELS[entry.action] || entry.action}
                   </p>
-                  <p className="text-xs text-tafera-text-muted">
+                  <p className="text-xs text-[#4A5550]">
                     By {entry.admin?.fullName || 'Admin'} · Target: {entry.targetType}
                     {entry.reason ? ` — “${entry.reason}”` : ''}
                   </p>
                 </div>
-                <time className="shrink-0 text-xs text-tafera-text-muted">
+                <time className="shrink-0 text-xs text-[#4A5550]">
                   {formatTimestamp(entry.timestamp || entry.createdAt)}
                 </time>
               </li>

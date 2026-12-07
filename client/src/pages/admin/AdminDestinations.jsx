@@ -13,7 +13,7 @@ import {
 import { getErrorMessage } from '../../services/errors'
 
 const inputClass =
-  'mt-1 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const emptyForm = {
   name: '',
@@ -287,31 +287,36 @@ export default function AdminDestinations() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
             Destination management
           </p>
-          <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
+          <h1 className="mt-2 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
             Destinations &amp; Photos
           </h1>
-          <p className="mt-1 text-sm text-tafera-text-muted">
+          <p className="mt-1 text-sm text-[#4A5550]">
             Create, edit, publish/unpublish destinations, and review community-contributed photos.
           </p>
         </div>
-        <Button type="button" variant="accent" onClick={openCreate}>
+        <Button
+          type="button"
+          variant="accent"
+          className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+          onClick={openCreate}
+        >
           + New destination
         </Button>
       </header>
 
-      <div role="tablist" className="flex gap-2 border-b border-tafera-border">
+      <div role="tablist" className="flex gap-2 border-b border-[#E8E4DA]">
         <button
           type="button"
           role="tab"
           aria-selected={activeTab === 'destinations'}
           onClick={() => setActiveTab('destinations')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${
+          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
             activeTab === 'destinations'
-              ? 'border-tafera-primary text-tafera-primary'
-              : 'border-transparent text-tafera-text-muted hover:text-tafera-text'
+              ? 'border-[#14362B] text-[#14362B]'
+              : 'border-transparent text-[#4A5550] hover:text-[#14362B]'
           }`}
         >
           Destinations
@@ -321,10 +326,10 @@ export default function AdminDestinations() {
           role="tab"
           aria-selected={activeTab === 'photos'}
           onClick={() => setActiveTab('photos')}
-          className={`border-b-2 px-4 py-2.5 text-sm font-semibold ${
+          className={`border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors ${
             activeTab === 'photos'
-              ? 'border-tafera-primary text-tafera-primary'
-              : 'border-transparent text-tafera-text-muted hover:text-tafera-text'
+              ? 'border-[#14362B] text-[#14362B]'
+              : 'border-transparent text-[#4A5550] hover:text-[#14362B]'
           }`}
         >
           Community Photos
@@ -332,12 +337,12 @@ export default function AdminDestinations() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text">
+        <div role="alert" className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]">
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-lg border border-tafera-primary/30 bg-tafera-card p-3.5 text-sm text-tafera-text">
+        <div role="status" className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]">
           {notice}
         </div>
       )}
@@ -345,13 +350,13 @@ export default function AdminDestinations() {
       {showForm && (
         <section
           aria-label={editingId ? 'Edit destination' : 'Create destination'}
-          className="rounded-xl border border-tafera-border bg-tafera-surface p-5 shadow-soft"
+          className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
         >
-          <h2 className="mb-4 font-heading text-lg font-bold text-tafera-text">
+          <h2 className="mb-4 font-heading text-lg font-bold text-[#14362B]">
             {editingId ? 'Edit destination' : 'Create destination'}
           </h2>
           <form onSubmit={handleSaveDestination} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Destination name
               <input
                 required
@@ -361,7 +366,7 @@ export default function AdminDestinations() {
                 placeholder="Yankari Game Reserve"
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Country
               <input
                 required
@@ -371,7 +376,7 @@ export default function AdminDestinations() {
                 placeholder="Nigeria"
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               State / region
               <input
                 className={inputClass}
@@ -380,7 +385,7 @@ export default function AdminDestinations() {
                 placeholder="Bauchi"
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Location label
               <input
                 className={inputClass}
@@ -389,7 +394,7 @@ export default function AdminDestinations() {
                 placeholder="Alkaleri, Bauchi State"
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text sm:col-span-2">
+            <label className="text-xs font-semibold text-[#14362B] sm:col-span-2">
               Description
               <textarea
                 required
@@ -400,7 +405,7 @@ export default function AdminDestinations() {
                 placeholder="Highlight key attractions and travel tips — e.g., Wikki Warm Springs, safari drives, local cuisine, and the best dry-season visiting months."
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Latitude (optional)
               <input
                 type="number"
@@ -410,7 +415,7 @@ export default function AdminDestinations() {
                 onChange={(e) => setForm((c) => ({ ...c, latitude: e.target.value }))}
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Longitude (optional)
               <input
                 type="number"
@@ -420,18 +425,18 @@ export default function AdminDestinations() {
                 onChange={(e) => setForm((c) => ({ ...c, longitude: e.target.value }))}
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Visibility
               <select
                 className={inputClass}
                 value={form.status}
                 onChange={(e) => setForm((c) => ({ ...c, status: e.target.value }))}
               >
-                <option value="published" className="bg-tafera-card text-tafera-text">Published</option>
-                <option value="draft" className="bg-tafera-card text-tafera-text">Draft (Unpublished)</option>
+                <option value="published" className="bg-white text-[#14362B]">Published</option>
+                <option value="draft" className="bg-white text-[#14362B]">Draft (Unpublished)</option>
               </select>
             </label>
-            <label className="flex items-center gap-2 self-end pb-2 text-sm text-tafera-text">
+            <label className="flex items-center gap-2 self-end pb-2 text-sm text-[#14362B]">
               <input
                 type="checkbox"
                 checked={form.featured}
@@ -440,10 +445,20 @@ export default function AdminDestinations() {
               Featured destination
             </label>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button type="submit" disabled={saving}>
+              <Button
+                type="submit"
+                variant="accent"
+                className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                disabled={saving}
+              >
                 {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create destination'}
               </Button>
-              <Button type="button" variant="ghost" onClick={() => setShowForm(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                onClick={() => setShowForm(false)}
+              >
                 Cancel
               </Button>
             </div>
@@ -459,9 +474,9 @@ export default function AdminDestinations() {
               setPage(1)
               setFilters((c) => ({ ...c, search: searchInput.trim() }))
             }}
-            className="grid grid-cols-1 gap-3 rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:grid-cols-[1.5fr_0.8fr_auto] sm:items-end"
+            className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E8E4DA] bg-white p-4 shadow-sm sm:grid-cols-[1.5fr_0.8fr_auto] sm:items-end"
           >
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Search destinations
               <input
                 type="search"
@@ -471,7 +486,7 @@ export default function AdminDestinations() {
                 className={inputClass}
               />
             </label>
-            <label className="text-xs font-semibold text-tafera-text">
+            <label className="text-xs font-semibold text-[#14362B]">
               Status
               <select
                 aria-label="Filter destinations by status"
@@ -482,22 +497,28 @@ export default function AdminDestinations() {
                 }}
                 className={inputClass}
               >
-                <option value="" className="bg-tafera-card text-tafera-text">All statuses</option>
-                <option value="published" className="bg-tafera-card text-tafera-text">Published</option>
-                <option value="draft" className="bg-tafera-card text-tafera-text">Draft</option>
+                <option value="" className="bg-white text-[#14362B]">All statuses</option>
+                <option value="published" className="bg-white text-[#14362B]">Published</option>
+                <option value="draft" className="bg-white text-[#14362B]">Draft</option>
               </select>
             </label>
-            <Button type="submit">Search</Button>
+            <Button
+              type="submit"
+              variant="accent"
+              className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+            >
+              Search
+            </Button>
           </form>
 
           {loading ? (
             <div className="space-y-3" aria-label="Loading destinations">
               {[1, 2, 3].map((row) => (
-                <div key={row} className="h-20 animate-pulse rounded-xl border border-tafera-border bg-tafera-card" />
+                <div key={row} className="h-20 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white" />
               ))}
             </div>
           ) : destinations.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-tafera-border bg-tafera-surface px-4 py-12 text-center text-sm text-tafera-text-muted">
+            <p className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white px-4 py-12 text-center text-sm text-[#4A5550] shadow-sm">
               No destinations found.
             </p>
           ) : (
@@ -505,41 +526,41 @@ export default function AdminDestinations() {
               {destinations.map((dest) => (
                 <li
                   key={dest.id}
-                  className="flex flex-col gap-4 rounded-xl border border-tafera-border bg-tafera-card p-4 shadow-soft sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-4">
                     {dest.coverImage?.imageUrl ? (
                       <img
                         src={dest.coverImage.imageUrl}
                         alt={dest.name}
-                        className="h-16 w-20 shrink-0 rounded-lg border border-tafera-border object-cover"
+                        className="h-16 w-20 shrink-0 rounded-2xl border border-[#E8E4DA] object-cover"
                       />
                     ) : (
-                      <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg border border-tafera-border bg-tafera-surface text-[11px] text-tafera-text-muted">
+                      <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] text-[11px] text-[#4A5550]">
                         No photo
                       </div>
                     )}
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate font-heading text-base font-bold text-tafera-text">
+                        <h3 className="truncate font-heading text-base font-bold text-[#14362B]">
                           {dest.name}
                         </h3>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                             dest.status === 'published'
-                              ? 'bg-tafera-accent text-tafera-on-accent'
-                              : 'border border-tafera-border bg-tafera-surface text-tafera-text-muted'
+                              ? 'bg-[#E1EFE6] text-[#14362B]'
+                              : 'bg-[#FDF3DC] text-[#8A5A00]'
                           }`}
                         >
                           {dest.status === 'published' ? 'Published' : 'Draft'}
                         </span>
                         {dest.featured && (
-                          <span className="rounded-full bg-tafera-lime px-2 py-0.5 text-[10px] font-bold text-tafera-ink">
+                          <span className="rounded-full bg-[#14362B] px-2.5 py-0.5 text-[10px] font-bold text-[#FAF8F3]">
                             Featured
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-tafera-text-muted">
+                      <p className="mt-0.5 text-xs text-[#4A5550]">
                         {[dest.state, dest.country].filter(Boolean).join(', ')} · {dest.imageCount || 0} photos
                       </p>
                     </div>
@@ -549,6 +570,7 @@ export default function AdminDestinations() {
                       type="button"
                       size="sm"
                       variant="outline"
+                      className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                       disabled={busyId === dest.id}
                       onClick={() => handleTogglePublish(dest)}
                     >
@@ -558,6 +580,7 @@ export default function AdminDestinations() {
                       type="button"
                       size="sm"
                       variant="outline"
+                      className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                       onClick={() => setManagingImagesFor(dest)}
                     >
                       Photos
@@ -574,6 +597,7 @@ export default function AdminDestinations() {
                       type="button"
                       size="sm"
                       variant="ghost"
+                      className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                       disabled={busyId === dest.id}
                       onClick={() => handleDeleteDestination(dest)}
                     >
@@ -591,18 +615,20 @@ export default function AdminDestinations() {
                 type="button"
                 size="sm"
                 variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 disabled={!pagination.hasPreviousPage}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
                 Previous
               </Button>
-              <span className="text-xs text-tafera-text-muted">
+              <span className="text-xs text-[#4A5550]">
                 Page {pagination.page} of {pagination.totalPages}
               </span>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 disabled={!pagination.hasNextPage}
                 onClick={() => setPage((p) => p + 1)}
               >
@@ -616,11 +642,11 @@ export default function AdminDestinations() {
           {photosLoading ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((row) => (
-                <div key={row} className="h-56 animate-pulse rounded-xl border border-tafera-border bg-tafera-card" />
+                <div key={row} className="h-56 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white" />
               ))}
             </div>
           ) : communityPhotos.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-tafera-border bg-tafera-surface px-4 py-12 text-center text-sm text-tafera-text-muted">
+            <p className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white px-4 py-12 text-center text-sm text-[#4A5550] shadow-sm">
               No destination photos available to review.
             </p>
           ) : (
@@ -628,7 +654,7 @@ export default function AdminDestinations() {
               {communityPhotos.map((photo) => (
                 <li
                   key={photo.id}
-                  className="flex flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft"
+                  className="flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm"
                 >
                   <img
                     src={photo.imageUrl}
@@ -637,15 +663,15 @@ export default function AdminDestinations() {
                     loading="lazy"
                   />
                   <div className="flex flex-1 flex-col p-4">
-                    <p className="font-heading text-sm font-bold text-tafera-text">
+                    <p className="font-heading text-sm font-bold text-[#14362B]">
                       {photo.destination?.name || 'Destination'}
                     </p>
-                    <p className="text-xs text-tafera-text-muted">
+                    <p className="text-xs text-[#4A5550]">
                       By {photo.contributor?.fullName || 'Admin'}
                       {photo.isCover ? ' · Cover' : ''}
                     </p>
                     {photo.caption && (
-                      <p className="mt-2 line-clamp-2 text-xs text-tafera-text">
+                      <p className="mt-2 line-clamp-2 text-xs text-[#14362B]">
                         {photo.caption}
                       </p>
                     )}
@@ -655,6 +681,7 @@ export default function AdminDestinations() {
                           type="button"
                           size="sm"
                           variant="outline"
+                          className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                           disabled={busyId === photo.id}
                           onClick={() => handleSetCover(photo.destination.id, photo.id)}
                         >
@@ -666,6 +693,7 @@ export default function AdminDestinations() {
                           type="button"
                           size="sm"
                           variant="ghost"
+                          className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                           disabled={busyId === photo.id}
                           onClick={() => handleRemovePhoto(photo.destination.id, photo.id)}
                         >
@@ -684,30 +712,36 @@ export default function AdminDestinations() {
       {/* Manage Destination Images Modal */}
       {managingImagesFor && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/40 p-4 backdrop-blur-[2px]"
           onClick={() => setManagingImagesFor(null)}
           role="dialog"
           aria-modal="true"
           aria-labelledby="manage-dest-photos-title"
         >
           <div
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-card"
+            className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-tafera-border px-5 py-4">
-              <h2 id="manage-dest-photos-title" className="font-heading text-lg font-bold text-tafera-text">
+            <div className="flex items-center justify-between border-b border-[#E8E4DA] bg-[#FAF8F3] px-6 py-4">
+              <h2 id="manage-dest-photos-title" className="font-heading text-lg font-bold text-[#14362B]">
                 Photos — {managingImagesFor.name}
               </h2>
-              <Button type="button" size="sm" variant="outline" onClick={() => setManagingImagesFor(null)}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                onClick={() => setManagingImagesFor(null)}
+              >
                 Close
               </Button>
             </div>
-            <div className="flex-1 space-y-5 overflow-y-auto p-5">
+            <div className="flex-1 space-y-5 overflow-y-auto p-6">
               <form
                 onSubmit={handleUploadPhoto}
-                className="grid grid-cols-1 gap-3 rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:grid-cols-2"
+                className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 sm:grid-cols-2"
               >
-                <label className="text-xs font-semibold text-tafera-text">
+                <label className="text-xs font-semibold text-[#14362B]">
                   Upload photo
                   <input
                     type="file"
@@ -717,7 +751,7 @@ export default function AdminDestinations() {
                     className={inputClass}
                   />
                 </label>
-                <label className="text-xs font-semibold text-tafera-text">
+                <label className="text-xs font-semibold text-[#14362B]">
                   Caption (optional)
                   <input
                     type="text"
@@ -728,21 +762,27 @@ export default function AdminDestinations() {
                   />
                 </label>
                 <div className="sm:col-span-2">
-                  <Button type="submit" size="sm" disabled={uploadingPhoto || !photoFile}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="accent"
+                    className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                    disabled={uploadingPhoto || !photoFile}
+                  >
                     {uploadingPhoto ? 'Uploading…' : 'Upload image'}
                   </Button>
                 </div>
               </form>
 
               {!managingImagesFor.images?.length ? (
-                <p className="text-center text-sm text-tafera-text-muted">No photos uploaded yet.</p>
+                <p className="text-center text-sm text-[#4A5550]">No photos uploaded yet.</p>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {managingImagesFor.images.map((img) => (
-                    <li key={img.id} className="overflow-hidden rounded-lg border border-tafera-border bg-tafera-surface">
+                    <li key={img.id} className="overflow-hidden rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]">
                       <img src={img.imageUrl} alt={img.altText || managingImagesFor.name} className="aspect-video w-full object-cover" />
                       <div className="flex flex-wrap items-center justify-between gap-2 p-3 text-xs">
-                        <span className="text-tafera-text-muted">
+                        <span className="text-[#4A5550]">
                           {img.isCover ? 'Cover image' : img.contributor?.fullName || 'Gallery'}
                         </span>
                         <div className="flex gap-1.5">
@@ -751,6 +791,7 @@ export default function AdminDestinations() {
                               type="button"
                               size="sm"
                               variant="outline"
+                              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                               disabled={busyId === img.id}
                               onClick={() => handleSetCover(managingImagesFor.id, img.id)}
                             >
@@ -761,6 +802,7 @@ export default function AdminDestinations() {
                             type="button"
                             size="sm"
                             variant="ghost"
+                            className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                             disabled={busyId === img.id}
                             onClick={() => handleRemovePhoto(managingImagesFor.id, img.id)}
                           >

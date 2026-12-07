@@ -55,7 +55,7 @@ const NOTIFICATION_ITEMS = [
 ]
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const SECTION_IDS = new Set(SECTIONS.map((s) => s.id))
 
@@ -406,10 +406,10 @@ export default function Settings() {
 
   if (loading) {
     return (
-      <section className="bg-tafera-bg py-2 sm:py-4">
+      <section className="min-h-screen bg-[#FAF8F3] py-8 sm:py-10">
         <div className="app-container">
           <div
-            className="h-64 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface"
+            className="h-64 animate-pulse rounded-3xl border border-[#E8E4DA] bg-[#ECE7DC]"
             aria-label="Loading settings"
           />
         </div>
@@ -421,16 +421,16 @@ export default function Settings() {
   const verification = settings?.verification
 
   return (
-    <section className="bg-tafera-bg py-2 sm:py-4">
+    <section className="min-h-screen bg-[#FAF8F3] py-8 sm:py-10">
       <div className="app-container">
         <header className="mb-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#14362B]">
               Account &amp; NDPA Privacy Controls
             </p>
-            <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
               Settings
             </h1>
-            <p className="mt-2 text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               Manage your security, NIN &amp; Selfie credentials, privacy defaults, Nigerian travel
               preferences, and personal data exports.
             </p>
@@ -439,7 +439,7 @@ export default function Settings() {
           {notice && (
             <div
               role="status"
-              className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-tafera-text"
+              className="mb-6 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
             >
               {notice}
             </div>
@@ -448,25 +448,25 @@ export default function Settings() {
           {error && (
             <div
               role="alert"
-              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
             >
               <span>{error}</span>
               <button
                 type="button"
                 onClick={loadSettings}
-                className="font-semibold text-tafera-primary underline"
+                className="font-semibold text-[#14362B] underline transition-colors hover:text-[#F26744]"
               >
                 Retry
               </button>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-[230px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-[240px_minmax(0,1fr)]">
             {/* Desktop vertical tab rail */}
             <nav
               aria-label="Settings sections"
               role="tablist"
-              className="hidden md:flex md:flex-col md:gap-1"
+              className="hidden md:flex md:flex-col md:gap-1.5"
             >
               {SECTIONS.map((section) => (
                 <button
@@ -475,10 +475,10 @@ export default function Settings() {
                   role="tab"
                   aria-selected={activeTab === section.id}
                   onClick={() => setActiveTab(section.id)}
-                  className={`rounded-lg px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`rounded-full px-4 py-2.5 text-left text-sm transition-colors ${
                     activeTab === section.id
-                      ? 'bg-tafera-primary text-tafera-on-primary font-semibold shadow-soft'
-                      : 'text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary'
+                      ? 'bg-[#14362B] font-semibold text-white shadow-sm'
+                      : 'font-medium text-[#4A5550] hover:bg-white hover:text-[#14362B]'
                   }`}
                 >
                   {section.label}
@@ -491,38 +491,41 @@ export default function Settings() {
               {/* 1. Account & Security */}
               <section
                 aria-label="Account & Security"
-                className={`${sectionVisibilityClass('account')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('account')} rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Account &amp; Security
                 </h2>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tafera-border bg-tafera-card p-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-tafera-text-muted">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
                       Account Email
                     </p>
-                    <p className="mt-0.5 text-sm font-semibold text-tafera-text">
+                    <p className="mt-0.5 text-sm font-semibold text-[#14362B]">
                       {account?.email || 'Unavailable'}
                     </p>
                   </div>
                   {account?.emailVerified ? (
-                    <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]">
                       Email Verified
                     </span>
                   ) : (
-                    <Link to="/verify-email" className="text-xs font-semibold text-tafera-primary hover:underline">
+                    <Link
+                      to="/verify-email"
+                      className="text-xs font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
                       Verify email →
                     </Link>
                   )}
                 </div>
 
                 <form onSubmit={handleChangePassword} className="mt-6 space-y-4">
-                  <h3 className="font-heading text-base font-bold text-tafera-text">
+                  <h3 className="font-heading text-base font-semibold text-[#14362B]">
                     Change Password
                   </h3>
                   <div>
-                    <label htmlFor="set-current-pw" className="mb-1 block text-sm font-medium text-tafera-text">
+                    <label htmlFor="set-current-pw" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                       Current password
                     </label>
                     <input
@@ -539,7 +542,7 @@ export default function Settings() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="set-new-pw" className="mb-1 block text-sm font-medium text-tafera-text">
+                      <label htmlFor="set-new-pw" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                         New password
                       </label>
                       <input
@@ -556,7 +559,7 @@ export default function Settings() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="set-confirm-pw" className="mb-1 block text-sm font-medium text-tafera-text">
+                      <label htmlFor="set-confirm-pw" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                         Confirm new password
                       </label>
                       <input
@@ -573,18 +576,22 @@ export default function Settings() {
                       />
                     </div>
                   </div>
-                  <p className="text-xs text-tafera-text-muted">
+                  <p className="text-xs text-[#4A5550]">
                     Use at least 12 characters with a mix of letters, numbers, and symbols.
                   </p>
-                  <Button type="submit" disabled={savingSection === 'password'}>
+                  <Button
+                    type="submit"
+                    disabled={savingSection === 'password'}
+                    className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
                     {savingSection === 'password' ? 'Updating password...' : 'Update Password'}
                   </Button>
                 </form>
 
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-5">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DA] pt-5">
                   <div>
-                    <p className="text-sm font-semibold text-tafera-text">Active Session</p>
-                    <p className="text-xs text-tafera-text-muted">
+                    <p className="text-sm font-semibold text-[#14362B]">Active Session</p>
+                    <p className="text-xs text-[#4A5550]">
                       Sign out of your current Tafera session on this device.
                     </p>
                   </div>
@@ -594,6 +601,7 @@ export default function Settings() {
                     size="sm"
                     disabled={signingOut}
                     onClick={handleSignOut}
+                    className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                   >
                     {signingOut ? 'Signing out...' : 'Sign out'}
                   </Button>
@@ -605,12 +613,12 @@ export default function Settings() {
                 id="verification"
                 ref={verificationSectionRef}
                 aria-label="Verification & Credentials"
-                className={`${sectionVisibilityClass('verification')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('verification')} rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Verification &amp; Credentials
                 </h2>
-                <p className="mt-1 text-sm text-tafera-text-muted">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
                   Email verification signs you in and enables personal trip planning. NIN + Selfie
                   verification unlocks your public badge, Group Trip organizing, and City Safety
                   Alert publishing.
@@ -623,35 +631,41 @@ export default function Settings() {
                     onStatusChange={handleIdentityStatusChange}
                   />
 
-                  <div className="flex flex-col rounded-xl border border-tafera-border bg-tafera-card p-5">
+                  <div className="flex flex-col rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-heading text-base font-bold text-tafera-text">
+                      <h3 className="font-heading text-base font-semibold text-[#14362B]">
                         Tour Guide Credential
                       </h3>
                       {verification?.isVerifiedTourGuide ? (
                         <VerifiedGuideBadge compact />
                       ) : verification?.tourGuideStatus === 'pending' ? (
-                        <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                        <span className="rounded-full bg-[#FDF3DC] px-3 py-1 text-xs font-semibold text-[#8A5A00]">
                           Pending Review
                         </span>
                       ) : (
-                        <span className="rounded-full border border-tafera-border px-2.5 py-0.5 text-xs font-semibold text-tafera-text-muted">
+                        <span className="rounded-full border border-[#E8E4DA] bg-white px-3 py-1 text-xs font-semibold text-[#4A5550]">
                           Not Enrolled
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-sm text-tafera-text-muted">
+                    <p className="mt-2 text-sm text-[#4A5550]">
                       {verification?.isVerifiedTourGuide
                         ? 'You are listed in the public Tour Guides directory and can manage bookings in My Tour Guide.'
                         : 'Lead verified local experiences across Nigeria by applying as a Tafera Tour Guide.'}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-3 text-xs font-semibold">
-                      <Link to="/my-tour-guide" className="text-tafera-primary hover:underline">
+                    <div className="mt-4 flex flex-wrap gap-4 text-xs font-semibold">
+                      <Link
+                        to="/my-tour-guide"
+                        className="text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                      >
                         {verification?.isVerifiedTourGuide
                           ? 'Open My Tour Guide →'
                           : 'Apply / Check Application →'}
                       </Link>
-                      <Link to="/tour-guides" className="text-tafera-text-muted hover:text-tafera-primary">
+                      <Link
+                        to="/tour-guides"
+                        className="text-[#4A5550] transition-colors hover:text-[#14362B]"
+                      >
                         Browse Guides
                       </Link>
                     </div>
@@ -662,14 +676,14 @@ export default function Settings() {
               {/* 3. Privacy & Safety */}
               <section
                 aria-label="Privacy & Safety"
-                className={`${sectionVisibilityClass('privacy')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('privacy')} rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Privacy &amp; Safety
                 </h2>
-                <form onSubmit={handleSavePrivacy} className="mt-5 space-y-5">
+                <form onSubmit={handleSavePrivacy} className="mt-5 space-y-4">
                   <div>
-                    <label htmlFor="set-visibility" className="mb-1 block text-sm font-medium text-tafera-text">
+                    <label htmlFor="set-visibility" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                       Profile Visibility
                     </label>
                     <select
@@ -680,16 +694,16 @@ export default function Settings() {
                       }
                       className={inputClass}
                     >
-                      <option value="public" className="bg-tafera-card text-tafera-text">
+                      <option value="public" className="bg-white text-[#14362B]">
                         Public (anyone can view your public traveller profile)
                       </option>
-                      <option value="members_only" className="bg-tafera-card text-tafera-text">
+                      <option value="members_only" className="bg-white text-[#14362B]">
                         Community Members Only (signed-in Tafera travellers)
                       </option>
                     </select>
                   </div>
 
-                  <label className="flex items-start gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25">
                     <input
                       type="checkbox"
                       checked={privacyForm.defaultAnonymousSafetyAlerts}
@@ -699,20 +713,20 @@ export default function Settings() {
                           defaultAnonymousSafetyAlerts: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 accent-tafera-primary"
+                      className="mt-0.5 h-4 w-4 accent-[#14362B]"
                     />
                     <span>
-                      <span className="font-semibold text-tafera-text">
+                      <span className="font-semibold text-[#14362B]">
                         Default to anonymous posting for City Safety Alerts
                       </span>
-                      <span className="block text-xs text-tafera-text-muted">
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
                         Hide your name and avatar on new safety reports by default while keeping
                         your Verified Member Report badge.
                       </span>
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25">
                     <input
                       type="checkbox"
                       checked={privacyForm.allowPrivateMessages}
@@ -722,20 +736,20 @@ export default function Settings() {
                           allowPrivateMessages: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 accent-tafera-primary"
+                      className="mt-0.5 h-4 w-4 accent-[#14362B]"
                     />
                     <span>
-                      <span className="font-semibold text-tafera-text">
+                      <span className="font-semibold text-[#14362B]">
                         Allow private messages
                       </span>
-                      <span className="block text-xs text-tafera-text-muted">
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
                         Turn off to pause all incoming private messages and new chat requests.
                         Existing chat history remains readable.
                       </span>
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25">
                     <input
                       type="checkbox"
                       checked={privacyForm.showOnlineStatus}
@@ -745,20 +759,20 @@ export default function Settings() {
                           showOnlineStatus: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 accent-tafera-primary"
+                      className="mt-0.5 h-4 w-4 accent-[#14362B]"
                     />
                     <span>
-                      <span className="font-semibold text-tafera-text">
+                      <span className="font-semibold text-[#14362B]">
                         Show when I&apos;m online
                       </span>
-                      <span className="block text-xs text-tafera-text-muted">
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
                         Let other travellers see a green dot when you&apos;re active on Tafera.
                         Exact last-seen times are never shared.
                       </span>
                     </span>
                   </label>
 
-                  <label className="flex items-start gap-3 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25">
                     <input
                       type="checkbox"
                       checked={privacyForm.allowRequestsFromVerifiedOnly}
@@ -768,44 +782,50 @@ export default function Settings() {
                           allowRequestsFromVerifiedOnly: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 accent-tafera-primary"
+                      className="mt-0.5 h-4 w-4 accent-[#14362B]"
                     />
                     <span>
-                      <span className="font-semibold text-tafera-text">
+                      <span className="font-semibold text-[#14362B]">
                         Only allow requests from NIN-verified members
                       </span>
-                      <span className="block text-xs text-tafera-text-muted">
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
                         Prefer incoming group trip and tour guide requests from identity-verified
                         Tafera members.
                       </span>
                     </span>
                   </label>
 
-                  <Button type="submit" disabled={savingSection === 'privacy'}>
-                    {savingSection === 'privacy' ? 'Saving...' : 'Save Privacy Settings'}
-                  </Button>
+                  <div className="pt-1">
+                    <Button
+                      type="submit"
+                      disabled={savingSection === 'privacy'}
+                      className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                    >
+                      {savingSection === 'privacy' ? 'Saving...' : 'Save Privacy Settings'}
+                    </Button>
+                  </div>
                 </form>
 
-                <div className="mt-8 border-t border-tafera-border pt-6">
-                  <h3 className="font-heading text-base font-bold text-tafera-text">
+                <div className="mt-8 border-t border-[#E8E4DA] pt-6">
+                  <h3 className="font-heading text-base font-semibold text-[#14362B]">
                     Blocked accounts
                   </h3>
-                  <p className="mt-1 text-xs text-tafera-text-muted">
+                  <p className="mt-1 text-xs text-[#4A5550]">
                     Blocked members cannot view your profile, posts, or message you, and their content is hidden from you.
                   </p>
                   {blockedLoading ? (
-                    <div className="mt-3 h-14 animate-pulse rounded-xl bg-tafera-card" />
+                    <div className="mt-3 h-14 animate-pulse rounded-2xl bg-[#ECE7DC]" />
                   ) : blockedUsers.length === 0 ? (
                     <p
                       data-testid="blocked-accounts-empty"
-                      className="mt-3 rounded-xl border border-dashed border-tafera-border bg-tafera-card px-4 py-4 text-sm text-tafera-text-muted"
+                      className="mt-3 rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3]/70 px-4 py-4 text-sm text-[#4A5550]"
                     >
                       You haven&apos;t blocked anyone.
                     </p>
                   ) : (
                     <ul
                       data-testid="blocked-accounts-list"
-                      className="mt-3 divide-y divide-tafera-border rounded-xl border border-tafera-border bg-tafera-card"
+                      className="mt-3 divide-y divide-[#E8E4DA] rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60"
                     >
                       {blockedUsers.map((person) => (
                         <li
@@ -817,22 +837,22 @@ export default function Settings() {
                               <img
                                 src={person.profileImage}
                                 alt=""
-                                className="h-9 w-9 shrink-0 rounded-full object-cover"
+                                className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-[#E8E4DA]"
                               />
                             ) : (
                               <span
                                 aria-hidden="true"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tafera-surface text-xs font-semibold text-tafera-primary"
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] font-heading text-xs font-semibold text-[#14362B] ring-1 ring-[#E8E4DA]"
                               >
                                 {(person.fullName || 'T').slice(0, 1).toUpperCase()}
                               </span>
                             )}
                             <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-tafera-text">
+                              <p className="truncate text-sm font-semibold text-[#14362B]">
                                 {person.fullName}
                               </p>
                               {person.username && (
-                                <p className="truncate text-xs text-tafera-text-muted">
+                                <p className="truncate text-xs text-[#4A5550]">
                                   @{person.username}
                                 </p>
                               )}
@@ -844,6 +864,7 @@ export default function Settings() {
                             variant="outline"
                             disabled={unblockingId === person.id}
                             onClick={() => handleUnblockUser(person)}
+                            className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                           >
                             {unblockingId === person.id ? 'Unblocking...' : 'Unblock'}
                           </Button>
@@ -858,18 +879,18 @@ export default function Settings() {
               <section
                 id="notifications"
                 aria-label="Notifications"
-                className={`${sectionVisibilityClass('notifications')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('notifications')} rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Notifications
                 </h2>
                 <form onSubmit={handleSaveNotifications} className="mt-5 space-y-3">
-                  <label className="flex items-start justify-between gap-4 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm">
+                  <label className="flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25">
                     <span>
-                      <span className="font-semibold text-tafera-text">
+                      <span className="font-semibold text-[#14362B]">
                         Email alerts for offline messages
                       </span>
-                      <span className="block text-xs text-tafera-text-muted">
+                      <span className="mt-0.5 block text-xs text-[#4A5550]">
                         Get an email when someone sends you a message request or reply while
                         you&apos;re away from Tafera.
                       </span>
@@ -878,17 +899,17 @@ export default function Settings() {
                       type="checkbox"
                       checked={Boolean(emailMessageAlerts)}
                       onChange={(e) => setEmailMessageAlerts(e.target.checked)}
-                      className="mt-1 h-4 w-4 shrink-0 accent-tafera-primary"
+                      className="mt-1 h-4 w-4 shrink-0 accent-[#14362B]"
                     />
                   </label>
                   {NOTIFICATION_ITEMS.map((item) => (
                     <label
                       key={item.key}
-                      className="flex items-start justify-between gap-4 rounded-xl border border-tafera-border bg-tafera-card p-3.5 text-sm"
+                      className="flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4 text-sm transition-colors hover:border-[#14362B]/25"
                     >
                       <span>
-                        <span className="font-semibold text-tafera-text">{item.label}</span>
-                        <span className="block text-xs text-tafera-text-muted">
+                        <span className="font-semibold text-[#14362B]">{item.label}</span>
+                        <span className="mt-0.5 block text-xs text-[#4A5550]">
                           {item.description}
                         </span>
                       </span>
@@ -901,12 +922,16 @@ export default function Settings() {
                             [item.key]: e.target.checked,
                           }))
                         }
-                        className="mt-1 h-4 w-4 shrink-0 accent-tafera-primary"
+                        className="mt-1 h-4 w-4 shrink-0 accent-[#14362B]"
                       />
                     </label>
                   ))}
                   <div className="pt-2">
-                    <Button type="submit" disabled={savingSection === 'notifications'}>
+                    <Button
+                      type="submit"
+                      disabled={savingSection === 'notifications'}
+                      className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                    >
                       {savingSection === 'notifications'
                         ? 'Saving...'
                         : 'Save Notification Preferences'}
@@ -918,16 +943,16 @@ export default function Settings() {
               {/* 5. Travel & App Preferences */}
               <section
                 aria-label="Travel & App Preferences"
-                className={`${sectionVisibilityClass('travel')} rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('travel')} rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Travel &amp; App Preferences
                 </h2>
 
                 <form onSubmit={handleSaveTravel} className="mt-5 space-y-5">
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="set-home-state" className="mb-1 block text-sm font-medium text-tafera-text">
+                      <label htmlFor="set-home-state" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                         Default Nigerian Home State
                       </label>
                       <select
@@ -938,18 +963,18 @@ export default function Settings() {
                         }
                         className={inputClass}
                       >
-                        <option value="" className="bg-tafera-card text-tafera-text">
+                        <option value="" className="bg-white text-[#14362B]">
                           Select a Nigerian state
                         </option>
                         {NIGERIAN_STATES.map((st) => (
-                          <option key={st} value={st} className="bg-tafera-card text-tafera-text">
+                          <option key={st} value={st} className="bg-white text-[#14362B]">
                             {st}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div>
-                      <label htmlFor="set-home-city" className="mb-1 block text-sm font-medium text-tafera-text">
+                      <label htmlFor="set-home-city" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                         Home City
                       </label>
                       <input
@@ -966,7 +991,7 @@ export default function Settings() {
                   </div>
 
                   <div>
-                    <label htmlFor="set-currency" className="mb-1 block text-sm font-medium text-tafera-text">
+                    <label htmlFor="set-currency" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                       Preferred Currency
                     </label>
                     <select
@@ -977,17 +1002,17 @@ export default function Settings() {
                       }
                       className={inputClass}
                     >
-                      <option value="NGN" className="bg-tafera-card text-tafera-text">
+                      <option value="NGN" className="bg-white text-[#14362B]">
                         Nigerian Naira (NGN ₦)
                       </option>
-                      <option value="USD" className="bg-tafera-card text-tafera-text">
+                      <option value="USD" className="bg-white text-[#14362B]">
                         US Dollar (USD $)
                       </option>
                     </select>
                   </div>
 
                   <div>
-                    <p className="mb-2 text-sm font-medium text-tafera-text">Appearance</p>
+                    <p className="mb-2 text-sm font-medium text-[#14362B]">Appearance</p>
                     <div className="flex flex-wrap gap-2" role="group" aria-label="Appearance theme">
                       {[
                         { id: 'light', label: 'Light' },
@@ -999,10 +1024,10 @@ export default function Settings() {
                           type="button"
                           aria-pressed={themeMode === mode.id}
                           onClick={() => setTheme(mode.id)}
-                          className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                          className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                             themeMode === mode.id
-                              ? 'bg-tafera-primary text-tafera-on-primary'
-                              : 'border border-tafera-border bg-tafera-card text-tafera-text hover:bg-tafera-bg'
+                              ? 'bg-[#14362B] text-white shadow-sm'
+                              : 'border border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#FAF8F3]'
                           }`}
                         >
                           {mode.label}
@@ -1011,7 +1036,11 @@ export default function Settings() {
                     </div>
                   </div>
 
-                  <Button type="submit" disabled={savingSection === 'travel'}>
+                  <Button
+                    type="submit"
+                    disabled={savingSection === 'travel'}
+                    className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
                     {savingSection === 'travel' ? 'Saving...' : 'Save Travel Preferences'}
                   </Button>
                 </form>
@@ -1020,23 +1049,23 @@ export default function Settings() {
               {/* 6. Data & Account Deletion (Danger Zone) */}
               <section
                 aria-label="Data & Account Deletion"
-                className={`${sectionVisibilityClass('danger')} rounded-2xl border border-red-500/30 bg-tafera-surface p-5 shadow-soft sm:p-7`}
+                className={`${sectionVisibilityClass('danger')} rounded-3xl border border-[#F26744]/30 bg-white p-6 shadow-sm sm:p-8`}
               >
-                <h2 className="font-heading text-xl font-bold text-tafera-text">
+                <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                   Data &amp; Account Deletion
                 </h2>
-                <p className="mt-1 text-sm text-tafera-text-muted">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
                   Under the Nigeria Data Protection Act (NDPA), you can export a machine-readable
                   copy of your personal data or permanently delete your Tafera account.
                 </p>
 
                 <div className="mt-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tafera-border bg-tafera-card p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/70 p-4">
                     <div>
-                      <h3 className="text-sm font-semibold text-tafera-text">
+                      <h3 className="text-sm font-semibold text-[#14362B]">
                         Download My Data (JSON)
                       </h3>
-                      <p className="mt-0.5 text-xs text-tafera-text-muted">
+                      <p className="mt-0.5 text-xs text-[#4A5550]">
                         Includes your profile, preferences, trips, scrapbooks, destinations, and
                         safety alerts (password and NIN hashes are never exported).
                       </p>
@@ -1047,17 +1076,18 @@ export default function Settings() {
                       size="sm"
                       disabled={exporting}
                       onClick={handleExportData}
+                      className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                     >
                       {exporting ? 'Preparing export...' : 'Download My Data (JSON)'}
                     </Button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8]/70 p-4">
                     <div>
-                      <h3 className="text-sm font-semibold text-red-600 dark:text-red-400">
+                      <h3 className="text-sm font-semibold text-[#B83B1D]">
                         Delete Account
                       </h3>
-                      <p className="mt-0.5 text-xs text-tafera-text-muted">
+                      <p className="mt-0.5 text-xs text-[#4A5550]">
                         Permanently removes your account and personal trips. If you are hosting an
                         upcoming group trip with confirmed participants, cancel it first.
                       </p>
@@ -1066,6 +1096,7 @@ export default function Settings() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="rounded-full border-[#F26744]/40 bg-white text-[#B83B1D] hover:border-[#B83B1D] hover:bg-[#B83B1D] hover:text-white"
                       onClick={() => {
                         setDeleteError(null)
                         setDeletePassword('')
@@ -1083,17 +1114,17 @@ export default function Settings() {
               <section
                 aria-label="Beta Feedback & Support"
                 data-testid="settings-beta-feedback-card"
-                className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7"
+                className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8"
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+                    <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#14362B]">
                       Public Beta
                     </p>
-                    <h2 className="mt-0.5 font-heading text-lg font-bold text-tafera-text">
+                    <h2 className="mt-2 font-heading text-lg font-semibold text-[#14362B]">
                       Beta Feedback &amp; Support
                     </h2>
-                    <p className="mt-1 text-xs text-tafera-text-muted">
+                    <p className="mt-1 text-xs text-[#4A5550]">
                       Spot a bug or have an idea to make Tafera better? Send feedback directly to
                       our team.
                     </p>
@@ -1102,6 +1133,7 @@ export default function Settings() {
                     type="button"
                     variant="outline"
                     onClick={() => setFeedbackOpen(true)}
+                    className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                   >
                     Send feedback / Report a bug
                   </Button>
@@ -1109,20 +1141,26 @@ export default function Settings() {
 
                 <div
                   data-testid="settings-legal-links"
-                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-4"
+                  className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DA] pt-4"
                 >
                   <div>
-                    <h3 className="text-sm font-semibold text-tafera-text">Legal &amp; About</h3>
-                    <p className="mt-0.5 text-xs text-tafera-text-muted">
+                    <h3 className="text-sm font-semibold text-[#14362B]">Legal &amp; About</h3>
+                    <p className="mt-0.5 text-xs text-[#4A5550]">
                       Review our NDPA-aligned data practices, verification protections, and
                       community terms.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
-                    <Link to="/privacy" className="text-tafera-primary hover:underline">
+                    <Link
+                      to="/privacy"
+                      className="text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
                       Privacy Policy
                     </Link>
-                    <Link to="/terms" className="text-tafera-primary hover:underline">
+                    <Link
+                      to="/terms"
+                      className="text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
                       Terms of Service
                     </Link>
                   </div>
@@ -1142,16 +1180,16 @@ export default function Settings() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-account-modal-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/45 p-4 backdrop-blur-xs"
           >
-            <div className="w-full max-w-md rounded-2xl border border-red-500/35 bg-tafera-surface p-6 shadow-card">
+            <div className="w-full max-w-md rounded-3xl border border-[#F26744]/30 bg-white p-6 shadow-xl sm:p-7">
               <h2
                 id="delete-account-modal-title"
-                className="font-heading text-xl font-bold text-red-600 dark:text-red-400"
+                className="font-heading text-xl font-semibold text-[#B83B1D]"
               >
                 Confirm Account Deletion
               </h2>
-              <p className="mt-2 text-sm text-tafera-text-muted">
+              <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
                 This action permanently deletes your Tafera account and cannot be undone. Enter
                 your current password and type <strong>DELETE</strong> to confirm.
               </p>
@@ -1159,15 +1197,15 @@ export default function Settings() {
               {deleteError && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text"
+                  className="mt-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
                 >
                   {deleteError}
                 </div>
               )}
 
-              <form onSubmit={handleDeleteAccount} className="mt-4 space-y-4">
+              <form onSubmit={handleDeleteAccount} className="mt-5 space-y-4">
                 <div>
-                  <label htmlFor="del-password" className="mb-1 block text-xs font-semibold text-tafera-text">
+                  <label htmlFor="del-password" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                     Current password
                   </label>
                   <input
@@ -1180,7 +1218,7 @@ export default function Settings() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="del-confirm" className="mb-1 block text-xs font-semibold text-tafera-text">
+                  <label htmlFor="del-confirm" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                     Type DELETE to confirm
                   </label>
                   <input
@@ -1193,15 +1231,20 @@ export default function Settings() {
                     className={inputClass}
                   />
                 </div>
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end gap-2.5 pt-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setDeleteModalOpen(false)}
+                    className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={deleting}>
+                  <Button
+                    type="submit"
+                    disabled={deleting}
+                    className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
                     {deleting ? 'Deleting...' : 'Permanently Delete Account'}
                   </Button>
                 </div>

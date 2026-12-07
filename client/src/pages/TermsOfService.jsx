@@ -10,28 +10,28 @@ const SECTIONS = [
 
 export default function TermsOfService() {
   return (
-    <article className="bg-tafera-bg py-6 sm:py-10">
+    <article className="bg-[#FAF8F3] py-8 sm:py-12">
       <div className="app-container">
-        <header className="max-w-3xl border-b border-tafera-border pb-8">
+        <header className="max-w-3xl border-b border-[#E8E4DA] pb-8">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex rounded-full bg-tafera-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+            <span className="inline-flex rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#14362B]">
               Legal &amp; Terms
             </span>
-            <span className="text-xs font-medium text-tafera-text-muted">
+            <span className="text-xs font-medium text-[#4A5550]">
               Version 2026-12-04
             </span>
           </div>
 
-          <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-tafera-text sm:text-4xl">
+          <h1 className="mt-4 font-heading text-3xl font-bold tracking-tight text-[#14362B] sm:text-4xl">
             Terms of Service
           </h1>
-          <p className="mt-2 text-sm font-medium text-tafera-text-muted">
+          <p className="mt-2 text-sm font-medium text-[#4A5550]">
             Last updated: December 4, 2026
           </p>
-          <p className="mt-4 text-base leading-relaxed text-tafera-text-muted">
+          <p className="mt-4 text-base leading-relaxed text-[#4A5550]">
             Welcome to Tafera. By creating an account or using Tafera, you agree to these Terms of
             Service and our{' '}
-            <Link to="/privacy" className="font-semibold text-tafera-primary hover:underline">
+            <Link to="/privacy" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">
               Privacy Policy
             </Link>
             . Please read them carefully—especially Section 3 regarding tour guides and trip
@@ -41,13 +41,13 @@ export default function TermsOfService() {
           <div className="mt-5 flex flex-wrap items-center gap-4 text-sm">
             <Link
               to="/privacy"
-              className="font-semibold text-tafera-primary hover:underline"
+              className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
             >
               Read Privacy Policy →
             </Link>
             <a
               href="mailto:support@tafera.app"
-              className="text-tafera-text-muted transition-colors hover:text-tafera-primary"
+              className="text-[#4A5550] transition-colors hover:text-[#14362B]"
             >
               support@tafera.app
             </a>
@@ -59,26 +59,26 @@ export default function TermsOfService() {
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <nav
               aria-label="Terms of Service sections"
-              className="rounded-2xl border border-tafera-border bg-tafera-surface p-4 shadow-soft"
+              className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-tafera-text-muted">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#4A5550]">
                 On this page
               </p>
-              <ul className="mt-3 space-y-2 text-sm">
+              <ul className="mt-3 space-y-1.5 text-sm">
                 {SECTIONS.map((section) => (
                   <li key={section.id}>
                     <a
                       href={`#${section.id}`}
-                      className="block rounded-lg px-2.5 py-1.5 text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-primary"
+                      className="block rounded-xl px-2.5 py-1.5 text-[#4A5550] transition-colors hover:bg-[#E1EFE6]/60 hover:text-[#14362B]"
                     >
                       {section.label}
                     </a>
                   </li>
                 ))}
               </ul>
-              <div className="mt-4 border-t border-tafera-border pt-3 text-xs text-tafera-text-muted">
+              <div className="mt-4 border-t border-[#E8E4DA] pt-3 text-xs text-[#4A5550]">
                 Companion document:{' '}
-                <Link to="/privacy" className="font-semibold text-tafera-primary hover:underline">
+                <Link to="/privacy" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">
                   Privacy Policy
                 </Link>
               </div>
@@ -86,33 +86,33 @@ export default function TermsOfService() {
           </aside>
 
           {/* Main editorial body */}
-          <div className="max-w-3xl space-y-10 text-sm leading-relaxed text-tafera-text-muted sm:text-base">
+          <div className="max-w-3xl space-y-10 text-sm leading-relaxed text-[#4A5550] sm:text-base">
             <section id="eligibility-and-accounts" className="scroll-mt-24 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">
+              <h2 className="font-heading text-xl font-bold text-[#14362B] sm:text-2xl">
                 1. Eligibility &amp; Account Responsibility
               </h2>
               <ul className="list-disc space-y-2.5 pl-5">
                 <li>
-                  <strong className="font-semibold text-tafera-text">Accurate information:</strong>{' '}
+                  <strong className="font-semibold text-[#14362B]">Accurate information:</strong>{' '}
                   You must provide truthful, current information when creating your Tafera account
                   and keep your profile details accurate.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     One account per person:
                   </strong>{' '}
                   Each member may maintain only one personal Tafera account. Creating duplicate,
                   automated, or impersonation accounts is prohibited.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Account &amp; credential security:
                   </strong>{' '}
                   You are responsible for safeguarding your password and for all activity conducted
                   under your account. Notify us immediately if you suspect unauthorized access.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Honest identity &amp; guide verification:
                   </strong>{' '}
                   If you apply for NIN &amp; selfie identity verification or Verified Tour Guide
@@ -124,7 +124,7 @@ export default function TermsOfService() {
             </section>
 
             <section id="community-guidelines" className="scroll-mt-24 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">
+              <h2 className="font-heading text-xl font-bold text-[#14362B] sm:text-2xl">
                 2. Community Guidelines &amp; Safety
               </h2>
               <p>
@@ -141,8 +141,8 @@ export default function TermsOfService() {
               </ul>
               <p>
                 Members can protect themselves at any time using Tafera&apos;s built-in{' '}
-                <strong className="font-semibold text-tafera-text">blocking</strong> and{' '}
-                <strong className="font-semibold text-tafera-text">reporting</strong> tools. Tafera
+                <strong className="font-semibold text-[#14362B]">blocking</strong> and{' '}
+                <strong className="font-semibold text-[#14362B]">reporting</strong> tools. Tafera
                 reserves the right to review reports, remove content that violates these guidelines,
                 revoke verification badges, and suspend or permanently terminate accounts that
                 compromise community safety.
@@ -150,26 +150,26 @@ export default function TermsOfService() {
             </section>
 
             <section id="verified-guides-disclaimer" className="scroll-mt-24 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">
+              <h2 className="font-heading text-xl font-bold text-[#14362B] sm:text-2xl">
                 3. Verified Tour Guides &amp; Trip Inquiries (Platform Disclaimer)
               </h2>
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5 text-tafera-text">
-                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <div className="rounded-3xl border border-[#8A5A00]/20 bg-[#FDF3DC] p-5 text-[#14362B]">
+                <p className="text-sm font-semibold text-[#8A5A00]">
                   Important Platform Disclaimer
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-tafera-text-muted">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
                   Tafera is a{' '}
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     community discovery and connection platform only
                   </strong>
-                  . Tafera does <strong className="font-semibold text-tafera-text">not</strong>{' '}
+                  . Tafera does <strong className="font-semibold text-[#14362B]">not</strong>{' '}
                   process, hold, or escrow trip payments, does not operate or supervise tours or
                   group trips, and is not a travel agency, tour operator, broker, or insurer.
                 </p>
               </div>
               <ul className="list-disc space-y-2.5 pl-5">
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Scope of verification:
                   </strong>{' '}
                   Identity and Tour Guide verification confirms only the identity and profile
@@ -178,7 +178,7 @@ export default function TermsOfService() {
                   quality, or personal safety.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Direct arrangements between members:
                   </strong>{' '}
                   All trip itineraries, schedules, pricing, payments, cancellations, refunds, and
@@ -186,7 +186,7 @@ export default function TermsOfService() {
                   or group trip organizer.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Exercise independent judgment:
                   </strong>{' '}
                   Always verify trip details independently, review ratings and feedback, meet in
@@ -197,7 +197,7 @@ export default function TermsOfService() {
             </section>
 
             <section id="user-content-license" className="scroll-mt-24 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">
+              <h2 className="font-heading text-xl font-bold text-[#14362B] sm:text-2xl">
                 4. User Content &amp; License
               </h2>
               <p>
@@ -216,16 +216,16 @@ export default function TermsOfService() {
             </section>
 
             <section id="beta-termination-law" className="scroll-mt-24 space-y-4">
-              <h2 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">
+              <h2 className="font-heading text-xl font-bold text-[#14362B] sm:text-2xl">
                 5. Beta Service Notice, Termination &amp; Governing Law
               </h2>
               <ul className="list-disc space-y-2.5 pl-5">
                 <li>
-                  <strong className="font-semibold text-tafera-text">Public Beta notice:</strong>{' '}
+                  <strong className="font-semibold text-[#14362B]">Public Beta notice:</strong>{' '}
                   Tafera is currently offered in Public Beta on an{' '}
-                  <strong className="font-semibold text-tafera-text">&ldquo;as is&rdquo;</strong>{' '}
+                  <strong className="font-semibold text-[#14362B]">&ldquo;as is&rdquo;</strong>{' '}
                   and{' '}
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     &ldquo;as available&rdquo;
                   </strong>{' '}
                   basis, without warranties of uninterrupted service or error-free operation. To
@@ -234,11 +234,11 @@ export default function TermsOfService() {
                   temporary service interruptions.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">Termination:</strong> You may
+                  <strong className="font-semibold text-[#14362B]">Termination:</strong> You may
                   stop using Tafera and delete your account at any time through{' '}
                   <Link
                     to="/settings#danger"
-                    className="font-semibold text-tafera-primary hover:underline"
+                    className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                   >
                     Settings → Data &amp; Account Deletion
                   </Link>
@@ -246,26 +246,26 @@ export default function TermsOfService() {
                   or threaten member safety.
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">Governing law:</strong> These
+                  <strong className="font-semibold text-[#14362B]">Governing law:</strong> These
                   Terms are governed by and construed in accordance with the laws of the{' '}
-                  <strong className="font-semibold text-tafera-text">
+                  <strong className="font-semibold text-[#14362B]">
                     Federal Republic of Nigeria
                   </strong>
                   .
                 </li>
                 <li>
-                  <strong className="font-semibold text-tafera-text">Contact us:</strong> Questions
+                  <strong className="font-semibold text-[#14362B]">Contact us:</strong> Questions
                   about these Terms or platform support? Reach us at{' '}
                   <a
                     href="mailto:support@tafera.app"
-                    className="font-semibold text-tafera-primary hover:underline"
+                    className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                   >
                     support@tafera.app
                   </a>
                   . For data privacy inquiries, contact{' '}
                   <a
                     href="mailto:privacy@tafera.app"
-                    className="font-semibold text-tafera-primary hover:underline"
+                    className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                   >
                     privacy@tafera.app
                   </a>
@@ -274,10 +274,10 @@ export default function TermsOfService() {
               </ul>
             </section>
 
-            <footer className="border-t border-tafera-border pt-6 text-sm text-tafera-text-muted">
+            <footer className="border-t border-[#E8E4DA] pt-6 text-sm text-[#4A5550]">
               <p>
                 Want to understand how we protect your data and NIN verification records?{' '}
-                <Link to="/privacy" className="font-semibold text-tafera-primary hover:underline">
+                <Link to="/privacy" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">
                   Read the Privacy Policy
                 </Link>
                 .

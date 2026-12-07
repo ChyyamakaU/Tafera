@@ -51,7 +51,7 @@ const NIGERIAN_STATES = [
 ]
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const formatNaira = (amount) => {
   if (amount === null || amount === undefined) return 'Rate on request'
@@ -203,39 +203,49 @@ export default function TourGuides() {
   )
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <main className="min-h-screen bg-[#FAF8F3] py-12 sm:py-16">
       <div className="app-container">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
               Verified local experts
             </p>
-            <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl lg:text-5xl">
               Tour Guides
             </h1>
-            <p className="mt-2.5 text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               Connect with NIN- and selfie-verified local guides across Nigeria — from Lagos
               and Abuja to Calabar (Cross River), Bauchi, and Osun State.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {!authLoading &&
               (canInteract ? (
                 <Link to="/my-tour-guide">
-                  <Button>{ctaLabel}</Button>
+                  <Button
+                    variant="accent"
+                    className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                  >
+                    {ctaLabel}
+                  </Button>
                 </Link>
               ) : !isAuthenticated ? (
                 <Link to="/login">
-                  <Button variant="outline">Sign in to become a guide</Button>
+                  <Button
+                    variant="outline"
+                    className="border-[#E8E4DA] bg-white px-6 py-2.5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                  >
+                    Sign in to become a guide
+                  </Button>
                 </Link>
               ) : null)}
           </div>
         </header>
 
         {!authLoading && isAuthenticated && !isEmailVerified && (
-          <div className="mb-6 rounded-xl border border-tafera-border bg-tafera-surface p-4 text-sm text-tafera-text-muted">
+          <div className="mb-6 rounded-2xl border border-[#D99B16]/30 bg-[#FDF3DC] px-4 py-3.5 text-sm text-[#8A5A00]">
             Verify your email to request a tour guide or apply to become one.{' '}
-            <Link to="/verify-email" className="font-semibold text-tafera-primary hover:underline">
+            <Link to="/verify-email" className="font-semibold text-[#14362B] underline hover:text-[#F26744]">
               Verify email
             </Link>
           </div>
@@ -244,10 +254,10 @@ export default function TourGuides() {
         {notice && (
           <div
             role="status"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]"
           >
             <span>{notice}</span>
-            <Link to="/my-tour-guide" className="font-semibold text-tafera-primary hover:underline">
+            <Link to="/my-tour-guide" className="font-semibold text-[#14362B] underline hover:text-[#F26744]">
               Track your requests →
             </Link>
           </div>
@@ -256,10 +266,10 @@ export default function TourGuides() {
         <form
           onSubmit={handleFilterSubmit}
           aria-label="Filter tour guides"
-          className="mb-8 grid grid-cols-1 gap-3 rounded-2xl border border-tafera-border bg-tafera-surface p-4 shadow-soft sm:grid-cols-2 lg:grid-cols-4"
+          className="mb-10 grid grid-cols-1 gap-3.5 rounded-2xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:grid-cols-2 sm:p-6 lg:grid-cols-4"
         >
           <div>
-            <label htmlFor="guide-search" className="mb-1 block text-xs font-semibold text-tafera-text">
+            <label htmlFor="guide-search" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
               Search
             </label>
             <input
@@ -272,7 +282,7 @@ export default function TourGuides() {
             />
           </div>
           <div>
-            <label htmlFor="guide-state" className="mb-1 block text-xs font-semibold text-tafera-text">
+            <label htmlFor="guide-state" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
               State
             </label>
             <select
@@ -283,14 +293,14 @@ export default function TourGuides() {
             >
               <option value="">All Nigerian states</option>
               {NIGERIAN_STATES.map((st) => (
-                <option key={st} value={st} className="bg-tafera-card text-tafera-text">
+                <option key={st} value={st} className="bg-white text-[#14362B]">
                   {st}
                 </option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="guide-city" className="mb-1 block text-xs font-semibold text-tafera-text">
+            <label htmlFor="guide-city" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
               City
             </label>
             <input
@@ -303,11 +313,20 @@ export default function TourGuides() {
             />
           </div>
           <div className="flex items-end gap-2">
-            <Button type="submit" className="flex-1">
+            <Button
+              type="submit"
+              variant="accent"
+              className="flex-1 bg-[#F26744] py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+            >
               Filter guides
             </Button>
             {hasActiveFilters && (
-              <Button type="button" variant="outline" onClick={handleClearFilters}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClearFilters}
+                className="border-[#E8E4DA] bg-white py-2.5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              >
                 Reset
               </Button>
             )}
@@ -317,13 +336,13 @@ export default function TourGuides() {
         {error && (
           <div
             role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
           >
             <span>{error}</span>
             <button
               type="button"
               onClick={loadGuides}
-              className="font-semibold text-tafera-primary underline"
+              className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
             >
               Retry
             </button>
@@ -332,35 +351,72 @@ export default function TourGuides() {
 
         {loading ? (
           <div
-            className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
             aria-label="Loading verified tour guides"
             aria-busy="true"
           >
             {[0, 1, 2].map((idx) => (
               <div
                 key={idx}
-                className="h-64 animate-pulse rounded-2xl border border-tafera-border bg-tafera-surface p-5"
-              />
+                className="h-64 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="h-12 w-12 rounded-full bg-[#E1EFE6]" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-2/3 rounded bg-[#E5DFD2]" />
+                    <div className="h-3 w-1/2 rounded bg-[#ECE7DC]" />
+                  </div>
+                </div>
+                <div className="mt-5 space-y-2.5">
+                  <div className="h-3 w-full rounded bg-[#ECE7DC]" />
+                  <div className="h-3 w-5/6 rounded bg-[#ECE7DC]" />
+                </div>
+              </div>
             ))}
           </div>
         ) : guides.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-16 text-center">
-            <h2 className="font-heading text-xl font-bold text-tafera-text">
+          <section className="mx-auto max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white px-8 py-16 text-center shadow-sm">
+            <span
+              aria-hidden="true"
+              className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+            >
+              <svg
+                className="h-6 w-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <polygon
+                  points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+            </span>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               No verified tour guides match your search yet
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-tafera-text-muted">
+            <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4A5550]">
               {hasActiveFilters
                 ? 'Try clearing your state or city filter to see verified local guides across Nigeria.'
                 : 'Know your city inside out? Apply to become a verified Tafera tour guide in Lagos, Abuja, Cross River, Bauchi, or Osun.'}
             </p>
             {canInteract && (
               <Link to="/my-tour-guide" className="mt-6 inline-block">
-                <Button>{ctaLabel}</Button>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  {ctaLabel}
+                </Button>
               </Link>
             )}
           </section>
         ) : (
-          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {guides.map((guide) => {
               const name = guide.user?.fullName || 'Tafera Guide'
               const isOwnProfile = Boolean(user?.id && guide.userId === user.id)
@@ -368,34 +424,34 @@ export default function TourGuides() {
               return (
                 <li
                   key={guide.id}
-                  className="flex flex-col rounded-2xl border border-tafera-border bg-tafera-card p-5 shadow-soft transition-colors hover:border-tafera-primary/40"
+                  className="flex flex-col rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-[#14362B]/30 hover:shadow-md"
                 >
                   <div className="flex items-start gap-3.5">
                     {guide.user?.profileImage ? (
                       <img
                         src={guide.user.profileImage}
                         alt={name}
-                        className="h-12 w-12 shrink-0 rounded-full border border-tafera-border object-cover"
+                        className="h-12 w-12 shrink-0 rounded-full border border-[#E8E4DA] object-cover"
                       />
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tafera-primary/10 font-heading text-base font-bold text-tafera-primary"
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#E8E4DA] bg-[#E1EFE6] font-heading text-base font-semibold text-[#14362B]"
                       >
                         {guideInitial(guide.user)}
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="truncate font-heading text-lg font-bold text-tafera-text">
+                        <h2 className="truncate font-heading text-xl font-semibold tracking-tight text-[#14362B]">
                           {name}
                         </h2>
                         <VerifiedGuideBadge compact />
                       </div>
-                      <p className="mt-0.5 text-sm text-tafera-text-muted">
+                      <p className="mt-0.5 text-sm text-[#4A5550]">
                         {guide.city}, {guide.state}
                       </p>
-                      <p className="mt-0.5 text-xs font-medium text-tafera-text">
+                      <p className="mt-1 text-xs font-semibold text-[#14362B]">
                         {formatNaira(guide.dailyRate)}
                         {guide.yearsExperience > 0
                           ? ` · ${guide.yearsExperience} ${guide.yearsExperience === 1 ? 'yr' : 'yrs'} experience`
@@ -404,16 +460,16 @@ export default function TourGuides() {
                     </div>
                   </div>
 
-                  <p className="mt-3.5 line-clamp-3 text-sm leading-relaxed text-tafera-text-muted">
+                  <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-[#4A5550]">
                     {guide.bio}
                   </p>
 
                   {guide.specialties?.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-3.5 flex flex-wrap gap-1.5">
                       {guide.specialties.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-tafera-primary/10 px-2.5 py-0.5 text-xs font-medium text-tafera-primary"
+                          className="rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold text-[#14362B]"
                         >
                           {tag}
                         </span>
@@ -422,17 +478,17 @@ export default function TourGuides() {
                   )}
 
                   {guide.languages?.length > 0 && (
-                    <p className="mt-3 text-xs text-tafera-text-muted">
-                      <span className="font-semibold text-tafera-text">Languages:</span>{' '}
+                    <p className="mt-3.5 text-xs text-[#4A5550]">
+                      <span className="font-semibold text-[#14362B]">Languages:</span>{' '}
                       {guide.languages.join(', ')}
                     </p>
                   )}
 
-                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-tafera-border/60 pt-4">
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E8E4DA] pt-4">
                     {guide.user?.id ? (
                       <Link
                         to={`/users/${guide.user.id}`}
-                        className="text-xs font-semibold text-tafera-primary hover:underline"
+                        className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                       >
                         View profile
                       </Link>
@@ -442,18 +498,27 @@ export default function TourGuides() {
 
                     {isOwnProfile ? (
                       <Link to="/my-tour-guide">
-                        <Button size="sm" variant="outline">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                        >
                           Manage Guide Profile
                         </Button>
                       </Link>
                     ) : canInteract ? (
-                      <Button size="sm" onClick={() => openRequestModal(guide)}>
+                      <Button
+                        size="sm"
+                        variant="accent"
+                        onClick={() => openRequestModal(guide)}
+                        className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                      >
                         Request Guide
                       </Button>
                     ) : !isAuthenticated ? (
                       <Link
                         to="/login"
-                        className="text-xs font-semibold text-tafera-primary hover:underline"
+                        className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                       >
                         Sign in to request
                       </Link>
@@ -468,17 +533,18 @@ export default function TourGuides() {
         {pagination && pagination.totalPages > 1 && (
           <nav
             aria-label="Tour guides pagination"
-            className="mt-8 flex items-center justify-between border-t border-tafera-border pt-6"
+            className="mt-10 flex items-center justify-between border-t border-[#E8E4DA] pt-6"
           >
             <Button
               size="sm"
               variant="outline"
               disabled={!pagination.hasPreviousPage || loading}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             >
               Previous
             </Button>
-            <span className="text-sm text-tafera-text-muted">
+            <span className="text-sm font-medium text-[#4A5550]">
               Page {pagination.page} of {pagination.totalPages}
             </span>
             <Button
@@ -486,6 +552,7 @@ export default function TourGuides() {
               variant="outline"
               disabled={!pagination.hasNextPage || loading}
               onClick={() => setPage((p) => p + 1)}
+              className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             >
               Next
             </Button>
@@ -497,18 +564,18 @@ export default function TourGuides() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="request-guide-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/55 p-4 backdrop-blur-sm"
           >
-            <div className="w-full max-w-lg rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-card">
+            <div className="w-full max-w-lg rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-xl sm:p-7">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2
                     id="request-guide-title"
-                    className="font-heading text-xl font-bold text-tafera-text"
+                    className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]"
                   >
                     Request {selectedGuide.user?.fullName || 'Tour Guide'}
                   </h2>
-                  <p className="mt-0.5 text-sm text-tafera-text-muted">
+                  <p className="mt-1 text-sm text-[#4A5550]">
                     {selectedGuide.city}, {selectedGuide.state} · {formatNaira(selectedGuide.dailyRate)}
                   </p>
                 </div>
@@ -516,7 +583,7 @@ export default function TourGuides() {
                   type="button"
                   onClick={() => setSelectedGuide(null)}
                   aria-label="Close request modal"
-                  className="rounded-md p-1 text-tafera-text-muted hover:bg-tafera-card hover:text-tafera-text"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B]"
                 >
                   ✕
                 </button>
@@ -525,16 +592,16 @@ export default function TourGuides() {
               {requestError && (
                 <div
                   role="alert"
-                  className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text"
+                  className="mt-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
                 >
                   {requestError}
                 </div>
               )}
 
-              <form onSubmit={handleSubmitRequest} className="mt-4 space-y-4">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <form onSubmit={handleSubmitRequest} className="mt-5 space-y-4">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="req-city" className="mb-1 block text-xs font-semibold text-tafera-text">
+                    <label htmlFor="req-city" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                       City
                     </label>
                     <input
@@ -548,7 +615,7 @@ export default function TourGuides() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="req-state" className="mb-1 block text-xs font-semibold text-tafera-text">
+                    <label htmlFor="req-state" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                       State
                     </label>
                     <input
@@ -563,9 +630,9 @@ export default function TourGuides() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="req-start" className="mb-1 block text-xs font-semibold text-tafera-text">
+                    <label htmlFor="req-start" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                       Start date
                     </label>
                     <input
@@ -578,7 +645,7 @@ export default function TourGuides() {
                     />
                   </div>
                   <div>
-                    <label htmlFor="req-end" className="mb-1 block text-xs font-semibold text-tafera-text">
+                    <label htmlFor="req-end" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                       End date
                     </label>
                     <input
@@ -594,7 +661,7 @@ export default function TourGuides() {
                 </div>
 
                 <div>
-                  <label htmlFor="req-group-size" className="mb-1 block text-xs font-semibold text-tafera-text">
+                  <label htmlFor="req-group-size" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                     Group size
                   </label>
                   <input
@@ -610,7 +677,7 @@ export default function TourGuides() {
                 </div>
 
                 <div>
-                  <label htmlFor="req-notes" className="mb-1 block text-xs font-semibold text-tafera-text">
+                  <label htmlFor="req-notes" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                     Trip notes & interests
                   </label>
                   <textarea
@@ -624,15 +691,21 @@ export default function TourGuides() {
                   />
                 </div>
 
-                <div className="flex flex-wrap justify-end gap-2 pt-2">
+                <div className="flex flex-wrap justify-end gap-2.5 pt-2">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setSelectedGuide(null)}
+                    className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                   >
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={submittingRequest}>
+                  <Button
+                    type="submit"
+                    variant="accent"
+                    disabled={submittingRequest}
+                    className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                  >
                     {submittingRequest ? 'Sending request...' : 'Send request'}
                   </Button>
                 </div>

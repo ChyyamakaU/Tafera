@@ -14,7 +14,7 @@ const MIN_MESSAGE_LENGTH = 10
 const MAX_MESSAGE_LENGTH = 1500
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const captureCurrentRoute = () => {
   if (typeof window === 'undefined' || !window.location) return ''
@@ -87,7 +87,7 @@ export default function FeedbackModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/40 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose?.()
       }}
@@ -96,16 +96,16 @@ export default function FeedbackModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="beta-feedback-modal-title"
-        className="w-full max-w-lg rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-card"
+        className="w-full max-w-lg rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-tafera-primary">
+            <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#14362B]">
               Public Beta
             </p>
             <h2
               id="beta-feedback-modal-title"
-              className="mt-0.5 font-heading text-lg font-bold text-tafera-text"
+              className="mt-2 font-heading text-xl font-bold text-[#14362B]"
             >
               Send feedback or report a bug
             </h2>
@@ -114,7 +114,7 @@ export default function FeedbackModal({
             type="button"
             onClick={() => !submitting && onClose?.()}
             aria-label="Close feedback modal"
-            className="rounded-md px-2 py-1 text-sm font-medium text-tafera-text-muted transition-colors hover:bg-tafera-card hover:text-tafera-text"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B]"
           >
             ✕
           </button>
@@ -122,9 +122,9 @@ export default function FeedbackModal({
 
         {submitted ? (
           <div data-testid="feedback-confirmation" className="mt-5 space-y-4">
-            <div className="rounded-xl border border-tafera-primary/30 bg-tafera-primary/10 p-4 text-sm text-tafera-text">
+            <div className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3.5 text-sm text-[#14362B]">
               <p className="font-semibold">Thank you for helping improve Tafera!</p>
-              <p className="mt-1 text-xs text-tafera-text-muted">
+              <p className="mt-1 text-xs text-[#4A5550]">
                 Our team reviews every beta report and suggestion carefully.
               </p>
             </div>
@@ -132,6 +132,7 @@ export default function FeedbackModal({
               <Button
                 type="button"
                 variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 onClick={() => {
                   setSubmitted(false)
                   setMessage('')
@@ -140,7 +141,12 @@ export default function FeedbackModal({
               >
                 Send another
               </Button>
-              <Button type="button" variant="primary" onClick={() => onClose?.()}>
+              <Button
+                type="button"
+                variant="accent"
+                className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                onClick={() => onClose?.()}
+              >
                 Done
               </Button>
             </div>
@@ -150,7 +156,7 @@ export default function FeedbackModal({
             <div>
               <label
                 htmlFor="feedback-category"
-                className="mb-1 block text-sm font-medium text-tafera-text"
+                className="mb-1.5 block text-sm font-medium text-[#14362B]"
               >
                 Category
               </label>
@@ -164,7 +170,7 @@ export default function FeedbackModal({
                   <option
                     key={item.value}
                     value={item.value}
-                    className="bg-tafera-card text-tafera-text"
+                    className="bg-white text-[#14362B]"
                   >
                     {item.label}
                   </option>
@@ -173,16 +179,16 @@ export default function FeedbackModal({
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="feedback-message"
-                  className="block text-sm font-medium text-tafera-text"
+                  className="block text-sm font-medium text-[#14362B]"
                 >
                   Details
                 </label>
                 <span
                   data-testid="feedback-char-count"
-                  className="text-xs text-tafera-text-muted"
+                  className="text-xs text-[#4A5550]"
                 >
                   {message.length} / {MAX_MESSAGE_LENGTH}
                 </span>
@@ -199,7 +205,7 @@ export default function FeedbackModal({
                 placeholder="Tell us what happened, what you expected, or what would make Tafera better..."
                 className={inputClass}
               />
-              <p className="mt-1 text-[11px] text-tafera-text-muted">
+              <p className="mt-1.5 text-[11px] text-[#4A5550]">
                 Minimum {MIN_MESSAGE_LENGTH} characters.
                 {capturedUrl ? ` Page attached: ${capturedUrl}` : ''}
               </p>
@@ -208,7 +214,7 @@ export default function FeedbackModal({
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-tafera-text"
+                className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
               >
                 {error}
               </div>
@@ -217,13 +223,19 @@ export default function FeedbackModal({
             <div className="flex flex-wrap justify-end gap-2.5 pt-2">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 disabled={submitting}
+                className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 onClick={() => onClose?.()}
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" disabled={submitting}>
+              <Button
+                type="submit"
+                variant="accent"
+                disabled={submitting}
+                className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+              >
                 {submitting ? 'Sending...' : 'Send feedback'}
               </Button>
             </div>

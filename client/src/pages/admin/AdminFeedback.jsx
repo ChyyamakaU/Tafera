@@ -19,10 +19,10 @@ const CATEGORY_LABELS = {
 }
 
 const CATEGORY_TONES = {
-  bug: 'border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300',
-  feature_request: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  ux_polish: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  other: 'border-tafera-border bg-tafera-card text-tafera-text-muted',
+  bug: 'border-[#F26744]/25 bg-[#FDECE8] text-[#B83B1D]',
+  feature_request: 'border-[#14362B]/15 bg-[#E1EFE6] text-[#14362B]',
+  ux_polish: 'border-[#8A5A00]/20 bg-[#FDF3DC] text-[#8A5A00]',
+  other: 'border-[#E8E4DA] bg-[#FAF8F3] text-[#4A5550]',
 }
 
 const formatDate = (value) => {
@@ -94,19 +94,19 @@ export default function AdminFeedback() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+          <p className="inline-flex rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#14362B]">
             Public Beta
           </p>
-          <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
+          <h1 className="mt-2 font-heading text-2xl font-bold text-[#14362B] sm:text-3xl">
             Beta Feedback &amp; Bug Reports
           </h1>
-          <p className="mt-1 text-sm text-tafera-text-muted">
+          <p className="mt-1 text-sm text-[#4A5550]">
             Triage bug reports, feature suggestions, and UX notes submitted by Tafera beta testers.
           </p>
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tafera-border bg-tafera-surface p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-white p-4 shadow-sm">
         <div role="tablist" aria-label="Feedback status filter" className="flex flex-wrap gap-1.5">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.key
@@ -120,10 +120,10 @@ export default function AdminFeedback() {
                   setStatusFilter(tab.key)
                   setPage(1)
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-tafera-primary text-tafera-on-primary'
-                    : 'bg-tafera-card text-tafera-text hover:text-tafera-primary'
+                    ? 'bg-[#E1EFE6] text-[#14362B]'
+                    : 'border border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B] hover:text-[#14362B]'
                 }`}
               >
                 {tab.label}
@@ -132,7 +132,7 @@ export default function AdminFeedback() {
           })}
         </div>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-tafera-text-muted">
+        <label className="flex items-center gap-2 text-xs font-medium text-[#4A5550]">
           <span>Category</span>
           <select
             aria-label="Filter by category"
@@ -141,7 +141,7 @@ export default function AdminFeedback() {
               setCategoryFilter(e.target.value)
               setPage(1)
             }}
-            className="rounded-lg border border-tafera-border bg-tafera-card px-2.5 py-1.5 text-xs text-tafera-text focus:border-tafera-primary focus:outline-none"
+            className="rounded-xl border border-[#E8E4DA] bg-white px-3 py-1.5 text-xs text-[#14362B] focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
           >
             <option value="">All categories</option>
             {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
@@ -156,7 +156,7 @@ export default function AdminFeedback() {
       {notice && (
         <div
           role="status"
-          className="rounded-lg border border-tafera-primary/30 bg-tafera-primary/10 px-4 py-2.5 text-xs font-medium text-tafera-text"
+          className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm font-medium text-[#14362B]"
         >
           {notice}
         </div>
@@ -165,7 +165,7 @@ export default function AdminFeedback() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-tafera-text"
+          className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
         >
           {error}
         </div>
@@ -176,12 +176,12 @@ export default function AdminFeedback() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-xl border border-tafera-border bg-tafera-surface"
+              className="h-28 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white"
             />
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-tafera-border bg-tafera-surface p-8 text-center text-sm text-tafera-text-muted">
+        <div className="rounded-3xl border border-dashed border-[#E8E4DA] bg-white p-10 text-center text-sm text-[#4A5550] shadow-sm">
           No feedback items match this filter.
         </div>
       ) : (
@@ -193,7 +193,7 @@ export default function AdminFeedback() {
             return (
               <li
                 key={item.id}
-                className="rounded-xl border border-tafera-border bg-tafera-surface p-4 shadow-soft sm:p-5"
+                className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -202,21 +202,21 @@ export default function AdminFeedback() {
                     >
                       {CATEGORY_LABELS[item.category] || item.category}
                     </span>
-                    <span className="rounded-full border border-tafera-border bg-tafera-card px-2.5 py-0.5 text-[11px] font-medium capitalize text-tafera-text-muted">
+                    <span className="rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#4A5550]">
                       {item.status}
                     </span>
                     {item.submitter?.id ? (
                       <Link
                         to={`/users/${item.submitter.id}`}
-                        className="text-xs font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+                        className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                       >
                         {item.submitter.fullName}
                         {item.submitter.username ? ` (@${item.submitter.username})` : ''}
                       </Link>
                     ) : (
-                      <span className="text-xs text-tafera-text-muted">Deleted account</span>
+                      <span className="text-xs text-[#4A5550]">Deleted account</span>
                     )}
-                    <span className="text-xs text-tafera-text-muted">
+                    <span className="text-xs text-[#4A5550]">
                       · {formatDate(item.createdAt)}
                     </span>
                   </div>
@@ -227,6 +227,7 @@ export default function AdminFeedback() {
                         type="button"
                         size="sm"
                         variant="outline"
+                        className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                         disabled={busy}
                         onClick={() => handleStatusChange(item, 'reviewed')}
                       >
@@ -237,7 +238,8 @@ export default function AdminFeedback() {
                       <Button
                         type="button"
                         size="sm"
-                        variant="primary"
+                        variant="accent"
+                        className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                         disabled={busy}
                         onClick={() => handleStatusChange(item, 'resolved')}
                       >
@@ -247,14 +249,14 @@ export default function AdminFeedback() {
                   </div>
                 </div>
 
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#14362B]">
                   {item.message}
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-tafera-text-muted">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#4A5550]">
                   {item.pageUrl && (
                     <span>
-                      Page: <code className="rounded bg-tafera-card px-1.5 py-0.5 text-[11px]">{item.pageUrl}</code>
+                      Page: <code className="rounded-lg bg-[#FAF8F3] px-2 py-0.5 text-[11px] text-[#14362B]">{item.pageUrl}</code>
                     </span>
                   )}
                   {item.adminNote && <span>Note: {item.adminNote}</span>}
@@ -266,7 +268,7 @@ export default function AdminFeedback() {
       )}
 
       {pagination && pagination.pages > 1 && (
-        <div className="flex items-center justify-between pt-2 text-xs text-tafera-text-muted">
+        <div className="flex items-center justify-between pt-2 text-xs text-[#4A5550]">
           <span>
             Page {pagination.page} of {pagination.pages} ({pagination.total} total)
           </span>
@@ -275,6 +277,7 @@ export default function AdminFeedback() {
               type="button"
               size="sm"
               variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
             >
@@ -284,6 +287,7 @@ export default function AdminFeedback() {
               type="button"
               size="sm"
               variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               disabled={page >= pagination.pages}
               onClick={() => setPage((p) => p + 1)}
             >

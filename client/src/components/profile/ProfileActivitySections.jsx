@@ -28,7 +28,7 @@ const OVERVIEW_LIMITS = {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const createEmptySection = () => ({
   items: [],
@@ -117,11 +117,11 @@ function SectionSkeleton({ variant }) {
         {[1, 2, 3, 4].map((item) => (
           <div
             key={item}
-            className="overflow-hidden rounded-lg border border-tafera-border bg-tafera-card"
+            className="overflow-hidden rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60"
           >
-            <div className="aspect-square animate-pulse bg-tafera-surface" />
+            <div className="aspect-square animate-pulse bg-[#ECE7DC]" />
             <div className="p-2.5">
-              <div className="h-3 w-3/4 animate-pulse rounded bg-tafera-surface" />
+              <div className="h-3 w-3/4 animate-pulse rounded-full bg-[#E5DFD2]" />
             </div>
           </div>
         ))}
@@ -135,10 +135,10 @@ function SectionSkeleton({ variant }) {
         {[1, 2, 3].map((item) => (
           <div
             key={item}
-            className="rounded-lg border border-tafera-border bg-tafera-card p-4"
+            className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 p-4"
           >
-            <div className="h-3.5 w-3/4 animate-pulse rounded bg-tafera-surface" />
-            <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-tafera-surface" />
+            <div className="h-3.5 w-3/4 animate-pulse rounded-full bg-[#ECE7DC]" />
+            <div className="mt-2.5 h-3 w-1/2 animate-pulse rounded-full bg-[#E5DFD2]" />
           </div>
         ))}
       </div>
@@ -150,11 +150,11 @@ function SectionSkeleton({ variant }) {
       {[1, 2].map((item) => (
         <div
           key={item}
-          className="rounded-lg border border-tafera-border bg-tafera-card p-4"
+          className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 p-4"
         >
-          <div className="h-4 w-5/6 animate-pulse rounded bg-tafera-surface" />
-          <div className="mt-2 h-4 w-2/3 animate-pulse rounded bg-tafera-surface" />
-          <div className="mt-4 h-3 w-1/3 animate-pulse rounded bg-tafera-surface" />
+          <div className="h-4 w-5/6 animate-pulse rounded-full bg-[#ECE7DC]" />
+          <div className="mt-2.5 h-4 w-2/3 animate-pulse rounded-full bg-[#E5DFD2]" />
+          <div className="mt-4 h-3 w-1/3 animate-pulse rounded-full bg-[#E1EFE6]" />
         </div>
       ))}
     </div>
@@ -587,19 +587,19 @@ export default function ProfileActivitySections({
       (section.items.length > previewLimit || Boolean(section.pagination?.hasNextPage))
 
     return (
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-heading text-lg font-bold text-tafera-text sm:text-xl">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-heading text-xl font-semibold text-[#14362B]">
               {title}
             </h2>
             {typeof count === 'number' && (
-              <span className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-card px-2.5 py-0.5 text-xs font-semibold text-tafera-text-muted">
+              <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-xs font-semibold text-[#14362B]">
                 {count}
               </span>
             )}
           </div>
-          {subtitle && <p className="mt-0.5 text-xs text-tafera-text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-xs text-[#4A5550]">{subtitle}</p>}
         </div>
         {hasMoreInOverview && (
           <Button
@@ -607,6 +607,7 @@ export default function ProfileActivitySections({
             variant="outline"
             size="sm"
             onClick={() => setActiveFilter(sectionKey)}
+            className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
           >
             View all {title.toLowerCase()}
           </Button>
@@ -618,7 +619,7 @@ export default function ProfileActivitySections({
   const renderSectionError = (sectionKey) => (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-4 py-3 text-sm text-[#B83B1D]"
     >
       <span>{sections[sectionKey].error}</span>
       <Button
@@ -626,6 +627,7 @@ export default function ProfileActivitySections({
         variant="outline"
         size="sm"
         onClick={() => loadSection(sectionKey, userId, { page: 1, append: false })}
+        className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
       >
         Retry
       </Button>
@@ -644,6 +646,7 @@ export default function ProfileActivitySections({
           size="sm"
           disabled={section.loadingMore}
           onClick={() => loadSection(sectionKey, userId, { page: nextPage, append: true })}
+          className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
         >
           {section.loadingMore ? 'Loading…' : label}
         </Button>
@@ -671,7 +674,7 @@ export default function ProfileActivitySections({
       <div
         role="tablist"
         aria-label="Traveller content"
-        className="flex overflow-x-auto border-b border-tafera-border"
+        className="flex gap-1.5 overflow-x-auto rounded-2xl border border-[#E8E4DA] bg-white p-1.5 shadow-sm"
       >
         {filterTabs.map((tab) => {
           const count = tab === 'All' ? null : getSectionCount(tab)
@@ -686,10 +689,10 @@ export default function ProfileActivitySections({
               aria-selected={selected}
               aria-controls="profile-tab-panel"
               onClick={() => setActiveFilter(tab)}
-              className={`inline-flex min-w-[5.5rem] items-center justify-center gap-1.5 border-b-2 px-4 py-3 text-sm font-semibold transition-colors ${
+              className={`inline-flex min-w-[5.5rem] items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                 selected
-                  ? 'border-tafera-primary text-tafera-primary'
-                  : 'border-transparent text-tafera-text-muted hover:text-tafera-text'
+                  ? 'bg-[#E1EFE6] text-[#14362B]'
+                  : 'text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]'
               }`}
             >
               <span>{tab}</span>
@@ -698,8 +701,8 @@ export default function ProfileActivitySections({
                   aria-hidden="true"
                   className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                     selected
-                      ? 'bg-tafera-accent text-tafera-on-accent'
-                      : 'bg-tafera-surface text-tafera-text-muted'
+                      ? 'bg-[#14362B] text-white'
+                      : 'bg-[#FAF8F3] text-[#4A5550]'
                   }`}
                 >
                   {count}
@@ -714,17 +717,17 @@ export default function ProfileActivitySections({
         role="tabpanel"
         id="profile-tab-panel"
         aria-labelledby={`profile-tab-${activeFilter.toLowerCase()}`}
-        className="space-y-8 py-6"
+        className="space-y-6 py-6"
       >
         {showPosts && (
-          <section aria-label="Posts" className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-6">
+          <section aria-label="Posts" className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-7">
             {renderSectionHeader('Posts', 'Posts', 'Travel notes and stories shared with the community.')}
             {sections.Posts.loading ? (
               <SectionSkeleton variant="Posts" />
             ) : sections.Posts.error ? (
               renderSectionError('Posts')
             ) : visiblePosts.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center text-sm text-tafera-text-muted">
+              <p className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3]/70 px-4 py-8 text-center text-sm text-[#4A5550]">
                 {isOwnProfile
                   ? 'You haven’t shared any posts yet.'
                   : `${profileName} hasn’t shared any posts yet.`}
@@ -742,7 +745,7 @@ export default function ProfileActivitySections({
                     return (
                       <li
                         key={post.id}
-                        className="flex flex-col rounded-lg border border-tafera-border bg-tafera-card p-4 shadow-soft"
+                        className="flex flex-col rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 p-4"
                       >
                         {isEditing ? (
                           <form
@@ -769,21 +772,23 @@ export default function ProfileActivitySections({
                                   busyActionKey === `edit-post-${post.id}` ||
                                   !editingPostContent.trim()
                                 }
+                                className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                               >
                                 {busyActionKey === `edit-post-${post.id}` ? 'Saving…' : 'Save'}
                               </Button>
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 onClick={() => setEditingPostId(null)}
+                                className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                               >
                                 Cancel
                               </Button>
                             </div>
                           </form>
                         ) : (
-                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#14362B]">
                             {post.content}
                           </p>
                         )}
@@ -801,7 +806,7 @@ export default function ProfileActivitySections({
                                     post: { id: post.id, content: post.content },
                                   })
                                 }
-                                className="group block overflow-hidden rounded-md border border-tafera-border bg-tafera-bg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                                className="group block overflow-hidden rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]"
                                 aria-label={`Open photo: ${image.altText || 'Shared travel photo'}`}
                               >
                                 <img
@@ -820,7 +825,7 @@ export default function ProfileActivitySections({
                             {post.location && (
                               <Link
                                 to={`/feed?tab=discover&location=${encodeURIComponent(post.location)}`}
-                                className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-medium text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
                               >
                                 <MapPinIcon className="h-3 w-3 shrink-0" />
                                 <span>{post.location}</span>
@@ -829,7 +834,7 @@ export default function ProfileActivitySections({
                             {post.destination?.slug && (
                               <Link
                                 to={`/destinations/${post.destination.slug}`}
-                                className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                                className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-medium text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
                               >
                                 {post.destination.name}
                               </Link>
@@ -840,13 +845,13 @@ export default function ProfileActivitySections({
                         {postError && (
                           <p
                             role="alert"
-                            className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-tafera-text"
+                            className="mt-3 rounded-xl border border-[#F26744]/30 bg-[#FDECE8] px-3 py-2 text-xs text-[#B83B1D]"
                           >
                             {postError}
                           </p>
                         )}
 
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-tafera-border pt-3 text-xs">
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DA] pt-3 text-xs">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
@@ -860,10 +865,10 @@ export default function ProfileActivitySections({
                                     : 'Like post'
                                   : 'Sign in with a verified email to like posts'
                               }
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                                 isLiked
-                                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                                  : 'border-tafera-border bg-tafera-bg text-tafera-text hover:text-tafera-primary'
+                                  ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+                                  : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B] hover:text-[#14362B]'
                               }`}
                             >
                               <HeartIcon filled={isLiked} />
@@ -882,10 +887,10 @@ export default function ProfileActivitySections({
                                     : 'Save post'
                                   : 'Sign in with a verified email to save posts'
                               }
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                                 isSaved
-                                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                                  : 'border-tafera-border bg-tafera-bg text-tafera-text hover:text-tafera-primary'
+                                  ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+                                  : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B] hover:text-[#14362B]'
                               }`}
                             >
                               <BookmarkIcon filled={isSaved} />
@@ -894,14 +899,14 @@ export default function ProfileActivitySections({
 
                             <Link
                               to={`/social?post=${encodeURIComponent(post.id)}`}
-                              className="ml-1 font-medium text-tafera-primary hover:underline"
+                              className="ml-1 font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                             >
                               View post
                             </Link>
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-tafera-text-muted">
+                            <span className="text-[#4A5550]">
                               {formatShortDate(post.createdAt)}
                             </span>
                             {isOwnProfile && canInteract && !isEditing && (
@@ -910,6 +915,7 @@ export default function ProfileActivitySections({
                                   type="button"
                                   size="sm"
                                   variant="ghost"
+                                  className="rounded-full text-[#14362B] hover:bg-white"
                                   onClick={() => {
                                     setEditingPostId(post.id)
                                     setEditingPostContent(post.content || '')
@@ -921,6 +927,7 @@ export default function ProfileActivitySections({
                                   type="button"
                                   size="sm"
                                   variant="ghost"
+                                  className="rounded-full text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                                   disabled={busyActionKey === `delete-post-${post.id}`}
                                   onClick={() => handleDeletePost(post)}
                                 >
@@ -941,21 +948,21 @@ export default function ProfileActivitySections({
         )}
 
         {showSaved && (
-          <section aria-label="Saved posts" className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-6">
+          <section aria-label="Saved posts" className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-7">
             {renderSectionHeader('Saved', 'Saved', 'Bookmarked travel stories only visible to you.')}
             {sections.Saved.loading ? (
               <SectionSkeleton variant="Posts" />
             ) : sections.Saved.error ? (
               renderSectionError('Saved')
             ) : sections.Saved.items.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center">
-                <p className="text-sm font-medium text-tafera-text">No saved posts yet</p>
-                <p className="mt-1 text-xs text-tafera-text-muted">
+              <div className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3]/70 px-4 py-8 text-center">
+                <p className="text-sm font-semibold text-[#14362B]">No saved posts yet</p>
+                <p className="mt-1 text-xs text-[#4A5550]">
                   Bookmark travel stories from the feed to revisit them here.
                 </p>
                 <Link
                   to="/feed"
-                  className="mt-3 inline-flex items-center rounded-md border border-tafera-border bg-tafera-surface px-3 py-1.5 text-xs font-semibold text-tafera-primary hover:border-tafera-primary"
+                  className="mt-4 inline-flex items-center rounded-full border border-[#E8E4DA] bg-white px-4 py-2 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 >
                   Browse feed
                 </Link>
@@ -970,22 +977,22 @@ export default function ProfileActivitySections({
                     return (
                       <li
                         key={post.id}
-                        className="flex flex-col rounded-lg border border-tafera-border bg-tafera-card p-4 shadow-soft"
+                        className="flex flex-col rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 p-4"
                       >
                         {post.author?.id && (
                           <div className="mb-2 flex items-center justify-between gap-2 text-xs">
                             <Link
                               to={`/users/${post.author.id}`}
-                              className="font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+                              className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                             >
                               {post.author.fullName}
                             </Link>
-                            <span className="text-tafera-text-muted">
+                            <span className="text-[#4A5550]">
                               {formatShortDate(post.createdAt)}
                             </span>
                           </div>
                         )}
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#14362B]">
                           {post.content}
                         </p>
 
@@ -1002,7 +1009,7 @@ export default function ProfileActivitySections({
                                     post: { id: post.id, content: post.content },
                                   })
                                 }
-                                className="group block overflow-hidden rounded-md border border-tafera-border bg-tafera-bg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                                className="group block overflow-hidden rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]"
                                 aria-label={`Open photo: ${image.altText || 'Shared travel photo'}`}
                               >
                                 <img
@@ -1021,7 +1028,7 @@ export default function ProfileActivitySections({
                             {post.location && (
                               <Link
                                 to={`/feed?tab=discover&location=${encodeURIComponent(post.location)}`}
-                                className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-medium text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
                               >
                                 <MapPinIcon className="h-3 w-3 shrink-0" />
                                 <span>{post.location}</span>
@@ -1030,7 +1037,7 @@ export default function ProfileActivitySections({
                             {post.destination?.slug && (
                               <Link
                                 to={`/destinations/${post.destination.slug}`}
-                                className="inline-flex items-center rounded-full border border-tafera-border bg-tafera-surface px-2.5 py-0.5 text-xs font-medium text-tafera-primary hover:border-tafera-primary"
+                                className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-medium text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
                               >
                                 {post.destination.name}
                               </Link>
@@ -1041,13 +1048,13 @@ export default function ProfileActivitySections({
                         {postError && (
                           <p
                             role="alert"
-                            className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-tafera-text"
+                            className="mt-3 rounded-xl border border-[#F26744]/30 bg-[#FDECE8] px-3 py-2 text-xs text-[#B83B1D]"
                           >
                             {postError}
                           </p>
                         )}
 
-                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-tafera-border pt-3 text-xs">
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DA] pt-3 text-xs">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <button
                               type="button"
@@ -1055,10 +1062,10 @@ export default function ProfileActivitySections({
                               disabled={!canInteract || busyActionKey === `like-${post.id}`}
                               aria-pressed={canInteract ? isLiked : undefined}
                               aria-label={isLiked ? 'Unlike post' : 'Like post'}
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                                 isLiked
-                                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                                  : 'border-tafera-border bg-tafera-bg text-tafera-text hover:text-tafera-primary'
+                                  ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+                                  : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B] hover:text-[#14362B]'
                               }`}
                             >
                               <HeartIcon filled={isLiked} />
@@ -1071,7 +1078,7 @@ export default function ProfileActivitySections({
                               disabled={!canInteract || busyActionKey === `save-${post.id}`}
                               aria-pressed="true"
                               aria-label="Remove saved post"
-                              className="inline-flex items-center gap-1 rounded-md border border-tafera-primary bg-tafera-bg px-2 py-1 text-xs font-medium text-tafera-primary transition-colors disabled:cursor-not-allowed disabled:opacity-60"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#14362B]/20 bg-[#E1EFE6] px-2.5 py-1 text-xs font-semibold text-[#14362B] transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                             >
                               <BookmarkIcon filled />
                               <span>Saved</span>
@@ -1079,7 +1086,7 @@ export default function ProfileActivitySections({
 
                             <Link
                               to={`/feed?post=${encodeURIComponent(post.id)}`}
-                              className="ml-1 font-medium text-tafera-primary hover:underline"
+                              className="ml-1 font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                             >
                               View post
                             </Link>
@@ -1096,14 +1103,14 @@ export default function ProfileActivitySections({
         )}
 
         {showMedia && (
-          <section aria-label="Media" className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-6">
+          <section aria-label="Media" className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-7">
             {renderSectionHeader('Media', 'Media', 'Photos shared across travel posts.')}
             {sections.Media.loading ? (
               <SectionSkeleton variant="Media" />
             ) : sections.Media.error ? (
               renderSectionError('Media')
             ) : visibleMedia.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center text-sm text-tafera-text-muted">
+              <p className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3]/70 px-4 py-8 text-center text-sm text-[#4A5550]">
                 {isOwnProfile
                   ? 'Photos shared with posts will appear here. Add a photo when publishing a post in the Social Feed.'
                   : `${profileName} hasn’t shared any photos yet.`}
@@ -1114,15 +1121,15 @@ export default function ProfileActivitySections({
                   {visibleMedia.map((media) => (
                     <li
                       key={media.id}
-                      className="overflow-hidden rounded-lg border border-tafera-border bg-tafera-card shadow-soft"
+                      className="overflow-hidden rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 shadow-sm"
                     >
                       <button
                         type="button"
                         onClick={() => setLightboxMedia(media)}
-                        className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                        className="group block w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]"
                         aria-label={`View media: ${media.altText || media.post?.content || 'Shared travel photo'}`}
                       >
-                        <div className="aspect-square w-full overflow-hidden bg-tafera-bg">
+                        <div className="aspect-square w-full overflow-hidden bg-[#ECE7DC]">
                           <img
                             src={media.imageUrl}
                             alt={media.altText || 'Shared travel photo'}
@@ -1131,7 +1138,7 @@ export default function ProfileActivitySections({
                           />
                         </div>
                         {media.post?.content && (
-                          <p className="line-clamp-2 p-2.5 text-xs text-tafera-text-muted">
+                          <p className="line-clamp-2 p-2.5 text-xs text-[#4A5550]">
                             {media.post.content}
                           </p>
                         )}
@@ -1146,14 +1153,14 @@ export default function ProfileActivitySections({
         )}
 
         {showComments && (
-          <section aria-label="Comments" className="rounded-xl border border-tafera-border bg-tafera-surface p-4 sm:p-6">
+          <section aria-label="Comments" className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-7">
             {renderSectionHeader('Comments', 'Comments', 'Recent replies and conversations on Tafera.')}
             {sections.Comments.loading ? (
               <SectionSkeleton variant="Comments" />
             ) : sections.Comments.error ? (
               renderSectionError('Comments')
             ) : visibleComments.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-tafera-border bg-tafera-card px-4 py-8 text-center text-sm text-tafera-text-muted">
+              <p className="rounded-2xl border border-dashed border-[#E8E4DA] bg-[#FAF8F3]/70 px-4 py-8 text-center text-sm text-[#4A5550]">
                 {isOwnProfile
                   ? 'You haven’t commented on any posts yet.'
                   : `${profileName} hasn’t commented on any posts yet.`}
@@ -1169,7 +1176,7 @@ export default function ProfileActivitySections({
                     return (
                       <li
                         key={comment.id}
-                        className="rounded-lg border border-tafera-border bg-tafera-card p-4 shadow-soft"
+                        className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/60 p-4"
                       >
                         {isEditing ? (
                           <form
@@ -1196,21 +1203,23 @@ export default function ProfileActivitySections({
                                   busyActionKey === `edit-comment-${comment.id}` ||
                                   !editingCommentContent.trim()
                                 }
+                                className="rounded-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                               >
                                 {busyActionKey === `edit-comment-${comment.id}` ? 'Saving…' : 'Save'}
                               </Button>
                               <Button
                                 type="button"
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 onClick={() => setEditingCommentId(null)}
+                                className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                               >
                                 Cancel
                               </Button>
                             </div>
                           </form>
                         ) : (
-                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-tafera-text">
+                          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[#14362B]">
                             {comment.content}
                           </p>
                         )}
@@ -1218,19 +1227,19 @@ export default function ProfileActivitySections({
                         {commentError && (
                           <p
                             role="alert"
-                            className="mt-2 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-tafera-text"
+                            className="mt-2 rounded-xl border border-[#F26744]/30 bg-[#FDECE8] px-3 py-2 text-xs text-[#B83B1D]"
                           >
                             {commentError}
                           </p>
                         )}
 
-                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-tafera-text-muted">
+                        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5550]">
                           <p className="min-w-0 truncate">
                             On:{' '}
                             {parentPostId ? (
                               <Link
                                 to={`/social?post=${encodeURIComponent(parentPostId)}`}
-                                className="font-medium text-tafera-primary hover:underline"
+                                className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                               >
                                 “{comment.post?.content || 'View post'}”
                               </Link>
@@ -1246,6 +1255,7 @@ export default function ProfileActivitySections({
                                 type="button"
                                 size="sm"
                                 variant="ghost"
+                                className="rounded-full text-[#14362B] hover:bg-white"
                                 onClick={() => {
                                   setEditingCommentId(comment.id)
                                   setEditingCommentContent(comment.content || '')
@@ -1257,6 +1267,7 @@ export default function ProfileActivitySections({
                                 type="button"
                                 size="sm"
                                 variant="ghost"
+                                className="rounded-full text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                                 disabled={busyActionKey === `delete-comment-${comment.id}`}
                                 onClick={() => handleDeleteComment(comment)}
                               >
@@ -1278,18 +1289,18 @@ export default function ProfileActivitySections({
 
       {lightboxMedia && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/75 p-4 backdrop-blur-xs"
           onClick={() => setLightboxMedia(null)}
           role="dialog"
           aria-modal="true"
           aria-label="Media preview"
         >
           <div
-            className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-card"
+            className="relative flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-xl"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-tafera-border px-4 py-3">
-              <p className="truncate text-sm font-semibold text-tafera-text">
+            <div className="flex items-center justify-between border-b border-[#E8E4DA] px-5 py-4">
+              <p className="truncate font-heading text-sm font-semibold text-[#14362B]">
                 {lightboxMedia.altText || 'Shared travel photo'}
               </p>
               <Button
@@ -1297,27 +1308,28 @@ export default function ProfileActivitySections({
                 size="sm"
                 variant="outline"
                 onClick={() => setLightboxMedia(null)}
+                className="rounded-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               >
                 Close
               </Button>
             </div>
-            <div className="flex items-center justify-center bg-tafera-bg p-3">
+            <div className="flex items-center justify-center bg-[#FAF8F3] p-4">
               <img
                 src={lightboxMedia.imageUrl}
                 alt={lightboxMedia.altText || 'Shared travel photo'}
-                className="max-h-[65vh] w-auto max-w-full rounded-md object-contain"
+                className="max-h-[65vh] w-auto max-w-full rounded-2xl object-contain"
               />
             </div>
             {lightboxMedia.post && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border px-4 py-3 text-sm">
-                <p className="min-w-0 flex-1 line-clamp-2 text-tafera-text-muted">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DA] px-5 py-3.5 text-sm">
+                <p className="min-w-0 flex-1 line-clamp-2 text-[#4A5550]">
                   {lightboxMedia.post.content}
                 </p>
                 {lightboxMedia.post.id && (
                   <Link
                     to={`/social?post=${encodeURIComponent(lightboxMedia.post.id)}`}
                     onClick={() => setLightboxMedia(null)}
-                    className="shrink-0 font-semibold text-tafera-primary hover:underline"
+                    className="shrink-0 font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
                   >
                     Open post →
                   </Link>

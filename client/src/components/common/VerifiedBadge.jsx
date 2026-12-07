@@ -3,7 +3,7 @@ export function VerifiedUserBadge({ compact = false, className = '' }) {
     <span
       title="NIN and selfie verified Tafera member"
       aria-label="Verified Member"
-      className={`inline-flex items-center gap-1 rounded-full bg-sky-500/15 font-semibold text-sky-700 dark:text-sky-300 ${
+      className={`inline-flex items-center gap-1 rounded-full bg-[#E1EFE6] font-semibold text-[#14362B] ${
         compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs'
       } ${className}`}
     >
@@ -29,7 +29,7 @@ export function VerifiedGuideBadge({ compact = false, className = '' }) {
     <span
       title="Approved Tafera Tour Guide (NIN and selfie verified)"
       aria-label="Verified Tour Guide"
-      className={`inline-flex items-center gap-1 rounded-full bg-emerald-500/15 font-semibold text-emerald-700 dark:text-emerald-300 ${
+      className={`inline-flex items-center gap-1 rounded-full bg-[#14362B] font-semibold text-[#FAF8F3] ${
         compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs'
       } ${className}`}
     >
