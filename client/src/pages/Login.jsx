@@ -93,140 +93,157 @@ export default function Login() {
   const getFieldError = (field) => fieldErrors[field]
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 md:max-w-[460px] md:px-0 lg:py-16">
-      <div className="mb-6 text-center sm:mb-8">
-        <p className="inline-flex rounded-full bg-tafera-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">Welcome back</p>
-        <h1 className="mt-3 text-2xl font-heading font-bold text-tafera-text sm:mt-4 sm:text-4xl">
-          Log in
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-md text-sm text-tafera-text-muted sm:mt-3 sm:text-base">
-          Sign in to your Tafera account to continue.
-        </p>
-      </div>
-
-      {pendingAction && (
-        <div className="mb-6 p-4 rounded-md border border-tafera-border bg-tafera-surface">
-          <p className="text-sm text-tafera-text-muted">
-            You were trying to{' '}
-            <span className="font-semibold text-tafera-text">
-              {pendingAction.actionLabel || pendingAction.action}
-            </span>
-            {pendingAction.entityName && (
-              <span className="font-semibold text-tafera-text">
-                for &quot;{pendingAction.entityName}&quot;
-              </span>
-            )}
-            . Sign in to continue.
+    <section className="w-full bg-[#FAF8F3]">
+      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 md:max-w-[468px] md:px-0 lg:py-16">
+        <div className="mb-6 text-center sm:mb-8">
+          <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+            Welcome back
+          </p>
+          <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
+            Log in
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4A5550] sm:mt-3 sm:text-base">
+            Sign in to your Tafera account to continue.
           </p>
         </div>
-      )}
 
-      {error && (
-        <div className="mb-6 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
-          {error}
-        </div>
-      )}
-
-      <form
-        className="space-y-6 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-10 md:space-y-6 md:p-8 [&_label]:text-sm sm:[&_label]:text-base"
-        onSubmit={handleLogin}
-      >
-        <GoogleAuthButton
-          disabled={loading}
-          redirectTo={safeRedirect}
-          onError={setError}
-        />
-
-        <div className="relative flex items-center" aria-hidden="true">
-          <div className="w-full border-t border-tafera-border" />
-          <span className="shrink-0 bg-tafera-surface px-3 text-xs font-medium uppercase tracking-wider text-tafera-text-muted">
-            or
-          </span>
-          <div className="w-full border-t border-tafera-border" />
-        </div>
-
-        <div>
-          <label htmlFor="email" className="mb-2 block font-medium text-tafera-text">
-            Email address
-          </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            required
-            className={`h-14 w-full rounded-lg border border-tafera-border bg-tafera-card px-4 text-base text-tafera-text placeholder:text-tafera-text-muted focus:ring-2 focus:ring-tafera-primary focus:border-tafera-primary outline-none transition-colors ${
-              getFieldError('email') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''
-            }`}
-            placeholder="you@example.com"
-            aria-invalid={Boolean(getFieldError('email'))}
-            aria-describedby={getFieldError('email') ? 'email-error' : undefined}
-          />
-          {getFieldError('email') && (
-            <p id="email-error" className="mt-1 text-sm text-red-500">
-              {getFieldError('email')}
+        {pendingAction && (
+          <div className="mb-6 rounded-2xl border border-[#E8E4DA] bg-white p-4 shadow-sm">
+            <p className="text-sm leading-relaxed text-[#4A5550]">
+              You were trying to{' '}
+              <span className="font-semibold text-[#14362B]">
+                {pendingAction.actionLabel || pendingAction.action}
+              </span>
+              {pendingAction.entityName && (
+                <span className="font-semibold text-[#14362B]">
+                  {' '}for &quot;{pendingAction.entityName}&quot;
+                </span>
+              )}
+              . Sign in to continue.
             </p>
-          )}
-        </div>
-        <div>
-          <PasswordInput
-            id="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className="h-14 text-base"
-            required
-            placeholder="••••••••"
-            aria-invalid={Boolean(getFieldError('password'))}
-            aria-describedby={getFieldError('password') ? 'password-error' : undefined}
-          />
-          {getFieldError('password') && (
-            <p id="password-error" className="mt-1 text-sm text-red-500">
-              {getFieldError('password')}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="flex cursor-pointer items-center gap-2 text-sm text-tafera-text-muted sm:text-base">
-            <input type="checkbox" className="rounded border-tafera-border text-tafera-primary focus:ring-tafera-primary" />
-            Remember me
-          </label>
-          <Link to="/" className="text-sm text-tafera-primary hover:underline font-medium sm:text-base">
-            Forgot password?
-          </Link>
-        </div>
-        <Button
-          type="submit"
-          variant="primary"
-          className="min-h-14 w-full text-base"
-          disabled={loading}
-        >
-          {loading ? 'Signing in...' : 'Log in'}
-        </Button>
-        <p className="mt-4 text-center text-sm text-tafera-text-muted sm:text-base">
-          Don&apos;t have an account?{' '}
-          <Link
-            to={buildAuthLinkWithRedirect('/register', safeRedirect)}
-            className="font-medium text-tafera-primary hover:underline"
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]"
           >
-            Create an account
-          </Link>
-        </p>
-      </form>
+            {error}
+          </div>
+        )}
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 text-xs text-tafera-text-muted">
-          <Link to="/privacy" className="transition-colors hover:text-tafera-primary hover:underline">
-            Privacy Policy
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/terms" className="transition-colors hover:text-tafera-primary hover:underline">
-            Terms of Service
+        <form
+          className="space-y-6 rounded-2xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:rounded-3xl sm:p-10 md:space-y-6 [&_label]:text-sm sm:[&_label]:text-base"
+          onSubmit={handleLogin}
+        >
+          <GoogleAuthButton
+            disabled={loading}
+            redirectTo={safeRedirect}
+            onError={setError}
+          />
+
+          <div className="relative flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-[#E8E4DA]" />
+            <span className="shrink-0 bg-white px-3 text-xs font-medium uppercase tracking-widest text-[#4A5550]/80">
+              or
+            </span>
+            <div className="w-full border-t border-[#E8E4DA]" />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="mb-2 block font-medium text-[#14362B]">
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              className={`h-14 w-full rounded-xl border border-[#E8E4DA] bg-white px-4 text-base text-[#14362B] placeholder:text-[#4A5550]/60 outline-none transition-colors focus:border-[#14362B] focus:ring-2 focus:ring-[#14362B]/15 ${
+                getFieldError('email') ? 'border-[#DF5633] focus:border-[#DF5633] focus:ring-[#F26744]/20' : ''
+              }`}
+              placeholder="you@example.com"
+              aria-invalid={Boolean(getFieldError('email'))}
+              aria-describedby={getFieldError('email') ? 'email-error' : undefined}
+            />
+            {getFieldError('email') && (
+              <p id="email-error" className="mt-1.5 text-sm text-[#C84A2A]">
+                {getFieldError('email')}
+              </p>
+            )}
+          </div>
+          <div>
+            <PasswordInput
+              id="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              className={`h-14 text-base ${
+                getFieldError('password') ? 'border-[#DF5633] focus:border-[#DF5633] focus:ring-[#F26744]/20' : ''
+              }`}
+              required
+              placeholder="••••••••"
+              aria-invalid={Boolean(getFieldError('password'))}
+              aria-describedby={getFieldError('password') ? 'password-error' : undefined}
+            />
+            {getFieldError('password') && (
+              <p id="password-error" className="mt-1.5 text-sm text-[#C84A2A]">
+                {getFieldError('password')}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-[#4A5550] sm:text-base">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-[#E8E4DA] accent-[#14362B] focus:ring-[#14362B]"
+              />
+              Remember me
+            </label>
+            <Link to="/" className="text-sm font-medium text-[#14362B] transition-colors hover:text-[#F26744] hover:underline sm:text-base">
+              Forgot password?
+            </Link>
+          </div>
+          <Button
+            type="submit"
+            variant="accent"
+            className="min-h-14 w-full rounded-full bg-[#F26744] text-base font-semibold text-white shadow-sm hover:bg-[#DF5633]"
+            disabled={loading}
+          >
+            {loading ? 'Signing in...' : 'Log in'}
+          </Button>
+          <p className="mt-4 text-center text-sm text-[#4A5550] sm:text-base">
+            Don&apos;t have an account?{' '}
+            <Link
+              to={buildAuthLinkWithRedirect('/register', safeRedirect)}
+              className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
+        </form>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-xs text-[#4A5550]">
+            <Link to="/privacy" className="transition-colors hover:text-[#14362B] hover:underline">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms" className="transition-colors hover:text-[#14362B] hover:underline">
+              Terms of Service
+            </Link>
+          </div>
+          <Link to="/">
+            <Button
+              variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+            >
+              Back to home
+            </Button>
           </Link>
         </div>
-        <Link to="/">
-          <Button variant="ghost">Back to home</Button>
-        </Link>
       </div>
-    </div>
+    </section>
   )
 }

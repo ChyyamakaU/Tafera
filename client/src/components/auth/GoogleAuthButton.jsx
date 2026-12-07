@@ -27,7 +27,7 @@ export default function GoogleAuthButton({
       type="button"
       onClick={handleClick}
       disabled={disabled || submitting}
-      className="flex min-h-14 w-full items-center justify-center gap-3 rounded-lg border border-tafera-border bg-tafera-card px-4 text-base font-medium text-tafera-text transition-colors hover:bg-tafera-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:cursor-not-allowed disabled:opacity-60"
+      className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border border-[#E8E4DA] bg-white px-5 text-base font-medium text-[#14362B] shadow-sm transition-all hover:border-[#14362B]/30 hover:bg-[#FAF8F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:cursor-not-allowed disabled:opacity-60"
     >
       <svg
         className="h-5 w-5 shrink-0"

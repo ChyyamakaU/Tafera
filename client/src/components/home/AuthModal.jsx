@@ -47,27 +47,32 @@ export default function SignInModal({
       {isOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-[#14362B]/45 backdrop-blur-sm z-50"
             onClick={handleClose}
             aria-hidden="true"
           />
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="signin-modal-title"
           >
             <div
-              className="relative w-full max-w-md mx-4 sm:mx-6 lg:mx-8"
+              className="relative w-full max-w-md"
             >
-              <div className="bg-tafera-card rounded-lg border border-tafera-border p-6 shadow-lg">
-                <div className="flex items-start justify-between mb-4">
-                  <h2 id="signin-modal-title" className="text-lg font-heading font-bold text-tafera-text">
-                    Sign in to {actionLabel}
-                  </h2>
+              <div className="rounded-3xl border border-[#E8E4DA] bg-white p-7 shadow-xl sm:p-8">
+                <div className="mb-4 flex items-start justify-between gap-4">
+                  <div>
+                    <span className="mb-2.5 inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 font-nav text-[11px] font-semibold uppercase tracking-widest text-[#14362B]">
+                      Tafera community
+                    </span>
+                    <h2 id="signin-modal-title" className="font-heading text-xl font-semibold tracking-tight text-[#14362B] sm:text-2xl">
+                      Sign in to {actionLabel}
+                    </h2>
+                  </div>
                   <button
                     onClick={handleClose}
-                    className="rounded-md text-tafera-text-muted hover:text-tafera-text transition-colors focus:outline-none"
+                    className="rounded-full p-1.5 text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
                     aria-label="Close"
                   >
                     <svg
@@ -76,7 +81,6 @@ export default function SignInModal({
                       viewBox="0 0 24 24"
                       strokeWidth="1.5"
                       stroke="currentColor"
-                      fill="none"
                       aria-hidden="true"
                     >
                       <path
@@ -87,7 +91,7 @@ export default function SignInModal({
                     </svg>
                   </button>
                 </div>
-                <p className="text-sm text-tafera-text-muted mb-6">
+                <p className="mb-6 text-sm leading-relaxed text-[#4A5550]">
                   {action === 'join' &&
                     `Sign in to request to join this trip. The organiser reviews every request.`}
                   {action === 'create_trip' &&
@@ -100,27 +104,27 @@ export default function SignInModal({
                 <div className="flex flex-col gap-3">
                   <button
                     onClick={handleSignIn}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-tafera-accent text-tafera-on-accent font-semibold text-sm transition-colors hover:bg-tafera-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-accent"
+                    className="w-full flex items-center justify-center gap-2 rounded-full bg-[#F26744] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F26744]"
                   >
                     Sign in
                   </button>
                   <button
                     onClick={handleRegister}
-                    className="w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-tafera-border bg-tafera-bg text-tafera-text font-medium text-sm transition-colors hover:bg-tafera-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                    className="w-full flex items-center justify-center gap-2 rounded-full border border-[#E8E4DA] bg-white px-5 py-3 text-sm font-medium text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
                   >
                     Create an account
                   </button>
                 </div>
-                <p className="mt-6 text-xs text-tafera-text-muted text-center">
+                <p className="mt-6 text-center text-xs text-[#4A5550]">
                   Already have an account?{' '}
                   <button
                     onClick={handleSignIn}
-                    className="font-medium text-tafera-primary hover:underline"
+                    className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
                   >
                     Sign in here
                   </button>
                 </p>
-                <p className="mt-4 text-xs text-tafera-text-muted text-center max-w-md mx-auto leading-relaxed">
+                <p className="mx-auto mt-4 max-w-md text-center text-xs leading-relaxed text-[#4A5550]/80">
                   Signing in requires a session cookie. After you sign in, you
                   will be returned to this page so you can complete your action.
                 </p>

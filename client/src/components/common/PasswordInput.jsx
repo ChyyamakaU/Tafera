@@ -24,13 +24,13 @@ export default function PasswordInput({
     setVisible((prev) => !prev)
   }
 
-  const inputClassName = `w-full px-4 py-2 rounded-lg border border-tafera-border bg-tafera-card text-tafera-text placeholder:text-tafera-text-muted focus:ring-2 focus:ring-tafera-primary focus:border-tafera-primary outline-none transition-colors pr-12 ${className}`
+  const inputClassName = `w-full px-4 py-2 rounded-xl border border-[#E8E4DA] bg-white text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:ring-2 focus:ring-[#14362B]/15 outline-none transition-colors pr-12 ${className}`
 
   return (
     <div className="w-full">
       <label
         htmlFor={id}
-        className="mb-2 block text-sm font-medium text-tafera-text"
+        className="mb-2 block text-sm font-medium text-[#14362B]"
       >
         {label}
       </label>
@@ -54,7 +54,7 @@ export default function PasswordInput({
           onClick={toggleVisibility}
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-tafera-text-muted hover:text-tafera-text focus:outline-none focus:ring-2 focus:ring-tafera-primary focus:ring-offset-2 transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#4A5550] hover:text-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/20 transition-colors"
         >
         {visible ? (
           <svg

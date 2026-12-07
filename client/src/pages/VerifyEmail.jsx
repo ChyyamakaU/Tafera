@@ -98,87 +98,123 @@ export default function VerifyEmail() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-md md:px-0">
-        <div className="text-center">
-          <h2 className="text-2xl font-heading font-bold text-tafera-text">
-            Verifying email...
-          </h2>
-          <p className="mt-2 text-tafera-text-muted">
-            Please wait while we verify your email address.
-          </p>
+      <section className="w-full bg-[#FAF8F3]">
+        <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-[468px] md:px-0">
+          <div className="rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm sm:p-10">
+            <div
+              aria-hidden="true"
+              className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#E8E4DA] border-t-[#14362B]"
+            />
+            <h2 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+              Verifying email...
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
+              Please wait while we verify your email address.
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
     )
   }
 
   if (verified) {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-md md:px-0">
-        <div className="text-center">
-          <h2 className="text-2xl font-heading font-bold text-tafera-text">
-            Email verified!
-          </h2>
-          <p className="mt-2 text-tafera-text-muted">
-            Your email address has been verified. You can now access all features.
-          </p>
-          <div className="mt-6 flex justify-center">
-            <Link to="/">
-              <Button variant="primary">Go to home</Button>
-            </Link>
+      <section className="w-full bg-[#FAF8F3]">
+        <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-[468px] md:px-0">
+          <div className="rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm sm:p-10">
+            <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              Confirmed
+            </span>
+            <h2 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+              Email verified!
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
+              Your email address has been verified. You can now access all features.
+            </p>
+            <div className="mt-7 flex justify-center">
+              <Link to="/">
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-7 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Go to home
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-md md:px-0">
-      <div className="text-center">
-        <h2 className="text-2xl font-heading font-bold text-tafera-text">
-          Verify email
-        </h2>
+    <section className="w-full bg-[#FAF8F3]">
+      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-16 sm:px-6 md:max-w-[468px] md:px-0">
+        <div className="rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm sm:p-10">
+          <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+            Email verification
+          </span>
+          <h2 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+            Verify email
+          </h2>
 
-        {error && (
-          <div className="mb-6 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
-            {error}
-          </div>
-        )}
-
-        {resendMessage && (
-          <div
-            role={resendMessage.type === 'success' ? 'status' : 'alert'}
-            className={`mb-6 p-3 rounded-md border text-sm text-tafera-text ${resendMessage.type === 'success' ? 'bg-tafera-primary/10 border-tafera-primary/30' : 'bg-red-500/10 border-red-500/30'}`}
-          >
-            {resendMessage.text}
-          </div>
-        )}
-
-        {!error && (
-          <p className="mt-2 text-tafera-text-muted">
-            Couldn't verify your email address. The link may be invalid or
-            expired.
-          </p>
-        )}
-
-        <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-          {isAuthenticated ? (
-            <Button
-              onClick={handleResend}
-              disabled={resendLoading}
-              variant="primary"
-            >
-              {resendLoading ? 'Sending...' : 'Resend verification email'}
-            </Button>
-          ) : (
-            <Link asChild to="/login" className="w-full sm:w-auto">
-              <Button variant="ghost">Sign in</Button>
-            </Link>
+          {error && (
+            <div className="mt-5 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]">
+              {error}
+            </div>
           )}
-          <Link asChild to="/">
-            <Button variant="ghost">Back to home</Button>
-          </Link>
+
+          {resendMessage && (
+            <div
+              role={resendMessage.type === 'success' ? 'status' : 'alert'}
+              className={`mt-5 rounded-2xl border px-4 py-3 text-sm ${
+                resendMessage.type === 'success'
+                  ? 'border-[#14362B]/15 bg-[#E1EFE6] text-[#14362B]'
+                  : 'border-[#F26744]/30 bg-[#FEF2EE] text-[#9A2F16]'
+              }`}
+            >
+              {resendMessage.text}
+            </div>
+          )}
+
+          {!error && (
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550]">
+              Couldn&apos;t verify your email address. The link may be invalid or
+              expired.
+            </p>
+          )}
+
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            {isAuthenticated ? (
+              <Button
+                onClick={handleResend}
+                disabled={resendLoading}
+                variant="accent"
+                className="w-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633] sm:w-auto"
+              >
+                {resendLoading ? 'Sending...' : 'Resend verification email'}
+              </Button>
+            ) : (
+              <Link to="/login" className="w-full sm:w-auto">
+                <Button
+                  variant="accent"
+                  className="w-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633] sm:w-auto"
+                >
+                  Sign in
+                </Button>
+              </Link>
+            )}
+            <Link to="/" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                className="w-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white sm:w-auto"
+              >
+                Back to home
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }

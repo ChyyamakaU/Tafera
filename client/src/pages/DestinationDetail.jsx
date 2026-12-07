@@ -105,12 +105,12 @@ export default function DestinationDetail() {
       contributor?.id === user?.id || user?.role === 'admin'
     )
     return (
-      <article key={image.id} className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-surface shadow-soft">
-        <button type="button" onClick={() => openLightbox(image)} className="block aspect-[4/3] w-full overflow-hidden bg-tafera-bg text-left" aria-label={`View photo: ${image.caption || destination.name}`}>
+      <article key={image.id} className="group overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md">
+        <button type="button" onClick={() => openLightbox(image)} className="block aspect-[4/3] w-full overflow-hidden bg-[#FAF8F3] text-left" aria-label={`View photo: ${image.caption || destination.name}`}>
           <img
             src={image.imageUrl}
             alt={image.caption || image.altText || destination.name}
-            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
             onError={(event) => {
               event.currentTarget.src = '/Tafera logo.svg'
@@ -118,25 +118,25 @@ export default function DestinationDetail() {
             }}
           />
         </button>
-        <div className="p-4">
-          {image.caption && <p className="mb-3 text-sm leading-relaxed text-tafera-text">{image.caption}</p>}
-          <div className="flex items-center gap-2.5">
+        <div className="p-5">
+          {image.caption && <p className="mb-3.5 text-sm leading-relaxed text-[#4A5550]">{image.caption}</p>}
+          <div className="flex items-center gap-2.5 border-t border-[#F0ECE3] pt-3">
             {contributor?.profileImage ? (
-              <img src={contributor.profileImage} alt="" className="h-8 w-8 rounded-full object-cover" />
+              <img src={contributor.profileImage} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-[#E8E4DA]" />
             ) : (
-              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary">
+              <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]">
                 {(contributor?.fullName || 'T').slice(0, 1).toUpperCase()}
               </span>
             )}
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-tafera-text">
+              <p className="truncate text-xs font-semibold text-[#14362B]">
                 {ownContribution ? 'You' : contributor?.fullName || 'Tafera traveller'}
-                {ownContribution && <span className="ml-1 rounded-full bg-tafera-primary/10 px-2 py-0.5 text-[10px] font-medium text-tafera-primary">Your photo</span>}
+                {ownContribution && <span className="ml-1.5 rounded-full bg-[#E1EFE6] px-2 py-0.5 text-[10px] font-semibold text-[#14362B]">Your photo</span>}
               </p>
-              <p className="text-xs text-tafera-text-muted">{formatUploadDate(image.uploadedAt)}</p>
+              <p className="text-xs text-[#4A5550]">{formatUploadDate(image.uploadedAt)}</p>
             </div>
             {canDelete && (
-              <button type="button" onClick={() => removePhoto(image)} disabled={deletingImageId === image.id} className="rounded-md px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-500/10 disabled:opacity-50" aria-label={`Delete photo ${image.caption || ''}`}>
+              <button type="button" onClick={() => removePhoto(image)} disabled={deletingImageId === image.id} className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#C84A2A] transition-colors hover:bg-[#FEF2EE] disabled:opacity-50" aria-label={`Delete photo ${image.caption || ''}`}>
                 {deletingImageId === image.id ? 'Removing…' : 'Delete'}
               </button>
             )}
@@ -158,12 +158,17 @@ export default function DestinationDetail() {
 
   if (loading) {
     return (
-      <section className="py-16">
-<div className="app-container">
-          <div className="flex items-center justify-center py-24">
-            <div
-              className="w-full max-w-lg h-64 rounded-md border border-tafera-border bg-tafera-surface animate-pulse"
-            />
+      <section className="min-h-svh bg-[#FAF8F3] py-12 sm:py-16">
+        <div className="app-container">
+          <div className="mb-8 h-4 w-36 animate-pulse rounded-full bg-[#ECE7DC]" />
+          <div className="grid grid-cols-1 gap-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm lg:grid-cols-12 sm:p-8">
+            <div className="aspect-video animate-pulse rounded-2xl bg-[#ECE7DC] lg:col-span-7" />
+            <div className="space-y-4 lg:col-span-5">
+              <div className="h-6 w-32 animate-pulse rounded-full bg-[#E1EFE6]" />
+              <div className="h-10 w-4/5 animate-pulse rounded bg-[#E5DFD2]" />
+              <div className="h-4 w-1/2 animate-pulse rounded bg-[#ECE7DC]" />
+              <div className="h-24 w-full animate-pulse rounded-xl bg-[#F4F0E8]" />
+            </div>
           </div>
         </div>
       </section>
@@ -172,15 +177,15 @@ export default function DestinationDetail() {
 
   if (error || !destination) {
     return (
-      <section className="py-16">
-<div className="app-container">
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <p className="text-tafera-text-muted mb-6">
+      <section className="min-h-svh bg-[#FAF8F3] py-16">
+        <div className="app-container">
+          <div className="mx-auto max-w-xl rounded-3xl border border-[#E8E4DA] bg-white px-8 py-16 text-center shadow-sm">
+            <p className="mb-6 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               {error || 'Destination not found.'}
             </p>
             <Link
               to="/destinations"
-              className="font-medium text-tafera-accent hover:underline transition-colors"
+              className="inline-flex items-center justify-center rounded-full bg-[#F26744] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
             >
               Browse all destinations &rarr;
             </Link>
@@ -191,11 +196,11 @@ export default function DestinationDetail() {
   }
 
   return (
-    <section className="bg-tafera-bg min-h-svh">
-<div className="app-container py-8">
+    <section className="min-h-svh bg-[#FAF8F3]">
+      <div className="app-container py-8 sm:py-12">
         <Link
           to="/destinations"
-          className="inline-flex items-center gap-1.5 text-sm font-nav text-tafera-text-muted hover:text-tafera-accent transition-colors mb-8"
+          className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DA] bg-white px-4 py-2 text-sm font-nav font-medium text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
         >
           <span>←</span> Back to destinations
         </Link>
@@ -204,17 +209,15 @@ export default function DestinationDetail() {
           <CitySafetyBanner state={destination.state} className="mb-6" />
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left column: cover image and thumbnail gallery */}
+        <div className="grid grid-cols-1 gap-8 rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:p-8 lg:grid-cols-12 lg:items-start">
+          {/* Left column: cover image */}
           <div className="lg:col-span-7">
-            <div
-              className="aspect-video overflow-hidden rounded-md border border-tafera-border bg-tafera-surface relative mb-6"
-            >
+            <div className="relative aspect-video overflow-hidden rounded-2xl border border-[#E8E4DA] bg-[#14362B]">
               {coverImage ? (
                 <img
                   src={coverImage.imageUrl}
                   alt={coverImage.altText || destination.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                   loading="lazy"
                   onError={(e) => {
                     e.target.src = '/Tafera logo.svg'
@@ -222,42 +225,67 @@ export default function DestinationDetail() {
                   }}
                 />
               ) : (
-                <div className="w-full h-full bg-tafera-surface flex items-center justify-center">
-                  <span className="text-tafera-text-muted text-sm">
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-[#14362B] via-[#215241] to-[#6E9883]">
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/12 text-[#FAF8F3]/90 ring-1 ring-white/25"
+                  >
+                    <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                      <circle cx="12" cy="11" r="2.25" />
+                    </svg>
+                  </span>
+                  <span className="text-sm font-medium text-[#FAF8F3]/85">
                     No image available
                   </span>
                 </div>
               )}
+              {destination.featured && (
+                <span className="absolute left-4 top-4 rounded-full bg-[#F26744] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white shadow-sm">
+                  Featured
+                </span>
+              )}
             </div>
-
           </div>
 
-          {/* Right column: content */}
-          <div className="lg:col-span-5 flex flex-col">
-            <h1
-              className="text-2xl sm:text-4xl font-heading font-bold text-tafera-text mb-2 leading-tight"
-            >
+          {/* Right column: editorial content */}
+          <div className="flex flex-col lg:col-span-5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {destination.state && (
+                <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3.5 py-1 font-nav text-xs font-semibold uppercase tracking-wider text-[#14362B]">
+                  {destination.state}
+                </span>
+              )}
+              {destination.country && (
+                <span className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-1 font-nav text-xs font-medium text-[#4A5550]">
+                  {destination.country}
+                </span>
+              )}
+            </div>
+
+            <h1 className="font-heading text-3xl font-semibold leading-tight tracking-tight text-[#14362B] sm:text-4xl">
               {destination.name}
             </h1>
-            <p className="text-sm font-nav text-tafera-text-muted mb-4">
+            <p className="mt-2 text-sm font-nav text-[#4A5550]">
               {destination.location
                 ? destination.location
                 : destination.state
                   ? `${destination.state}, ${destination.country}`
                   : destination.country}
             </p>
+
             {destination.creator && (
-              <div className="mb-5 flex items-center gap-2.5 text-sm text-tafera-text-muted">
+              <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-3 text-sm text-[#4A5550]">
                 {destination.creator.profileImage ? (
                   <img
                     src={destination.creator.profileImage}
                     alt={destination.creator.fullName || 'Contributor'}
-                    className="h-8 w-8 rounded-full border border-tafera-border object-cover"
+                    className="h-9 w-9 rounded-full object-cover ring-1 ring-[#E8E4DA]"
                   />
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
                   >
                     {(destination.creator.fullName || 'T').slice(0, 1).toUpperCase()}
                   </span>
@@ -267,28 +295,42 @@ export default function DestinationDetail() {
                   {destination.creator.id ? (
                     <Link
                       to={`/users/${destination.creator.id}`}
-                      className="font-semibold text-tafera-text hover:text-tafera-primary"
+                      className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744]"
                     >
                       {destination.creator.fullName}
                     </Link>
                   ) : (
-                    <span className="font-semibold text-tafera-text">
+                    <span className="font-semibold text-[#14362B]">
                       {destination.creator.fullName}
                     </span>
                   )}
                 </span>
               </div>
             )}
-            <div className="mb-8 leading-relaxed text-tafera-text font-body">
+
+            <div className="mt-6 border-t border-[#E8E4DA] pt-5 font-body leading-relaxed text-[#4A5550]">
               {destination.description}
             </div>
-            <div className="mb-5 flex flex-wrap gap-3">
-              <a href="#destination-gallery" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary">Browse traveller photos</a>
-              {canContribute && <a href="#destination-photo" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-tafera-primary px-4 py-2 text-sm font-semibold text-tafera-on-primary hover:bg-tafera-primary/90">Upload photos</a>}
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              {canContribute && (
+                <a
+                  href="#destination-photo"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#F26744] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
+                >
+                  Upload photos
+                </a>
+              )}
+              <a
+                href="#destination-gallery"
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#E8E4DA] bg-white px-5 py-2.5 text-sm font-semibold text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              >
+                Browse traveller photos
+              </a>
               {(destination.isOwner || (user?.id && destination.creator?.id === user.id)) && (
                 <Link
                   to={`/my-destinations/${destination.slug}`}
-                  className="inline-flex min-h-10 items-center justify-center rounded-lg border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-semibold text-tafera-primary hover:bg-tafera-surface"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#14362B]/20 bg-[#FAF8F3] px-5 py-2.5 text-sm font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
                 >
                   Manage in My Destinations
                 </Link>
@@ -297,44 +339,58 @@ export default function DestinationDetail() {
             <Link
               to="/destinations"
               onClick={() => navigate('/destinations')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md border border-tafera-border bg-tafera-card text-tafera-text font-nav font-medium hover:bg-tafera-surface hover:text-tafera-primary transition-colors"
+              className="mt-4 inline-flex items-center justify-center gap-2 rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-5 py-2.5 font-nav text-sm font-medium text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             >
               Back to destinations
             </Link>
           </div>
         </div>
 
-        <section id="destination-gallery" className="mt-12 border-t border-tafera-border pt-9" aria-labelledby="destination-gallery-title">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <section id="destination-gallery" className="mt-14 border-t border-[#E8E4DA] pt-10" aria-labelledby="destination-gallery-title">
+          <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">Traveller gallery</p>
-              <h2 id="destination-gallery-title" className="mt-1 text-2xl font-heading font-bold text-tafera-text sm:text-3xl">
+              <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+                Traveller gallery
+              </p>
+              <h2 id="destination-gallery-title" className="mt-3 font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
                 Photos from {destination.name}
               </h2>
-              <p className="mt-2 text-sm text-tafera-text-muted">Discover moments shared by travellers who have been here.</p>
+              <p className="mt-2 text-sm text-[#4A5550]">Discover moments shared by travellers who have been here.</p>
             </div>
-            <span className="text-sm text-tafera-text-muted">{images.length} {images.length === 1 ? 'photo' : 'photos'}</span>
+            <span className="inline-flex w-fit items-center rounded-full border border-[#E8E4DA] bg-white px-3.5 py-1 text-xs font-semibold text-[#14362B]">
+              {images.length} {images.length === 1 ? 'photo' : 'photos'}
+            </span>
           </div>
 
-          {galleryError && <p role="alert" className="mb-4 rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-tafera-text">{galleryError}</p>}
-          {gallerySuccess && <p role="status" className="mb-4 rounded-lg border border-tafera-primary/30 bg-tafera-primary/10 px-4 py-3 text-sm text-tafera-text">{gallerySuccess}</p>}
+          {galleryError && (
+            <p role="alert" className="mb-5 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]">
+              {galleryError}
+            </p>
+          )}
+          {gallerySuccess && (
+            <p role="status" className="mb-5 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-3 text-sm text-[#14362B]">
+              {gallerySuccess}
+            </p>
+          )}
 
           {canContribute ? (
-            <form onSubmit={submitPhoto} className="mb-9 grid gap-4 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:grid-cols-[1fr_1.2fr_auto] sm:items-end sm:p-6">
-              <div>
-                <label htmlFor="destination-photo" className="mb-2 block text-sm font-semibold text-tafera-text">Upload a photo</label>
+            <form onSubmit={submitPhoto} className="mb-10 grid gap-5 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:grid-cols-[1.1fr_1.2fr_auto] sm:items-end sm:p-7">
+              <div className="rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-4 transition-colors hover:border-[#14362B]/35">
+                <label htmlFor="destination-photo" className="mb-2 block text-sm font-semibold text-[#14362B]">Upload a photo</label>
                 <input
                   id="destination-photo"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   required
                   onChange={(event) => setPhotoFile(event.target.files?.[0] || null)}
-                  className="block w-full text-sm text-tafera-text file:mr-3 file:rounded-lg file:border file:border-tafera-border file:bg-tafera-card file:px-4 file:py-2.5 file:font-semibold file:text-tafera-text hover:file:bg-tafera-bg"
+                  className="block w-full text-sm text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#14362B] file:transition-colors hover:file:border-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
                 />
-                <p className="mt-1 text-xs text-tafera-text-muted">JPEG, PNG or WebP · up to 5 MB</p>
+                <p className="mt-2 text-xs text-[#4A5550]">JPEG, PNG or WebP · up to 5 MB</p>
               </div>
               <div>
-                <label htmlFor="destination-photo-caption" className="mb-2 block text-sm font-semibold text-tafera-text">Caption <span className="font-normal text-tafera-text-muted">(optional)</span></label>
+                <label htmlFor="destination-photo-caption" className="mb-2 block text-sm font-semibold text-[#14362B]">
+                  Caption <span className="font-normal text-[#4A5550]">(optional)</span>
+                </label>
                 <input
                   id="destination-photo-caption"
                   type="text"
@@ -342,37 +398,52 @@ export default function DestinationDetail() {
                   value={caption}
                   onChange={(event) => setCaption(event.target.value)}
                   placeholder="e.g., Canopy walkway views at Lekki or misty sunrise over Obudu plateau"
-                  className="h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
+                  className="h-12 w-full rounded-xl border border-[#E8E4DA] bg-white px-4 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
                 />
               </div>
-              <button type="submit" disabled={!photoFile || uploading} className="min-h-11 rounded-lg bg-tafera-primary px-5 py-2.5 text-sm font-semibold text-tafera-on-primary transition-colors hover:bg-tafera-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+              <button
+                type="submit"
+                disabled={!photoFile || uploading}
+                className="min-h-12 rounded-full bg-[#F26744] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] disabled:cursor-not-allowed disabled:opacity-50"
+              >
                 {uploading ? 'Uploading…' : 'Upload photo'}
               </button>
             </form>
           ) : (
-            <div className="mb-9 flex flex-col gap-3 rounded-2xl border border-tafera-border bg-tafera-surface p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-              <p className="text-sm text-tafera-text-muted">Have a photo from this destination? Sign in to share it with other travellers.</p>
-              <Link to="/login" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-tafera-primary px-4 py-2 text-sm font-semibold text-tafera-on-primary hover:bg-tafera-primary/90">Sign in to contribute</Link>
+            <div className="mb-10 flex flex-col gap-4 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
+              <p className="text-sm leading-relaxed text-[#4A5550]">
+                Have a photo from this destination? Sign in to share it with other travellers.
+              </p>
+              <Link
+                to="/login"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#F26744] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
+              >
+                Sign in to contribute
+              </Link>
             </div>
           )}
 
           {isAuthenticated && myImages.length > 0 && (
-            <div className="mb-9">
-              <h3 className="mb-4 text-lg font-heading font-semibold text-tafera-text">Your contributions <span className="text-sm font-normal text-tafera-text-muted">({myImages.length})</span></h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mb-10">
+              <h3 className="mb-4 font-heading text-xl font-semibold text-[#14362B]">
+                Your contributions <span className="text-sm font-normal text-[#4A5550]">({myImages.length})</span>
+              </h3>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {myImages.map((image) => renderGalleryImage(image, true))}
               </div>
             </div>
           )}
 
           <div>
-            {isAuthenticated && myImages.length > 0 && <h3 className="mb-4 text-lg font-heading font-semibold text-tafera-text">Community photos</h3>}
+            {isAuthenticated && myImages.length > 0 && (
+              <h3 className="mb-4 font-heading text-xl font-semibold text-[#14362B]">Community photos</h3>
+            )}
             {communityImages.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-tafera-border px-5 py-8 text-center text-sm text-tafera-text-muted">
+              <p className="rounded-3xl border border-dashed border-[#D8D2C5] bg-white px-6 py-10 text-center text-sm text-[#4A5550]">
                 {images.length === 0 ? 'No traveller photos yet. Be the first to share a moment from here.' : 'You are the first to share a photo here.'}
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {communityImages.map((image) => renderGalleryImage(image, false))}
               </div>
             )}
@@ -383,24 +454,24 @@ export default function DestinationDetail() {
       {/* Lightbox for gallery images */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/90 p-4 backdrop-blur-sm"
           onClick={closeLightbox}
           role="dialog"
           aria-modal="true"
         >
           <div
-            className="relative max-w-4xl max-h-[90vh] flex flex-col items-center"
+            className="relative flex max-h-[90vh] max-w-4xl flex-col items-center"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={closeLightbox}
-              className="absolute top-4 right-4 text-white hover:text-tafera-accent transition-colors"
+              className="absolute right-3 top-3 rounded-full bg-[#14362B]/70 p-2 text-[#FAF8F3] transition-colors hover:bg-[#F26744] hover:text-white"
               aria-label="Close"
             >
               <svg
-                className="w-6 h-6"
+                className="h-5 w-5"
                 viewBox="0 0 24 24"
-                strokeWidth="1.5"
+                strokeWidth="1.75"
                 stroke="currentColor"
                 fill="none"
                 aria-hidden="true"
@@ -415,14 +486,14 @@ export default function DestinationDetail() {
             <img
               src={lightboxImage.imageUrl}
               alt={lightboxImage.altText || destination.name}
-              className="max-w-full max-h-[80vh] object-contain rounded-md border border-white/20"
+              className="max-h-[80vh] max-w-full rounded-2xl border border-white/20 object-contain shadow-xl"
               loading="lazy"
               onError={(e) => {
                 e.target.src = '/Tafera logo.svg'
                 e.target.alt = 'Image unavailable'
               }}
             />
-            <p className="mt-4 text-sm text-tafera-text-muted">
+            <p className="mt-4 text-sm text-[#FAF8F3]/85">
               {lightboxImage.altText || destination.name}
             </p>
           </div>

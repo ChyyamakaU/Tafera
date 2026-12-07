@@ -108,17 +108,17 @@ export default function Destinations() {
   }
 
   return (
-    <section className="bg-tafera-bg py-10 sm:py-14">
+    <section className="bg-[#FAF8F3] py-12 sm:py-16">
       <div className="app-container">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
               Community discovery
             </p>
-            <h1 className="mt-1 text-2xl font-heading font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl lg:text-5xl">
               Explore Destinations
             </h1>
-            <p className="mt-2.5 text-sm text-tafera-text-muted sm:mt-3 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               Discover real places shared by Tafera travellers — from Obudu Mountain Resort
               and Lekki Conservation Centre to Yankari Game Reserve and Idanre Hills.
             </p>
@@ -126,11 +126,21 @@ export default function Destinations() {
           <div>
             {isAuthenticated ? (
               <Link to="/my-destinations">
-                <Button>Contribute a destination</Button>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-6 py-2.5 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Contribute a destination
+                </Button>
               </Link>
             ) : (
               <Link to="/login">
-                <Button variant="outline">Sign in to contribute</Button>
+                <Button
+                  variant="outline"
+                  className="border-[#E8E4DA] bg-white px-6 py-2.5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  Sign in to contribute
+                </Button>
               </Link>
             )}
           </div>
@@ -138,30 +148,30 @@ export default function Destinations() {
 
         <form
           onSubmit={submitSearch}
-          className="mb-9 grid gap-3 rounded-2xl border border-tafera-border bg-tafera-surface p-4 sm:grid-cols-[1.4fr_0.9fr_1fr_0.9fr_auto] sm:items-end sm:p-5"
+          className="mb-10 grid gap-3.5 rounded-2xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:grid-cols-[1.4fr_0.9fr_1fr_0.9fr_auto] sm:items-end sm:p-6"
           aria-label="Search destinations"
         >
-          <label className="block text-sm font-semibold text-tafera-text">
+          <label className="block text-sm font-semibold text-[#14362B]">
             Destination or location
             <input
               type="search"
               value={form.q}
               onChange={(event) => setForm((current) => ({ ...current, q: event.target.value }))}
               placeholder="Obudu Mountain Resort, waterfalls, Yankari…"
-              className="mt-1.5 h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm font-normal text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 text-sm font-normal text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
             />
           </label>
-          <label className="block text-sm font-semibold text-tafera-text">
+          <label className="block text-sm font-semibold text-[#14362B]">
             Country
             <input
               type="text"
               value={form.country}
               onChange={(event) => setForm((current) => ({ ...current, country: event.target.value }))}
               placeholder="Nigeria"
-              className="mt-1.5 h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm font-normal text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 text-sm font-normal text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
             />
           </label>
-          <label className="block text-sm font-semibold text-tafera-text">
+          <label className="block text-sm font-semibold text-[#14362B]">
             State or region
             <input
               type="text"
@@ -169,7 +179,7 @@ export default function Destinations() {
               value={form.state}
               onChange={(event) => setForm((current) => ({ ...current, state: event.target.value }))}
               placeholder="Cross River, Lagos, Bauchi…"
-              className="mt-1.5 h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm font-normal text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 text-sm font-normal text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
             />
             <datalist id="explore-nigerian-states">
               {NIGERIAN_STATES.map((stateName) => (
@@ -177,12 +187,12 @@ export default function Destinations() {
               ))}
             </datalist>
           </label>
-          <label className="block text-sm font-semibold text-tafera-text">
+          <label className="block text-sm font-semibold text-[#14362B]">
             Sort by
             <select
               value={form.sort}
               onChange={(event) => setForm((current) => ({ ...current, sort: event.target.value }))}
-              className="mt-1.5 h-11 w-full rounded-lg border border-tafera-border bg-tafera-card px-3 text-sm font-normal text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
+              className="mt-1.5 h-11 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 text-sm font-normal text-[#14362B] transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
             >
               <option value="featured">Featured &amp; newest</option>
               <option value="createdAt">Newest first</option>
@@ -192,7 +202,7 @@ export default function Destinations() {
           <div className="flex gap-2">
             <button
               type="submit"
-              className="min-h-11 flex-1 rounded-lg bg-tafera-primary px-4 py-2 text-sm font-semibold text-tafera-on-primary transition-colors hover:bg-tafera-primary/90"
+              className="min-h-11 flex-1 rounded-full bg-[#F26744] px-5 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633]"
             >
               Search
             </button>
@@ -200,7 +210,7 @@ export default function Destinations() {
               <button
                 type="button"
                 onClick={clearFilters}
-                className="min-h-11 rounded-lg border border-tafera-border bg-tafera-card px-3 py-2 text-sm font-semibold text-tafera-text hover:bg-tafera-surface"
+                className="min-h-11 rounded-full border border-[#E8E4DA] bg-white px-4 py-2 text-sm font-medium text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
               >
                 Clear
               </button>
@@ -209,58 +219,72 @@ export default function Destinations() {
         </form>
 
         {error ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="mb-5 text-tafera-text-muted">{error}</p>
+          <div className="mx-auto max-w-xl rounded-3xl border border-[#F26744]/30 bg-white px-8 py-14 text-center shadow-sm">
+            <p className="mb-5 text-sm leading-relaxed text-[#9A2F16] sm:text-base">{error}</p>
             <button
               type="button"
               onClick={retry}
-              className="rounded-lg border border-tafera-border bg-tafera-card px-5 py-2.5 text-sm font-semibold text-tafera-text hover:bg-tafera-surface"
+              className="rounded-full border border-[#E8E4DA] bg-white px-6 py-2.5 text-sm font-semibold text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
             >
               Try again
             </button>
           </div>
         ) : loading ? (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading destinations">
+          <div className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading destinations">
             {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div key={item} className="overflow-hidden rounded-xl border border-tafera-border bg-tafera-surface">
-                <div className="aspect-[4/3] animate-pulse bg-tafera-border/50" />
-                <div className="space-y-2 p-4">
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-tafera-border/50" />
-                  <div className="h-3 w-1/2 animate-pulse rounded bg-tafera-border/50" />
+              <div key={item} className="overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm">
+                <div className="aspect-[4/3] animate-pulse bg-[#ECE7DC]" />
+                <div className="space-y-3 p-6">
+                  <div className="h-4 w-1/3 animate-pulse rounded-full bg-[#E1EFE6]" />
+                  <div className="h-5 w-3/4 animate-pulse rounded bg-[#E5DFD2]" />
+                  <div className="h-3.5 w-1/2 animate-pulse rounded bg-[#ECE7DC]" />
+                  <div className="flex items-center gap-2.5 pt-3">
+                    <div className="h-8 w-8 animate-pulse rounded-full bg-[#E1EFE6]" />
+                    <div className="h-3.5 w-2/5 animate-pulse rounded bg-[#ECE7DC]" />
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : destinations.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-16 text-center">
-            <h2 className="text-xl font-heading font-bold text-tafera-text">
+          <div className="mx-auto max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white px-8 py-16 text-center shadow-sm">
+            <span
+              aria-hidden="true"
+              className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+            >
+              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               {hasActiveFilters ? 'No destinations match your search' : 'No destinations shared yet'}
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-tafera-text-muted">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#4A5550] sm:text-base">
               {hasActiveFilters
                 ? 'Try another place like Erin Ijesha Waterfalls, Zuma Rock, or Bauchi State, or clear your filters.'
                 : 'Be the first traveller to share a Nigerian destination — like Obudu Mountain Resort, Lekki Conservation Centre, or Idanre Hills.'}
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               {hasActiveFilters ? (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="rounded-lg border border-tafera-border bg-tafera-card px-5 py-2.5 text-sm font-semibold text-tafera-text hover:bg-tafera-surface"
+                  className="rounded-full border border-[#E8E4DA] bg-white px-6 py-2.5 text-sm font-semibold text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 >
                   Clear filters
                 </button>
               ) : isAuthenticated ? (
                 <Link
                   to="/my-destinations"
-                  className="rounded-lg bg-tafera-primary px-5 py-2.5 text-sm font-semibold text-tafera-on-primary hover:bg-tafera-primary/90"
+                  className="rounded-full bg-[#F26744] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
                 >
                   Contribute a destination
                 </Link>
               ) : (
                 <Link
                   to="/login"
-                  className="rounded-lg bg-tafera-primary px-5 py-2.5 text-sm font-semibold text-tafera-on-primary hover:bg-tafera-primary/90"
+                  className="rounded-full bg-[#F26744] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
                 >
                   Sign in to contribute
                 </Link>
@@ -269,80 +293,109 @@ export default function Destinations() {
           </div>
         ) : (
           <>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-tafera-text-muted">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-[#4A5550]">
                 {pagination?.total ?? destinations.length}{' '}
                 {(pagination?.total ?? destinations.length) === 1 ? 'destination' : 'destinations'}
               </p>
               {pagination?.totalPages > 1 && (
-                <p className="text-sm text-tafera-text-muted">
+                <p className="text-sm text-[#4A5550]">
                   Page {pagination.page} of {pagination.totalPages}
                 </p>
               )}
             </div>
 
-            <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {destinations.map((destination) => {
+            <ul className="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3">
+              {destinations.map((destination, index) => {
                 const creator = destination.creator
                 const sharedDate = formatDate(destination.createdAt)
+                const regionBadge = destination.state || destination.country
                 return (
                   <li key={destination.id}>
-                    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-tafera-border bg-tafera-card shadow-soft transition-colors hover:border-tafera-primary/40">
+                    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md">
                       <Link
                         to={`/destinations/${destination.slug}`}
-                        className="relative block aspect-[4/3] overflow-hidden bg-tafera-surface"
+                        className="relative block aspect-[4/3] overflow-hidden bg-[#14362B]"
                         aria-label={`Explore ${destination.name}`}
                       >
                         {destination.coverImage?.imageUrl ? (
-                          <img
-                            src={destination.coverImage.imageUrl}
-                            alt={destination.coverImage.altText || destination.name}
-                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy"
-                            onError={(event) => {
-                              event.currentTarget.src = '/Tafera logo.svg'
-                              event.currentTarget.alt = 'Image unavailable'
-                            }}
-                          />
+                          <>
+                            <img
+                              src={destination.coverImage.imageUrl}
+                              alt={destination.coverImage.altText || destination.name}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              loading="lazy"
+                              onError={(event) => {
+                                event.currentTarget.src = '/Tafera logo.svg'
+                                event.currentTarget.alt = 'Image unavailable'
+                              }}
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#14362B]/40 via-[#14362B]/10 to-transparent"
+                            />
+                          </>
                         ) : (
-                          <div className="flex h-full items-center justify-center text-sm text-tafera-text-muted">
-                            No cover photo yet
+                          <div
+                            className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br ${
+                              index % 2 === 0
+                                ? 'from-[#14362B] via-[#215241] to-[#6E9883]'
+                                : 'from-[#14362B] via-[#7A4435] to-[#DF6B4B]'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/12 text-[#FAF8F3]/90 ring-1 ring-white/25 transition-transform duration-500 group-hover:scale-105"
+                            >
+                              <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z" />
+                                <circle cx="12" cy="11" r="2.25" />
+                              </svg>
+                            </span>
+                            <span className="text-xs font-medium tracking-wide text-[#FAF8F3]/80">
+                              No cover photo yet
+                            </span>
                           </div>
                         )}
                         {destination.featured && (
-                          <span className="absolute left-3 top-3 rounded-full bg-tafera-accent px-2.5 py-0.5 text-[11px] font-semibold text-tafera-on-accent shadow-sm">
+                          <span className="absolute left-4 top-4 rounded-full bg-[#F26744] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white shadow-sm">
                             Featured
                           </span>
                         )}
                       </Link>
-                      <div className="flex flex-1 flex-col p-4 sm:p-5">
-                        <h2 className="font-heading text-lg font-bold text-tafera-text">
+                      <div className="flex flex-1 flex-col p-6">
+                        {regionBadge && (
+                          <span className="mb-2.5 inline-flex w-fit items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#14362B]">
+                            {regionBadge}
+                          </span>
+                        )}
+                        <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
                           <Link
                             to={`/destinations/${destination.slug}`}
-                            className="transition-colors hover:text-tafera-primary"
+                            className="text-[#14362B] transition-colors group-hover:text-[#F26744]"
                           >
                             {destination.name}
                           </Link>
                         </h2>
-                        <p className="mt-0.5 text-sm text-tafera-text-muted">
+                        <p className="mt-1 text-sm text-[#4A5550]">
                           {destinationLocation(destination)}
                         </p>
                         {destination.description && (
-                          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-tafera-text">
+                          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#4A5550]">
                             {destination.description}
                           </p>
                         )}
-                        <div className="mt-auto flex items-center gap-2.5 border-t border-tafera-border/60 pt-4">
+                        <div className="mt-auto flex items-center gap-2.5 border-t border-[#F0ECE3] pt-4">
                           {creator?.profileImage ? (
                             <img
                               src={creator.profileImage}
                               alt={creator.fullName || 'Contributor'}
-                              className="h-8 w-8 rounded-full border border-tafera-border object-cover"
+                              className="h-8 w-8 rounded-full object-cover ring-1 ring-[#E8E4DA]"
                             />
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
                             >
                               {creatorInitial(creator)}
                             </span>
@@ -352,19 +405,19 @@ export default function Destinations() {
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Link
                                   to={`/users/${creator.id}`}
-                                  className="block truncate text-xs font-semibold text-tafera-text hover:text-tafera-primary"
+                                  className="block truncate text-xs font-semibold text-[#14362B] hover:text-[#F26744]"
                                 >
                                   {creator.fullName || 'Tafera traveller'}
                                 </Link>
                                 <VerifiedBadges user={creator} compact />
                               </div>
                             ) : (
-                              <p className="truncate text-xs font-semibold text-tafera-text">
+                              <p className="truncate text-xs font-semibold text-[#14362B]">
                                 Tafera Community
                               </p>
                             )}
                             {sharedDate && (
-                              <p className="text-xs text-tafera-text-muted">
+                              <p className="text-xs text-[#4A5550]">
                                 {sharedDate}
                               </p>
                             )}
@@ -378,23 +431,23 @@ export default function Destinations() {
             </ul>
 
             {pagination && pagination.totalPages > 1 && (
-              <div className="mt-10 flex items-center justify-between gap-4" aria-label="Pagination">
+              <div className="mt-12 flex items-center justify-between gap-4" aria-label="Pagination">
                 <button
                   type="button"
                   onClick={() => setPage((current) => Math.max(current - 1, 1))}
                   disabled={!pagination.hasPreviousPage}
-                  className="rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:bg-tafera-surface disabled:pointer-events-none disabled:opacity-50"
+                  className="rounded-full border border-[#E8E4DA] bg-white px-5 py-2.5 text-sm font-medium text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white disabled:pointer-events-none disabled:opacity-50"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-tafera-text-muted">
+                <span className="text-sm font-medium text-[#4A5550]">
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPage((current) => Math.min(current + 1, pagination.totalPages))}
                   disabled={!pagination.hasNextPage}
-                  className="rounded-md border border-tafera-border bg-tafera-card px-4 py-2 text-sm font-medium text-tafera-text transition-colors hover:bg-tafera-surface disabled:pointer-events-none disabled:opacity-50"
+                  className="rounded-full border border-[#E8E4DA] bg-white px-5 py-2.5 text-sm font-medium text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white disabled:pointer-events-none disabled:opacity-50"
                 >
                   Next
                 </button>

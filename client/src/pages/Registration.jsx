@@ -132,282 +132,308 @@ export default function Registration() {
 
   if (registrationComplete) {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 md:max-w-[460px] md:px-0">
-        <div className="text-center">
-          <h2 className="text-2xl font-heading font-bold text-tafera-text">
-            Account created!
-          </h2>
-          <p className="mt-2 text-tafera-text-muted">
-            Your account has been created. Please verify your email address to
-            access all features.
-          </p>
-          <p className="mt-2 text-sm text-tafera-text-muted">
-            {emailVerificationSent ? (
-              <>
-                Verification email sent to{' '}
-                <span className="font-semibold text-tafera-text">
-                  {form.email.trim().toLowerCase()}
-                </span>.
-              </>
-            ) : (
-              'Your account was created, but we could not send the verification email.'
-            )}
+      <section className="w-full bg-[#FAF8F3]">
+        <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-12 sm:px-6 sm:py-16 md:max-w-[480px] md:px-0">
+          <div className="rounded-3xl border border-[#E8E4DA] bg-white p-8 text-center shadow-sm sm:p-10">
+            <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              Welcome to Tafera
+            </span>
+            <h2 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+              Account created!
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
+              Your account has been created. Please verify your email address to
+              access all features.
             </p>
-          {!emailVerificationSent && (
-            <div className="mt-4 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
-              You can request another verification email below.
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550]">
+              {emailVerificationSent ? (
+                <>
+                  Verification email sent to{' '}
+                  <span className="font-semibold text-[#14362B]">
+                    {form.email.trim().toLowerCase()}
+                  </span>.
+                </>
+              ) : (
+                'Your account was created, but we could not send the verification email.'
+              )}
+            </p>
+            {!emailVerificationSent && (
+              <div className="mt-5 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]">
+                You can request another verification email below.
+              </div>
+            )}
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]"
+              >
+                {error}
+              </div>
+            )}
+            {resendMessage && (
+              <div
+                role={resendMessage.type === 'success' ? 'status' : 'alert'}
+                className={`mt-5 rounded-2xl border px-4 py-3 text-sm ${
+                  resendMessage.type === 'success'
+                    ? 'border-[#14362B]/15 bg-[#E1EFE6] text-[#14362B]'
+                    : 'border-[#F26744]/30 bg-[#FEF2EE] text-[#9A2F16]'
+                }`}
+              >
+                {resendMessage.text}
+              </div>
+            )}
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button
+                onClick={async () => {
+                  setLoading(true)
+                  setError(null)
+                  setResendMessage(null)
+                  try {
+                    const result = await authResendVerification()
+                    setResendMessage({
+                      type: 'success',
+                      text: result.sent
+                        ? 'Verification email sent. Check your inbox.'
+                        : 'Your email address is already verified.',
+                    })
+                  } catch (err) {
+                    setResendMessage({
+                      type: 'error',
+                      text: getErrorMessage(err),
+                    })
+                  }
+                  setLoading(false)
+                }}
+                disabled={loading}
+                variant="outline"
+                className="w-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white sm:w-auto"
+              >
+                {loading ? 'Sending...' : 'Resend verification email'}
+              </Button>
+              <Button
+                variant="accent"
+                className="w-full bg-[#F26744] text-white hover:bg-[#DF5633] sm:w-auto"
+                onClick={() => {
+                  if (pendingAction) clearPendingAction()
+                  navigate(
+                    safeRedirect ||
+                      getSafeRedirectPath(pendingAction?.returnTo) ||
+                      '/',
+                  )
+                }}
+              >
+                {safeRedirect || pendingAction ? 'Continue' : 'Continue to home'}
+              </Button>
             </div>
-          )}
-          {error && (
-            <div className="mt-4 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
-              {error}
-            </div>
-          )}
-          {resendMessage && (
-            <div
-              role={resendMessage.type === 'success' ? 'status' : 'alert'}
-              className={`mt-4 p-3 rounded-md border text-sm text-tafera-text ${resendMessage.type === 'success' ? 'bg-tafera-primary/10 border-tafera-primary/30' : 'bg-red-500/10 border-red-500/30'}`}
-            >
-              {resendMessage.text}
-            </div>
-          )}
-          <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
-            <Button
-              onClick={async () => {
-                setLoading(true)
-                setError(null)
-                setResendMessage(null)
-                try {
-                  const result = await authResendVerification()
-                  setResendMessage({
-                    type: 'success',
-                    text: result.sent
-                      ? 'Verification email sent. Check your inbox.'
-                      : 'Your email address is already verified.',
-                  })
-                } catch (err) {
-                  setResendMessage({
-                    type: 'error',
-                    text: getErrorMessage(err),
-                  })
-                }
-                setLoading(false)
-              }}
-              disabled={loading}
-              variant="outline"
-              className="w-full sm:w-auto"
-            >
-              {loading ? 'Sending...' : 'Resend verification email'}
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full sm:w-auto"
-              onClick={() => {
-                if (pendingAction) clearPendingAction()
-                navigate(
-                  safeRedirect ||
-                    getSafeRedirectPath(pendingAction?.returnTo) ||
-                    '/',
-                )
-              }}
-            >
-              {safeRedirect || pendingAction ? 'Continue' : 'Continue to home'}
-            </Button>
           </div>
         </div>
-      </div>
+      </section>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 md:max-w-[460px] md:px-0 lg:py-16">
-      <div className="mb-6 text-center sm:mb-8">
-        <p className="inline-flex rounded-full bg-tafera-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">Join the community</p>
-        <h1 className="mt-3 text-2xl font-heading font-bold text-tafera-text sm:mt-4 sm:text-4xl">
-          Create an account
-        </h1>
-        <p className="mx-auto mt-2.5 max-w-md text-sm text-tafera-text-muted sm:mt-3 sm:text-base">
-          Join Tafera and start planning your journeys.
-        </p>
-      </div>
-
-      {error && (
-        <div className="mb-6 p-3 rounded-md bg-red-500/10 border border-red-500/30 text-tafera-text text-sm">
-          {error}
-        </div>
-      )}
-
-      <form
-        className="space-y-6 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-10 md:space-y-6 md:p-8 [&_label]:text-sm sm:[&_label]:text-base"
-        onSubmit={handleSubmit}
-      >
-        <GoogleAuthButton
-          disabled={loading}
-          redirectTo={safeRedirect}
-          onError={setError}
-        />
-
-        <div className="relative flex items-center" aria-hidden="true">
-          <div className="w-full border-t border-tafera-border" />
-          <span className="shrink-0 bg-tafera-surface px-3 text-xs font-medium uppercase tracking-wider text-tafera-text-muted">
-            or
-          </span>
-          <div className="w-full border-t border-tafera-border" />
+    <section className="w-full bg-[#FAF8F3]">
+      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 md:max-w-[468px] md:px-0 lg:py-16">
+        <div className="mb-6 text-center sm:mb-8">
+          <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+            Join the community
+          </p>
+          <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
+            Create an account
+          </h1>
+          <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4A5550] sm:mt-3 sm:text-base">
+            Join Tafera and start planning your journeys.
+          </p>
         </div>
 
-        <div>
-          <label htmlFor="fullName" className="mb-2 block font-medium text-tafera-text">
-            Full name
-          </label>
-          <input
-            id="fullName"
-            type="text"
-            autoComplete="name"
-            required
-            value={form.fullName}
-            onChange={handleChange('fullName')}
-            className={`h-14 w-full rounded-lg border border-tafera-border bg-tafera-card px-4 text-base text-tafera-text placeholder:text-tafera-text-muted focus:ring-2 focus:ring-tafera-primary focus:border-tafera-primary outline-none transition-colors ${
-              getFieldError('fullName') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''
-            }`}
-            placeholder="Ada Lovelace"
-            aria-invalid={Boolean(getFieldError('fullName'))}
-            aria-describedby={getFieldError('fullName') ? 'fullName-error' : undefined}
-          />
-          {getFieldError('fullName') && (
-            <p id="fullName-error" className="mt-1 text-sm text-red-500">
-              {getFieldError('fullName')}
-            </p>
-          )}
-        </div>
-        <div>
-          <label htmlFor="email" className="mb-2 block font-medium text-tafera-text">
-            Email address
-          </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={form.email}
-            onChange={handleChange('email')}
-            className={`h-14 w-full rounded-lg border border-tafera-border bg-tafera-card px-4 text-base text-tafera-text placeholder:text-tafera-text-muted focus:ring-2 focus:ring-tafera-primary focus:border-tafera-primary outline-none transition-colors ${
-              getFieldError('email') ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : ''
-            }`}
-            placeholder="you@example.com"
-            aria-invalid={Boolean(getFieldError('email'))}
-            aria-describedby={getFieldError('email') ? 'email-error' : undefined}
-          />
-          {getFieldError('email') && (
-            <p id="email-error" className="mt-1 text-sm text-red-500">
-              {getFieldError('email')}
-            </p>
-          )}
-        </div>
-        <div>
-          <PasswordInput
-            id="password"
-            value={form.password}
-            onChange={handleChange('password')}
-            autoComplete="new-password"
-            className="h-14 text-base"
-            required
-            placeholder="••••••••"
-            label="Password"
-            aria-invalid={Boolean(getFieldError('password'))}
-            aria-describedby={getFieldError('password') ? 'password-error' : undefined}
-          />
-          {getFieldError('password') && (
-            <p id="password-error" className="mt-1 text-sm text-red-500">
-              {getFieldError('password')}
-            </p>
-          )}
-        </div>
-        <div>
-          <label
-            htmlFor="acceptedTerms"
-            className="flex cursor-pointer items-start gap-3 text-sm text-tafera-text-muted"
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]"
           >
-            <input
-              id="acceptedTerms"
-              type="checkbox"
-              required
-              checked={acceptedTerms}
-              onChange={(e) => {
-                setAcceptedTerms(e.target.checked)
-                setError(null)
-                setFieldErrors((current) => {
-                  if (!current.acceptedTerms) return current
-                  const next = { ...current }
-                  delete next.acceptedTerms
-                  return next
-                })
-              }}
-              aria-invalid={Boolean(getFieldError('acceptedTerms'))}
-              aria-describedby={
-                getFieldError('acceptedTerms') ? 'acceptedTerms-error' : undefined
-              }
-              className="mt-1 h-4 w-4 shrink-0 rounded border-tafera-border accent-tafera-primary focus:ring-2 focus:ring-tafera-primary"
-            />
-            <span className="text-sm leading-relaxed">
-              I agree to the{' '}
-              <Link
-                to="/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-tafera-primary hover:underline"
-              >
-                Terms of Service
-              </Link>{' '}
-              and{' '}
-              <Link
-                to="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-tafera-primary hover:underline"
-              >
-                Privacy Policy
-              </Link>
-            </span>
-          </label>
-          {getFieldError('acceptedTerms') && (
-            <p id="acceptedTerms-error" role="alert" className="mt-1.5 text-sm text-red-500">
-              {getFieldError('acceptedTerms')}
-            </p>
-          )}
-        </div>
-        <Button
-          type="submit"
-          variant="primary"
-          className="min-h-14 w-full text-base"
-          disabled={loading}
+            {error}
+          </div>
+        )}
+
+        <form
+          className="space-y-6 rounded-2xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:rounded-3xl sm:p-10 md:space-y-6 [&_label]:text-sm sm:[&_label]:text-base"
+          onSubmit={handleSubmit}
         >
-          {loading ? 'Creating account...' : 'Create account'}
-        </Button>
-        <p className="mt-4 text-sm text-center text-tafera-text-muted">
-          Already have an account?{' '}
-          <Link
-            to={buildAuthLinkWithRedirect('/login', safeRedirect)}
-            className="font-medium text-tafera-primary hover:underline"
-          >
-            Log in
-          </Link>
-        </p>
-      </form>
+          <GoogleAuthButton
+            disabled={loading}
+            redirectTo={safeRedirect}
+            onError={setError}
+          />
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 sm:mt-10">
-        <div className="flex items-center gap-3 text-xs text-tafera-text-muted">
-          <Link to="/privacy" className="transition-colors hover:text-tafera-primary hover:underline">
-            Privacy Policy
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/terms" className="transition-colors hover:text-tafera-primary hover:underline">
-            Terms of Service
+          <div className="relative flex items-center" aria-hidden="true">
+            <div className="w-full border-t border-[#E8E4DA]" />
+            <span className="shrink-0 bg-white px-3 text-xs font-medium uppercase tracking-widest text-[#4A5550]/80">
+              or
+            </span>
+            <div className="w-full border-t border-[#E8E4DA]" />
+          </div>
+
+          <div>
+            <label htmlFor="fullName" className="mb-2 block font-medium text-[#14362B]">
+              Full name
+            </label>
+            <input
+              id="fullName"
+              type="text"
+              autoComplete="name"
+              required
+              value={form.fullName}
+              onChange={handleChange('fullName')}
+              className={`h-14 w-full rounded-xl border border-[#E8E4DA] bg-white px-4 text-base text-[#14362B] placeholder:text-[#4A5550]/60 outline-none transition-colors focus:border-[#14362B] focus:ring-2 focus:ring-[#14362B]/15 ${
+                getFieldError('fullName') ? 'border-[#DF5633] focus:border-[#DF5633] focus:ring-[#F26744]/20' : ''
+              }`}
+              placeholder="Ada Lovelace"
+              aria-invalid={Boolean(getFieldError('fullName'))}
+              aria-describedby={getFieldError('fullName') ? 'fullName-error' : undefined}
+            />
+            {getFieldError('fullName') && (
+              <p id="fullName-error" className="mt-1.5 text-sm text-[#C84A2A]">
+                {getFieldError('fullName')}
+              </p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="email" className="mb-2 block font-medium text-[#14362B]">
+              Email address
+            </label>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={form.email}
+              onChange={handleChange('email')}
+              className={`h-14 w-full rounded-xl border border-[#E8E4DA] bg-white px-4 text-base text-[#14362B] placeholder:text-[#4A5550]/60 outline-none transition-colors focus:border-[#14362B] focus:ring-2 focus:ring-[#14362B]/15 ${
+                getFieldError('email') ? 'border-[#DF5633] focus:border-[#DF5633] focus:ring-[#F26744]/20' : ''
+              }`}
+              placeholder="you@example.com"
+              aria-invalid={Boolean(getFieldError('email'))}
+              aria-describedby={getFieldError('email') ? 'email-error' : undefined}
+            />
+            {getFieldError('email') && (
+              <p id="email-error" className="mt-1.5 text-sm text-[#C84A2A]">
+                {getFieldError('email')}
+              </p>
+            )}
+          </div>
+          <div>
+            <PasswordInput
+              id="password"
+              value={form.password}
+              onChange={handleChange('password')}
+              autoComplete="new-password"
+              className={`h-14 text-base ${
+                getFieldError('password') ? 'border-[#DF5633] focus:border-[#DF5633] focus:ring-[#F26744]/20' : ''
+              }`}
+              required
+              placeholder="••••••••"
+              label="Password"
+              aria-invalid={Boolean(getFieldError('password'))}
+              aria-describedby={getFieldError('password') ? 'password-error' : undefined}
+            />
+            {getFieldError('password') && (
+              <p id="password-error" className="mt-1.5 text-sm text-[#C84A2A]">
+                {getFieldError('password')}
+              </p>
+            )}
+          </div>
+          <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/75 p-4">
+            <label
+              htmlFor="acceptedTerms"
+              className="flex cursor-pointer items-start gap-3 text-sm text-[#4A5550]"
+            >
+              <input
+                id="acceptedTerms"
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => {
+                  setAcceptedTerms(e.target.checked)
+                  setError(null)
+                  setFieldErrors((current) => {
+                    if (!current.acceptedTerms) return current
+                    const next = { ...current }
+                    delete next.acceptedTerms
+                    return next
+                  })
+                }}
+                aria-invalid={Boolean(getFieldError('acceptedTerms'))}
+                aria-describedby={
+                  getFieldError('acceptedTerms') ? 'acceptedTerms-error' : undefined
+                }
+                className="mt-1 h-4 w-4 shrink-0 rounded border-[#E8E4DA] accent-[#14362B] focus:ring-2 focus:ring-[#14362B]"
+              />
+              <span className="text-sm leading-relaxed">
+                I agree to the{' '}
+                <Link
+                  to="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                >
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link
+                  to="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                >
+                  Privacy Policy
+                </Link>
+              </span>
+            </label>
+            {getFieldError('acceptedTerms') && (
+              <p id="acceptedTerms-error" role="alert" className="mt-2 text-sm text-[#C84A2A]">
+                {getFieldError('acceptedTerms')}
+              </p>
+            )}
+          </div>
+          <Button
+            type="submit"
+            variant="accent"
+            className="min-h-14 w-full rounded-full bg-[#F26744] text-base font-semibold text-white shadow-sm hover:bg-[#DF5633]"
+            disabled={loading}
+          >
+            {loading ? 'Creating account...' : 'Create account'}
+          </Button>
+          <p className="mt-4 text-center text-sm text-[#4A5550]">
+            Already have an account?{' '}
+            <Link
+              to={buildAuthLinkWithRedirect('/login', safeRedirect)}
+              className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+            >
+              Log in
+            </Link>
+          </p>
+        </form>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 sm:mt-10">
+          <div className="flex items-center gap-3 text-xs text-[#4A5550]">
+            <Link to="/privacy" className="transition-colors hover:text-[#14362B] hover:underline">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms" className="transition-colors hover:text-[#14362B] hover:underline">
+              Terms of Service
+            </Link>
+          </div>
+          <Link to="/">
+            <Button
+              variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+            >
+              Back to home
+            </Button>
           </Link>
         </div>
-        <Link to="/">
-          <Button variant="ghost">Back to home</Button>
-        </Link>
       </div>
-    </div>
+    </section>
   )
 }

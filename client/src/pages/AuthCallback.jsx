@@ -164,24 +164,26 @@ export default function AuthCallback() {
 
   if (status === 'loading') {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[460px] flex-col justify-center px-4 py-12 text-center">
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-2xl border border-tafera-border bg-tafera-surface p-8 shadow-soft"
-        >
+      <section className="w-full bg-[#FAF8F3]">
+        <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[468px] flex-col justify-center px-4 py-12 text-center">
           <div
-            aria-hidden="true"
-            className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-tafera-border border-t-tafera-primary"
-          />
-          <h1 className="mt-5 font-heading text-xl font-bold text-tafera-text">
-            Signing you in with Google...
-          </h1>
-          <p className="mt-2 text-sm text-tafera-text-muted">
-            Please wait while we verify your account and set up your Tafera session.
-          </p>
+            role="status"
+            aria-live="polite"
+            className="rounded-3xl border border-[#E8E4DA] bg-white p-8 shadow-sm sm:p-10"
+          >
+            <div
+              aria-hidden="true"
+              className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#E8E4DA] border-t-[#14362B]"
+            />
+            <h1 className="mt-5 font-heading text-xl font-semibold tracking-tight text-[#14362B] sm:text-2xl">
+              Signing you in with Google...
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
+              Please wait while we verify your account and set up your Tafera session.
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
     )
   }
 
@@ -190,159 +192,172 @@ export default function AuthCallback() {
     const initials = displayName.slice(0, 1).toUpperCase()
 
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[460px] flex-col justify-center px-4 py-10">
-        <div className="mb-6 text-center">
-          <p className="inline-flex rounded-full bg-tafera-primary/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
-            One last step
-          </p>
-          <h1 className="mt-3 font-heading text-2xl font-bold text-tafera-text sm:text-3xl">
-            Complete your Tafera account
-          </h1>
-          <p className="mt-2 text-sm text-tafera-text-muted">
-            Review and accept our legal terms to finish creating your account with Google.
-          </p>
-        </div>
+      <section className="w-full bg-[#FAF8F3]">
+        <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[468px] flex-col justify-center px-4 py-10">
+          <div className="mb-6 text-center">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              One last step
+            </p>
+            <h1 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+              Complete your Tafera account
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#4A5550]">
+              Review and accept our legal terms to finish creating your account with Google.
+            </p>
+          </div>
 
-        <div className="rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-soft sm:p-8">
-          {profile && (
-            <div className="mb-6 flex items-center gap-3.5 rounded-xl border border-tafera-border bg-tafera-card p-4">
-              {profile.avatarUrl ? (
-                <img
-                  src={profile.avatarUrl}
-                  alt={displayName}
-                  className="h-11 w-11 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tafera-primary/15 text-base font-bold text-tafera-primary"
+          <div className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8">
+            {profile && (
+              <div className="mb-6 flex items-center gap-3.5 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                {profile.avatarUrl ? (
+                  <img
+                    src={profile.avatarUrl}
+                    alt={displayName}
+                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-base font-bold text-[#14362B]"
+                  >
+                    {initials}
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-[#14362B]">
+                    {displayName}
+                  </p>
+                  {profile.email && (
+                    <p className="truncate text-xs text-[#4A5550]">
+                      {profile.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-5 rounded-2xl border border-[#F26744]/30 bg-[#FEF2EE] px-4 py-3 text-sm text-[#9A2F16]"
+              >
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleConsentSubmit} className="space-y-5">
+              <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3]/75 p-4">
+                <label
+                  htmlFor="oauth-accepted-terms"
+                  className="flex cursor-pointer items-start gap-3 text-sm text-[#4A5550]"
                 >
-                  {initials}
-                </span>
-              )}
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-tafera-text">
-                  {displayName}
-                </p>
-                {profile.email && (
-                  <p className="truncate text-xs text-tafera-text-muted">
-                    {profile.email}
+                  <input
+                    id="oauth-accepted-terms"
+                    type="checkbox"
+                    checked={acceptedConsent}
+                    onChange={(e) => {
+                      setAcceptedConsent(e.target.checked)
+                      setConsentError(null)
+                    }}
+                    aria-invalid={Boolean(consentError)}
+                    aria-describedby={consentError ? 'oauth-consent-error' : undefined}
+                    className="mt-1 h-4 w-4 shrink-0 rounded border-[#E8E4DA] accent-[#14362B] focus:ring-2 focus:ring-[#14362B]"
+                  />
+                  <span className="leading-relaxed">
+                    I agree to the{' '}
+                    <Link
+                      to="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
+                      Terms of Service
+                    </Link>{' '}
+                    and{' '}
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
+                {consentError && (
+                  <p
+                    id="oauth-consent-error"
+                    role="alert"
+                    className="mt-2 text-sm text-[#C84A2A]"
+                  >
+                    {consentError}
                   </p>
                 )}
               </div>
-            </div>
-          )}
 
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text"
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleConsentSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="oauth-accepted-terms"
-                className="flex cursor-pointer items-start gap-3 text-sm text-tafera-text-muted"
+              <Button
+                type="submit"
+                variant="accent"
+                className="min-h-12 w-full rounded-full bg-[#F26744] text-base font-semibold text-white shadow-sm hover:bg-[#DF5633]"
+                disabled={submittingConsent}
               >
-                <input
-                  id="oauth-accepted-terms"
-                  type="checkbox"
-                  checked={acceptedConsent}
-                  onChange={(e) => {
-                    setAcceptedConsent(e.target.checked)
-                    setConsentError(null)
-                  }}
-                  aria-invalid={Boolean(consentError)}
-                  aria-describedby={consentError ? 'oauth-consent-error' : undefined}
-                  className="mt-1 h-4 w-4 shrink-0 rounded border-tafera-border accent-tafera-primary focus:ring-2 focus:ring-tafera-primary"
-                />
-                <span className="leading-relaxed">
-                  I agree to the{' '}
-                  <Link
-                    to="/terms"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-tafera-primary hover:underline"
-                  >
-                    Terms of Service
-                  </Link>{' '}
-                  and{' '}
-                  <Link
-                    to="/privacy"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-tafera-primary hover:underline"
-                  >
-                    Privacy Policy
-                  </Link>
-                </span>
-              </label>
-              {consentError && (
-                <p
-                  id="oauth-consent-error"
-                  role="alert"
-                  className="mt-1.5 text-sm text-red-500"
-                >
-                  {consentError}
-                </p>
-              )}
+                {submittingConsent ? 'Creating your account...' : 'Create account & continue'}
+              </Button>
+            </form>
+
+            <div className="mt-5 text-center">
+              <Link
+                to="/login"
+                onClick={() => {
+                  void clearSupabaseSession()
+                }}
+                className="text-sm font-medium text-[#4A5550] transition-colors hover:text-[#14362B] hover:underline"
+              >
+                Cancel and return to login
+              </Link>
             </div>
-
-            <Button
-              type="submit"
-              variant="primary"
-              className="min-h-12 w-full text-base"
-              disabled={submittingConsent}
-            >
-              {submittingConsent ? 'Creating your account...' : 'Create account & continue'}
-            </Button>
-          </form>
-
-          <div className="mt-5 text-center">
-            <Link
-              to="/login"
-              onClick={() => {
-                void clearSupabaseSession()
-              }}
-              className="text-sm font-medium text-tafera-text-muted transition-colors hover:text-tafera-primary hover:underline"
-            >
-              Cancel and return to login
-            </Link>
           </div>
         </div>
-      </div>
+      </section>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[460px] flex-col justify-center px-4 py-12 text-center">
-      <div
-        role="alert"
-        className="rounded-2xl border border-red-500/30 bg-tafera-surface p-8 shadow-soft"
-      >
-        <h1 className="font-heading text-2xl font-bold text-tafera-text">
-          Google sign-in failed
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-tafera-text-muted">
-          {error || 'We could not complete your Google sign-in. Please try again.'}
-        </p>
-        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link to="/login">
-            <Button variant="primary" className="w-full sm:w-auto">
-              Back to login
-            </Button>
-          </Link>
-          <Link to="/register">
-            <Button variant="outline" className="w-full sm:w-auto">
-              Create account with email
-            </Button>
-          </Link>
+    <section className="w-full bg-[#FAF8F3]">
+      <div className="mx-auto flex min-h-[calc(100svh-12rem)] w-full max-w-[468px] flex-col justify-center px-4 py-12 text-center">
+        <div
+          role="alert"
+          className="rounded-3xl border border-[#F26744]/30 bg-white p-8 shadow-sm sm:p-10"
+        >
+          <span className="inline-flex items-center rounded-full bg-[#FEF2EE] px-3.5 py-1 font-nav text-xs font-semibold uppercase tracking-widest text-[#9A2F16]">
+            Sign-in interrupted
+          </span>
+          <h1 className="mt-4 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+            Google sign-in failed
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#4A5550]">
+            {error || 'We could not complete your Google sign-in. Please try again.'}
+          </p>
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link to="/login">
+              <Button
+                variant="accent"
+                className="w-full bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633] sm:w-auto"
+              >
+                Back to login
+              </Button>
+            </Link>
+            <Link to="/register">
+              <Button
+                variant="outline"
+                className="w-full border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white sm:w-auto"
+              >
+                Create account with email
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
