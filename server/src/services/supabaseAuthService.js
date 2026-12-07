@@ -21,6 +21,21 @@ const sanitizeHttpUrl = (value) => {
   }
 }
 
+const normalizeSupabaseUrl = (rawUrl) => {
+  if (typeof rawUrl !== 'string') return ''
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return ''
+    }
+    return parsed.origin
+  } catch {
+    return ''
+  }
+}
+
 const resolveDisplayName = (supabaseUser, email) => {
   const meta =
     supabaseUser && typeof supabaseUser.user_metadata === 'object' && supabaseUser.user_metadata
@@ -55,7 +70,7 @@ const createSupabaseAuthService = ({
         ? supabaseAnonKey
         : process.env.SUPABASE_ANON_KEY
 
-    const url = typeof rawUrl === 'string' ? rawUrl.trim().replace(/\/+$/, '') : ''
+    const url = normalizeSupabaseUrl(rawUrl)
     const anonKey = typeof rawAnonKey === 'string' ? rawAnonKey.trim() : ''
 
     if (!url || !anonKey) {
@@ -148,6 +163,7 @@ const createSupabaseAuthService = ({
 const supabaseAuthService = createSupabaseAuthService()
 
 module.exports = {
+  normalizeSupabaseUrl,
   createSupabaseAuthService,
   supabaseAuthService,
 }

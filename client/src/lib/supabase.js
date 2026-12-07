@@ -3,8 +3,23 @@ import { createClient } from '@supabase/supabase-js'
 let cachedClient = null
 let cachedKey = ''
 
+export function normalizeSupabaseUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return ''
+  const trimmed = rawUrl.trim()
+  if (!trimmed) return ''
+  try {
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return ''
+    }
+    return parsed.origin
+  } catch {
+    return ''
+  }
+}
+
 const getSupabaseConfig = () => {
-  const url = (import.meta.env.VITE_SUPABASE_URL || '').trim()
+  const url = normalizeSupabaseUrl(import.meta.env.VITE_SUPABASE_URL || '')
   const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
   return { url, anonKey }
 }

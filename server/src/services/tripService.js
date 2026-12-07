@@ -14,6 +14,7 @@ const {
   toDateOnly,
   toTimeOnly,
   toTripDetail,
+  toTripStop,
   toTripSummary,
 } = require('../utils/safeTrip')
 const { toTripParticipant } = require('../utils/safeTripParticipant')
@@ -509,22 +510,29 @@ const createTripService = ({
       where.tripType = filters.tripType
     }
 
+    const creatorModel = userModel || require('../models').User
+    const includes = [
+      {
+        model: creatorModel,
+        as: 'creator',
+        attributes: [
+          'id',
+          'fullName',
+          'profileImage',
+          'bio',
+          'identityVerificationStatus',
+        ],
+      },
+    ]
+
+    if (tripModel.associations?.destinations && stopModel && destinationModel) {
+      includes.push(tripStopsInclude)
+    }
+
     const { count, rows } = await tripModel.findAndCountAll({
       where,
       attributes: [...PUBLIC_TRIP_FIELDS],
-      include: [
-        {
-          model: require('../models').User,
-          as: 'creator',
-          attributes: [
-            'id',
-            'fullName',
-            'profileImage',
-            'bio',
-            'identityVerificationStatus',
-          ],
-        },
-      ],
+      include: includes,
       order: [
         ['startDate', 'ASC'],
         ['id', 'ASC'],
@@ -535,25 +543,38 @@ const createTripService = ({
 
     const tripsWithParticipantCounts = await Promise.all(
       rows.map(async (trip) => {
-        const plain = trip.get({ plain: true })
-        const approvedCount = await participantModel.count({
-          where: { tripId: plain.id, status: 'approved' },
-        })
+        const plain =
+          typeof trip.get === 'function' ? trip.get({ plain: true }) : trip
+        const approvedCount =
+          Number(
+            await participantModel.count({
+              where: { tripId: plain.id, status: 'approved' },
+            }),
+          ) || 0
         const spotsRemaining =
-          plain.maxParticipants !== null
+          plain.maxParticipants !== null && plain.maxParticipants !== undefined
             ? Math.max(0, Number(plain.maxParticipants) - approvedCount)
             : null
+        const stops = (
+          Array.isArray(plain.destinations) ? plain.destinations : []
+        )
+          .map(toTripStop)
+          .filter(Boolean)
+          .sort((left, right) => (left.stopOrder ?? 0) - (right.stopOrder ?? 0))
 
         return {
           ...toTripSummary(plain),
-          creator: {
-            id: plain.creator.id,
-            fullName: plain.creator.fullName,
-            profileImage: plain.creator.profileImage,
-            bio: plain.creator.bio,
-            isIdentityVerified: resolveIsIdentityVerified(plain.creator),
-            isVerifiedTourGuide: resolveIsVerifiedTourGuide(plain.creator),
-          },
+          creator: plain.creator
+            ? {
+                id: plain.creator.id,
+                fullName: plain.creator.fullName,
+                profileImage: plain.creator.profileImage ?? null,
+                bio: plain.creator.bio ?? null,
+                isIdentityVerified: resolveIsIdentityVerified(plain.creator),
+                isVerifiedTourGuide: resolveIsVerifiedTourGuide(plain.creator),
+              }
+            : null,
+          stops,
           spotsRemaining,
         }
       }),

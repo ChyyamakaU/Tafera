@@ -9,7 +9,10 @@ const http = require('node:http')
 const express = require('express')
 const { Sequelize } = require('sequelize')
 const { CURRENT_LEGAL_VERSION } = require('../src/constants/legal')
-const { createSupabaseAuthService } = require('../src/services/supabaseAuthService')
+const {
+  normalizeSupabaseUrl,
+  createSupabaseAuthService,
+} = require('../src/services/supabaseAuthService')
 const { createAuthService } = require('../src/services/authService')
 const { createAuthController } = require('../src/controllers/authController')
 const { toPublicProfile } = require('../src/utils/safeUser')
@@ -430,6 +433,38 @@ test('POST /api/auth/supabase/google rejects missing accessToken with 400 and su
       assert.equal(sessionsCreated.length, 0)
     },
   )
+})
+
+test('supabaseAuthService normalizes SUPABASE_URL to its origin for /rest/v1/ paths and trailing slashes', async () => {
+  const variants = [
+    'https://example.supabase.co',
+    'https://example.supabase.co/',
+    'https://example.supabase.co/rest/v1',
+    'https://example.supabase.co/rest/v1/',
+    '  https://example.supabase.co/rest/v1/  ',
+  ]
+
+  for (const variant of variants) {
+    assert.equal(normalizeSupabaseUrl(variant), 'https://example.supabase.co')
+
+    const { fetchImpl, calls } = verifiedGoogleFetch()
+    const svc = createSupabaseAuthService({
+      supabaseUrl: variant,
+      supabaseAnonKey: 'test-anon-key',
+      fetchImpl,
+    })
+
+    const profile = await svc.verifyAccessToken('valid-token')
+    assert.equal(profile.email, 'ada@example.com')
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].url, 'https://example.supabase.co/auth/v1/user')
+    assert.equal(calls[0].init.headers.apikey, 'test-anon-key')
+    assert.equal(calls[0].init.headers.Authorization, 'Bearer valid-token')
+  }
+
+  assert.equal(normalizeSupabaseUrl('not-a-url'), '')
+  assert.equal(normalizeSupabaseUrl('ftp://example.supabase.co'), '')
+  assert.equal(normalizeSupabaseUrl(''), '')
 })
 
 test('supabase OAuth migration adds nullable unique supabase_user_id and makes password_hash nullable', async () => {
