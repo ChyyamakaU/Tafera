@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import MyGroupTrips from './MyGroupTrips'
 import {
+  confirmTripParticipant,
   createGroupTrip,
   deleteTrip,
   fetchMyGroupTrips,
@@ -12,6 +13,7 @@ import {
 } from '../services/trips'
 
 vi.mock('../services/trips', () => ({
+  confirmTripParticipant: vi.fn(),
   createGroupTrip: vi.fn(),
   deleteTrip: vi.fn(),
   fetchMyGroupTrips: vi.fn(),
@@ -229,5 +231,25 @@ describe('My Group Trips organizer dashboard', () => {
       '/trips',
     )
     expect(screen.queryByRole('button', { name: '+ Organise a group trip' })).not.toBeInTheDocument()
+  })
+
+  it('toggles seat confirmation for approved participants on My Group Trips', async () => {
+    confirmTripParticipant.mockResolvedValue({
+      id: 'part-approved',
+      status: 'approved',
+      confirmedAt: '2026-12-07T08:00:00.000Z',
+      isConfirmed: true,
+    })
+
+    renderMyGroupTrips()
+
+    expect(await screen.findByText('Amina Bello')).toBeInTheDocument()
+    expect(screen.getByText('Awaiting confirmation')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark confirmed' }))
+    await waitFor(() =>
+      expect(confirmTripParticipant).toHaveBeenCalledWith('group-1', 'part-approved', true),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('Participant seat marked as confirmed.')
   })
 })

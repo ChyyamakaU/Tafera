@@ -4,7 +4,9 @@ import { Button } from '../components/common/Button'
 import TripForm from '../components/trips/TripForm'
 import { useAuth } from '../contexts/AuthContext'
 import { getErrorMessage } from '../services/errors'
+import { formatTripBudget } from '../utils/tripFormatting'
 import {
+  confirmTripParticipant,
   createGroupTrip,
   deleteTrip,
   fetchMyGroupTrips,
@@ -162,6 +164,26 @@ export default function MyGroupTrips() {
             : status === 'rejected'
               ? 'Join request declined.'
               : 'Participant removed from trip.',
+      })
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleToggleConfirm = async (tripId, participant) => {
+    setBusyId(participant.id)
+    setError(null)
+    setNotice(null)
+    try {
+      const nextConfirmed = !participant.isConfirmed
+      await confirmTripParticipant(tripId, participant.id, nextConfirmed)
+      await loadMyGroupTrips()
+      setNotice({
+        text: nextConfirmed
+          ? 'Participant seat marked as confirmed.'
+          : 'Participant seat confirmation removed.',
       })
     } catch (err) {
       setError(getErrorMessage(err))
@@ -386,6 +408,11 @@ export default function MyGroupTrips() {
               const pending = participants.filter((p) => p.status === 'pending')
               const approved = participants.filter((p) => p.status === 'approved')
               const isEditing = editingTripId === trip.id
+              const compactBudget = formatTripBudget(
+                trip.estimatedBudget,
+                trip.budgetCurrency,
+                { compact: true },
+              )
 
               return (
                 <li
@@ -408,6 +435,11 @@ export default function MyGroupTrips() {
                         >
                           {trip.status}
                         </span>
+                        {compactBudget && (
+                          <span className="rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold text-[#14362B]">
+                            {compactBudget}
+                          </span>
+                        )}
                         {pending.length > 0 && (
                           <span className="rounded-full bg-[#FDF3DC] px-3 py-0.5 text-xs font-semibold text-[#8A5A00]">
                             {pending.length} pending {pending.length === 1 ? 'request' : 'requests'}
@@ -585,18 +617,43 @@ export default function MyGroupTrips() {
                                     {participantInitial(item.user)}
                                   </span>
                                 )}
-                                <span className="truncate text-sm font-semibold text-[#14362B]">
-                                  {item.user?.fullName || 'Tafera traveller'}
-                                </span>
+                                <div className="min-w-0">
+                                  <span className="block truncate text-sm font-semibold text-[#14362B]">
+                                    {item.user?.fullName || 'Tafera traveller'}
+                                  </span>
+                                  <span
+                                    className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                      item.isConfirmed
+                                        ? 'bg-[#E1EFE6] text-[#14362B]'
+                                        : 'bg-[#FDF3DC] text-[#8A5A00]'
+                                    }`}
+                                  >
+                                    {item.isConfirmed ? 'Confirmed' : 'Awaiting confirmation'}
+                                  </span>
+                                </div>
                               </div>
-                              <button
-                                type="button"
-                                disabled={busyId === item.id}
-                                onClick={() => handleModerate(trip.id, item.id, 'cancelled')}
-                                className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#B83B1D] transition-colors hover:bg-[#FDECE8] disabled:opacity-50"
-                              >
-                                Remove
-                              </button>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  disabled={busyId === item.id}
+                                  onClick={() => handleToggleConfirm(trip.id, item)}
+                                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                    item.isConfirmed
+                                      ? 'border border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white'
+                                      : 'bg-[#14362B] text-[#FAF8F3] shadow-sm hover:bg-[#1E4D3E]'
+                                  }`}
+                                >
+                                  {item.isConfirmed ? 'Unconfirm' : 'Mark confirmed'}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === item.id}
+                                  onClick={() => handleModerate(trip.id, item.id, 'cancelled')}
+                                  className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#B83B1D] transition-colors hover:bg-[#FDECE8] disabled:opacity-50"
+                                >
+                                  Remove
+                                </button>
+                              </div>
                             </li>
                           ))}
                         </ul>

@@ -829,6 +829,7 @@ const assertPublicParticipant = (participant) => {
 }
 
 const tripKeys = [...PUBLIC_TRIP_FIELDS, 'activities', 'isCreator', 'stops'].sort()
+const ownerTripKeys = [...tripKeys, 'meetingPoint', 'whatsappGroupLink'].sort()
 const stopKeys = [...PUBLIC_TRIP_STOP_FIELDS, 'destination'].sort()
 const destinationKeys = [
   'country',
@@ -862,7 +863,7 @@ test('verified owner creates a trip with defaults and a public shape', async (t)
     assert.equal(response.headers['cache-control'], 'no-store')
 
     const trip = response.body.data.trip
-    assert.deepEqual(Object.keys(trip).sort(), tripKeys)
+    assert.deepEqual(Object.keys(trip).sort(), ownerTripKeys)
     assert.equal(trip.title, 'Japan Spring 2027')
     assert.equal(trip.description, null)
     assert.equal(trip.tripType, 'personal')

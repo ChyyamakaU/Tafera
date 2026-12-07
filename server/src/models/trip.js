@@ -47,6 +47,31 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: 'draft',
       },
+      estimatedBudget: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+        validate: {
+          min: 0,
+        },
+      },
+      budgetCurrency: {
+        type: DataTypes.STRING(10),
+        allowNull: false,
+        defaultValue: 'NGN',
+      },
+      inclusions: {
+        type: DataTypes.JSONB,
+        allowNull: false,
+        defaultValue: [],
+      },
+      whatsappGroupLink: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      meetingPoint: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
     },
     {
       tableName: 'trips',

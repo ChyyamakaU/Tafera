@@ -8,8 +8,13 @@ import { fetchDestinations } from '../services/destinations'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
 import {
+  formatTripBudget,
+  getInclusionLabel,
+} from '../utils/tripFormatting'
+import {
   addTripActivity,
   addTripStop,
+  confirmTripParticipant,
   deleteTrip,
   deleteTripActivity,
   deleteTripStop,
@@ -54,6 +59,59 @@ function CalendarIcon({ className = 'h-4 w-4' }) {
     >
       <rect x="3" y="4" width="18" height="18" rx="2.5" />
       <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  )
+}
+
+function LockIcon({ className = 'h-5 w-5' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 1 1 8 0v4" />
+    </svg>
+  )
+}
+
+function MapPinIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
+      <circle cx="12" cy="11" r="2.2" />
+    </svg>
+  )
+}
+
+function ChatBubbleIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.5-5A8.5 8.5 0 1 1 21 11.5z" />
     </svg>
   )
 }
@@ -631,6 +689,25 @@ export default function TripDetail() {
     }
   }
 
+  const toggleSeatConfirmation = async (participant) => {
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await confirmTripParticipant(
+        trip.id,
+        participant.id,
+        !participant.isConfirmed,
+      )
+      setParticipants((current) =>
+        current.map((item) => (item.id === result.id ? result : item)),
+      )
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const stops = useMemo(
     () => [...(trip?.stops || [])].sort((a, b) => a.stopOrder - b.stopOrder),
     [trip?.stops],
@@ -694,6 +771,12 @@ export default function TripDetail() {
   const canManage = trip.isCreator && isAuthenticated && isEmailVerified
   const totalActivities = (trip.activities || []).length
   const activeParticipation = participation && ['pending', 'approved'].includes(participation.status)
+  const formattedBudget = formatTripBudget(trip.estimatedBudget, trip.budgetCurrency)
+  const inclusions = Array.isArray(trip.inclusions) ? trip.inclusions : []
+  const hasBudgetOrInclusions = Boolean(formattedBudget) || inclusions.length > 0
+  const hasUnlockedCoordination = Boolean(trip.whatsappGroupLink || trip.meetingPoint)
+  const showLockedCoordination =
+    trip.tripType === 'group' && !hasUnlockedCoordination && Boolean(trip.hasCoordinationDetails)
 
   return (
     <main className="min-h-svh bg-[#FAF8F3] py-10 sm:py-14">
@@ -779,7 +862,7 @@ export default function TripDetail() {
             </div>
             {!trip.isCreator && (
               <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[#E8E4DA] pt-5">
-                {participation && (
+                  {participation && (
                   <span className={`rounded-full px-3.5 py-1 text-xs font-semibold ${participantStatusPillClass(participation.status)}`}>
                     {participation.status === 'pending'
                       ? 'Your request is pending.'
@@ -788,6 +871,17 @@ export default function TripDetail() {
                         : participation.status === 'rejected'
                           ? 'Your previous request was declined.'
                           : 'You previously left this trip.'}
+                  </span>
+                )}
+                {participation?.status === 'approved' && (
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      participation.isConfirmed
+                        ? 'bg-[#E1EFE6] text-[#14362B]'
+                        : 'bg-[#FDF3DC] text-[#8A5A00]'
+                    }`}
+                  >
+                    {participation.isConfirmed ? 'Seat confirmed' : 'Awaiting confirmation'}
                   </span>
                 )}
                 <Button
@@ -815,6 +909,133 @@ export default function TripDetail() {
                 )}
               </div>
             )}
+          </section>
+        )}
+
+        {hasBudgetOrInclusions && (
+          <section
+            aria-label="Budget and inclusions"
+            className="mb-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 font-nav text-[11px] font-semibold uppercase tracking-widest text-[#14362B]">
+                  Budget &amp; inclusions
+                </span>
+                <h2 className="mt-2.5 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+                  Estimated budget &amp; what’s included
+                </h2>
+              </div>
+              {formattedBudget && (
+                <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-5 py-3 text-right">
+                  <p className="font-heading text-2xl font-semibold tracking-tight text-[#14362B] sm:text-3xl">
+                    ~{formattedBudget}
+                  </p>
+                  <p className="mt-0.5 text-xs font-medium text-[#4A5550]">
+                    per person (estimated)
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {inclusions.length > 0 && (
+              <div className="mt-5 border-t border-[#E8E4DA] pt-5">
+                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                  Included in this trip
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                  {inclusions.map((item) => (
+                    <li
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B]"
+                    >
+                      <span aria-hidden="true">✓</span>
+                      <span>{getInclusionLabel(item)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <p className="mt-5 text-xs text-[#4A5550]">
+              Costs are arranged directly with the organiser off-platform.
+            </p>
+          </section>
+        )}
+
+        {trip.tripType === 'group' && hasUnlockedCoordination && (
+          <section
+            aria-label="Group coordination"
+            className="mb-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
+          >
+            <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-1 font-nav text-[11px] font-semibold uppercase tracking-widest text-[#14362B]">
+              Approved travellers only
+            </span>
+            <h2 className="mt-2.5 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+              Group coordination
+            </h2>
+            <p className="mt-1.5 text-sm text-[#4A5550]">
+              Private details shared exclusively with the organiser and approved travellers.
+            </p>
+
+            <div className="mt-5 space-y-4">
+              {trip.meetingPoint && (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                  <span
+                    aria-hidden="true"
+                    className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-[#14362B]"
+                  >
+                    <MapPinIcon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                      Meeting point
+                    </p>
+                    <p className="mt-1 text-sm font-medium text-[#14362B]">
+                      {trip.meetingPoint}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {trip.whatsappGroupLink && (
+                <div>
+                  <a
+                    href={trip.whatsappGroupLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#14362B] px-5 py-2.5 text-sm font-semibold text-[#FAF8F3] shadow-sm transition-colors hover:bg-[#1E4D3E] hover:text-[#FAF8F3]"
+                  >
+                    <ChatBubbleIcon className="h-4 w-4" />
+                    <span>Join Trip WhatsApp Group</span>
+                  </a>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {showLockedCoordination && (
+          <section
+            aria-label="Group coordination locked"
+            className="mb-8 rounded-3xl border border-[#E8E4DA] bg-[#FAF8F3] p-6 shadow-sm sm:p-7"
+          >
+            <div className="flex items-start gap-4">
+              <span
+                aria-hidden="true"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-[#14362B]"
+              >
+                <LockIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
+                  Group coordination locked
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
+                  Private WhatsApp group link and meeting point unlock once your join request is approved.
+                </p>
+              </div>
+            </div>
           </section>
         )}
 
@@ -1078,9 +1299,22 @@ export default function TripDetail() {
                       </span>
                       <div>
                         <p className="font-semibold text-[#14362B]">{participant.user?.fullName || 'Traveller'}</p>
-                        <span className={`mt-1 inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${participantStatusPillClass(participant.status)}`}>
-                          {participant.status}
-                        </span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${participantStatusPillClass(participant.status)}`}>
+                            {participant.status}
+                          </span>
+                          {participant.status === 'approved' && (
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                participant.isConfirmed
+                                  ? 'bg-[#E1EFE6] text-[#14362B]'
+                                  : 'bg-[#FDF3DC] text-[#8A5A00]'
+                              }`}
+                            >
+                              {participant.isConfirmed ? 'Confirmed' : 'Awaiting confirmation'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                     {canManage && participant.status === 'pending' && (
@@ -1104,6 +1338,20 @@ export default function TripDetail() {
                           Decline
                         </Button>
                       </div>
+                    )}
+                    {canManage && participant.status === 'approved' && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => toggleSeatConfirmation(participant)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                          participant.isConfirmed
+                            ? 'border border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white'
+                            : 'bg-[#14362B] text-[#FAF8F3] shadow-sm hover:bg-[#1E4D3E]'
+                        }`}
+                      >
+                        {participant.isConfirmed ? 'Unconfirm' : 'Mark confirmed'}
+                      </button>
                     )}
                   </li>
                 ))}

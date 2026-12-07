@@ -10,6 +10,7 @@ import {
   requestToJoinTrip,
 } from '../services/trips'
 import { getErrorMessage } from '../services/errors'
+import { formatTripBudget } from '../utils/tripFormatting'
 
 const DISCOVER_PAGE_SIZE = 12
 
@@ -366,6 +367,11 @@ export default function GroupTravel() {
                   null
                 const hasLimitedSpaces =
                   trip.maxParticipants !== null && trip.maxParticipants !== undefined
+                const compactBudget = formatTripBudget(
+                  trip.estimatedBudget,
+                  trip.budgetCurrency,
+                  { compact: true },
+                )
 
                 return (
                   <li
@@ -423,9 +429,16 @@ export default function GroupTravel() {
                     </Link>
 
                     <div className="flex flex-1 flex-col p-6">
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#4A5550]">
-                        <CalendarIcon className="h-4 w-4 shrink-0 text-[#F26744]" />
-                        <span>{trip.startDate} – {trip.endDate}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4A5550]">
+                        <span className="inline-flex items-center gap-2">
+                          <CalendarIcon className="h-4 w-4 shrink-0 text-[#F26744]" />
+                          <span>{trip.startDate} – {trip.endDate}</span>
+                        </span>
+                        {compactBudget && (
+                          <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-xs font-semibold text-[#14362B]">
+                            {compactBudget}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="mt-2 font-heading text-xl font-semibold tracking-tight text-[#14362B]">

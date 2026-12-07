@@ -10,7 +10,7 @@ const {
 } = require('../utils/safeDestination')
 const { createPagination } = require('../utils/pagination')
 const {
-  PUBLIC_TRIP_FIELDS,
+  TRIP_SUMMARY_ATTRIBUTES,
   toDateOnly,
   toTimeOnly,
   toTripDetail,
@@ -204,7 +204,7 @@ const createTripService = ({
       throw new TripNotFoundError()
     }
 
-    return toTripDetail(trip, userId)
+    return toTripDetail(trip, userId, { includeCoordination: true })
   }
 
   const assertDestinationAvailable = async (
@@ -237,7 +237,7 @@ const createTripService = ({
 
     const { count, rows } = await tripModel.findAndCountAll({
       where,
-      attributes: [...PUBLIC_TRIP_FIELDS],
+      attributes: [...TRIP_SUMMARY_ATTRIBUTES],
       order: [
         ['startDate', 'DESC'],
         ['id', 'ASC'],
@@ -328,7 +328,7 @@ const createTripService = ({
 
     const { count, rows } = await tripModel.findAndCountAll({
       where,
-      attributes: [...PUBLIC_TRIP_FIELDS, 'userId'],
+      attributes: [...TRIP_SUMMARY_ATTRIBUTES, 'userId'],
       include: includes,
       order: [
         ['startDate', 'ASC'],
@@ -370,6 +370,8 @@ const createTripService = ({
               tripId: plainRecord.tripId,
               status: plainRecord.status,
               joinedAt: plainRecord.joinedAt ?? null,
+              confirmedAt: plainRecord.confirmedAt ?? null,
+              isConfirmed: Boolean(plainRecord.confirmedAt),
             }
           }
         }
@@ -427,7 +429,7 @@ const createTripService = ({
 
     const { count, rows } = await tripModel.findAndCountAll({
       where,
-      attributes: [...PUBLIC_TRIP_FIELDS, 'userId'],
+      attributes: [...TRIP_SUMMARY_ATTRIBUTES, 'userId'],
       include: includes,
       order: [
         ['createdAt', 'DESC'],
@@ -474,6 +476,9 @@ const createTripService = ({
         const approvedCount = participants.filter(
           (item) => item.status === 'approved',
         ).length
+        const confirmedCount = participants.filter(
+          (item) => item.status === 'approved' && item.isConfirmed,
+        ).length
         const spotsRemaining =
           plain.maxParticipants !== null && plain.maxParticipants !== undefined
             ? Math.max(0, Number(plain.maxParticipants) - approvedCount)
@@ -481,11 +486,14 @@ const createTripService = ({
 
         return {
           ...toTripSummary(plain),
+          whatsappGroupLink: plain.whatsappGroupLink ?? null,
+          meetingPoint: plain.meetingPoint ?? null,
           isOrganizer: true,
           destinations: extractSafeDestinations(plain),
           participants,
           pendingRequestCount,
           approvedCount,
+          confirmedCount,
           spotsRemaining,
         }
       }),
@@ -531,7 +539,7 @@ const createTripService = ({
 
     const { count, rows } = await tripModel.findAndCountAll({
       where,
-      attributes: [...PUBLIC_TRIP_FIELDS],
+      attributes: [...TRIP_SUMMARY_ATTRIBUTES],
       include: includes,
       order: [
         ['startDate', 'ASC'],
@@ -611,7 +619,27 @@ const createTripService = ({
       throw new TripNotFoundError()
     }
 
-    return toTripDetail(trip, viewerUserId)
+    const isCreator = Boolean(viewerUserId && trip.userId === viewerUserId)
+    let isApprovedParticipant = false
+    if (
+      viewerUserId &&
+      !isCreator &&
+      typeof participantModel?.findOne === 'function'
+    ) {
+      const approvedRecord = await participantModel.findOne({
+        where: {
+          tripId: trip.id,
+          userId: viewerUserId,
+          status: 'approved',
+        },
+        attributes: ['id'],
+      })
+      isApprovedParticipant = Boolean(approvedRecord)
+    }
+
+    return toTripDetail(trip, viewerUserId, {
+      includeCoordination: isCreator || isApprovedParticipant,
+    })
   }
 
   const createTrip = async (userId, input) => {
@@ -622,7 +650,7 @@ const createTripService = ({
       userId,
     })
 
-    return toTripDetail(trip)
+    return toTripDetail(trip, userId, { includeCoordination: true })
   }
 
   const updateTrip = async (userId, tripId, input) => {

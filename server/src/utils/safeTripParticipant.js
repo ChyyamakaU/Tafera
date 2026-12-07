@@ -8,6 +8,8 @@ const PUBLIC_TRIP_PARTICIPANT_FIELDS = Object.freeze([
   'id',
   'status',
   'joinedAt',
+  'confirmedAt',
+  'isConfirmed',
   'createdAt',
   'updatedAt',
 ])
@@ -25,10 +27,14 @@ const toTripParticipant = (participant) => {
 
   if (!source) return null
 
+  const confirmedAt = source.confirmedAt ?? null
+
   return {
     id: source.id,
     status: source.status,
     joinedAt: source.joinedAt ?? null,
+    confirmedAt,
+    isConfirmed: Boolean(confirmedAt),
     createdAt: source.createdAt,
     updatedAt: source.updatedAt,
     user: source.participant

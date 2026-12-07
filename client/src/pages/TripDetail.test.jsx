@@ -6,8 +6,11 @@ import TripDetail from './TripDetail'
 import { fetchDestinations } from '../services/destinations'
 import {
   addTripActivity,
+  confirmTripParticipant,
   deleteTripActivity,
+  fetchMyParticipation,
   fetchTrip,
+  fetchTripParticipants,
   reorderTripStops,
   updateTripActivity,
   updateTripStop,
@@ -16,6 +19,7 @@ import {
 vi.mock('../services/trips', () => ({
   addTripActivity: vi.fn(),
   addTripStop: vi.fn(),
+  confirmTripParticipant: vi.fn(),
   deleteTrip: vi.fn(),
   deleteTripActivity: vi.fn(),
   deleteTripStop: vi.fn(),
@@ -206,5 +210,114 @@ describe('Trip detail and itinerary', () => {
     expect(await screen.findByText('Tsukiji Market Walk')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit Tsukiji Market Walk' })).not.toBeInTheDocument()
+  })
+
+  it('renders budget, inclusions, and locked coordination notice for unapproved travellers', async () => {
+    fetchTrip.mockResolvedValue({
+      ...trip,
+      tripType: 'group',
+      status: 'published',
+      isCreator: false,
+      estimatedBudget: 85000,
+      budgetCurrency: 'NGN',
+      inclusions: ['transport', 'accommodation', 'local_guide'],
+      hasCoordinationDetails: true,
+    })
+    fetchMyParticipation.mockResolvedValue({
+      id: 'part-1',
+      status: 'pending',
+      isConfirmed: false,
+    })
+
+    renderTrip({ user: { id: 'viewer-1' } })
+
+    expect(await screen.findByText('~₦85,000')).toBeInTheDocument()
+    expect(screen.getByText('Transport')).toBeInTheDocument()
+    expect(screen.getByText('Accommodation')).toBeInTheDocument()
+    expect(screen.getByText('Local Guide')).toBeInTheDocument()
+    expect(screen.getByText('Costs are arranged directly with the organiser off-platform.')).toBeInTheDocument()
+    expect(screen.getByText('Group coordination locked')).toBeInTheDocument()
+    expect(
+      screen.getByText('Private WhatsApp group link and meeting point unlock once your join request is approved.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Join Trip WhatsApp Group/i })).not.toBeInTheDocument()
+  })
+
+  it('renders unlocked coordination details for approved travellers', async () => {
+    fetchTrip.mockResolvedValue({
+      ...trip,
+      tripType: 'group',
+      status: 'published',
+      isCreator: false,
+      hasCoordinationDetails: true,
+      whatsappGroupLink: 'https://chat.whatsapp.com/ObuduGroup123',
+      meetingPoint: 'Berger Bus Stop, Lagos — 6:00 AM',
+    })
+    fetchMyParticipation.mockResolvedValue({
+      id: 'part-1',
+      status: 'approved',
+      isConfirmed: true,
+      confirmedAt: '2026-12-06T12:00:00.000Z',
+    })
+
+    renderTrip({ user: { id: 'approved-1' } })
+
+    const waLink = await screen.findByRole('link', { name: /Join Trip WhatsApp Group/i })
+    expect(waLink).toHaveAttribute('href', 'https://chat.whatsapp.com/ObuduGroup123')
+    expect(waLink).toHaveAttribute('target', '_blank')
+    expect(screen.getByText('Berger Bus Stop, Lagos — 6:00 AM')).toBeInTheDocument()
+    expect(screen.queryByText('Group coordination locked')).not.toBeInTheDocument()
+  })
+
+  it('allows the organiser to toggle seat confirmation on an approved participant', async () => {
+    fetchTrip.mockResolvedValue({
+      ...trip,
+      tripType: 'group',
+      status: 'published',
+      isCreator: true,
+    })
+    fetchTripParticipants.mockResolvedValue({
+      participants: [
+        {
+          id: 'part-approved',
+          status: 'approved',
+          confirmedAt: null,
+          isConfirmed: false,
+          user: { id: 'u-1', fullName: 'Amina Bello' },
+        },
+      ],
+    })
+    confirmTripParticipant
+      .mockResolvedValueOnce({
+        id: 'part-approved',
+        status: 'approved',
+        confirmedAt: '2026-12-07T08:00:00.000Z',
+        isConfirmed: true,
+        user: { id: 'u-1', fullName: 'Amina Bello' },
+      })
+      .mockResolvedValueOnce({
+        id: 'part-approved',
+        status: 'approved',
+        confirmedAt: null,
+        isConfirmed: false,
+        user: { id: 'u-1', fullName: 'Amina Bello' },
+      })
+
+    renderTrip()
+
+    expect(await screen.findByText('Amina Bello')).toBeInTheDocument()
+    expect(screen.getByText('Awaiting confirmation')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark confirmed' }))
+    await waitFor(() =>
+      expect(confirmTripParticipant).toHaveBeenCalledWith('trip-1', 'part-approved', true),
+    )
+    expect(await screen.findByText('Confirmed')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unconfirm' }))
+    await waitFor(() =>
+      expect(confirmTripParticipant).toHaveBeenCalledWith('trip-1', 'part-approved', false),
+    )
+    expect(await screen.findByText('Awaiting confirmation')).toBeInTheDocument()
   })
 })

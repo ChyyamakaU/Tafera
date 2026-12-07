@@ -2,9 +2,9 @@
 
 const { toDestinationSummary } = require('./safeDestination')
 
-// Explicit allowlist for trip responses. Ownership, internal timestamps that
-// are not part of the contract and every future sensitive column stay out of
-// the payload by construction.
+// Explicit allowlist for trip responses. Ownership, private coordination
+// details, and every future sensitive column stay out of the public payload
+// by construction.
 const PUBLIC_TRIP_FIELDS = Object.freeze([
   'id',
   'title',
@@ -14,6 +14,30 @@ const PUBLIC_TRIP_FIELDS = Object.freeze([
   'endDate',
   'maxParticipants',
   'status',
+  'estimatedBudget',
+  'budgetCurrency',
+  'inclusions',
+  'hasCoordinationDetails',
+  'createdAt',
+  'updatedAt',
+])
+
+// Database columns queried when building trip summaries (includes private
+// coordination columns solely to compute the safe boolean `hasCoordinationDetails`).
+const TRIP_SUMMARY_ATTRIBUTES = Object.freeze([
+  'id',
+  'title',
+  'description',
+  'tripType',
+  'startDate',
+  'endDate',
+  'maxParticipants',
+  'status',
+  'estimatedBudget',
+  'budgetCurrency',
+  'inclusions',
+  'whatsappGroupLink',
+  'meetingPoint',
   'createdAt',
   'updatedAt',
 ])
@@ -64,6 +88,19 @@ const toTimeOnly = (value) => {
   return match ? `${match[1]}:${match[2]}` : null
 }
 
+const normalizeInclusions = (value) =>
+  Array.isArray(value)
+    ? value.filter((item) => typeof item === 'string')
+    : []
+
+const hasCoordinationDetails = (source) =>
+  Boolean(
+    (typeof source.whatsappGroupLink === 'string' &&
+      source.whatsappGroupLink.trim() !== '') ||
+      (typeof source.meetingPoint === 'string' &&
+        source.meetingPoint.trim() !== ''),
+  )
+
 const toTripSummary = (trip) => {
   const source = toPlain(trip)
 
@@ -78,6 +115,13 @@ const toTripSummary = (trip) => {
     endDate: toDateOnly(source.endDate),
     maxParticipants: source.maxParticipants ?? null,
     status: source.status,
+    estimatedBudget:
+      source.estimatedBudget !== null && source.estimatedBudget !== undefined
+        ? Number(source.estimatedBudget)
+        : null,
+    budgetCurrency: source.budgetCurrency || 'NGN',
+    inclusions: normalizeInclusions(source.inclusions),
+    hasCoordinationDetails: hasCoordinationDetails(source),
     createdAt: source.createdAt,
     updatedAt: source.updatedAt,
   }
@@ -148,17 +192,20 @@ const byActivitySchedule = (left, right) => {
   return String(left.id).localeCompare(String(right.id))
 }
 
-const toTripDetail = (trip, viewerUserId = null) => {
+const toTripDetail = (trip, viewerUserId = null, options = {}) => {
   const source = toPlain(trip)
 
   if (!source) return null
 
   const stops = source.stops || source.destinations || []
   const activities = source.activities || source.itineraries || []
+  const isCreator =
+    viewerUserId !== null ? source.userId === viewerUserId : false
+  const includeCoordination = Boolean(options.includeCoordination || isCreator)
 
-  return {
+  const detail = {
     ...toTripSummary(source),
-    isCreator: viewerUserId !== null ? source.userId === viewerUserId : false,
+    isCreator,
     stops: (Array.isArray(stops) ? stops : [])
       .map(toTripStop)
       .filter(Boolean)
@@ -168,12 +215,21 @@ const toTripDetail = (trip, viewerUserId = null) => {
       .filter(Boolean)
       .sort(byActivitySchedule),
   }
+
+  if (includeCoordination) {
+    detail.whatsappGroupLink = source.whatsappGroupLink ?? null
+    detail.meetingPoint = source.meetingPoint ?? null
+  }
+
+  return detail
 }
 
 module.exports = {
   PUBLIC_TRIP_ACTIVITY_FIELDS,
   PUBLIC_TRIP_FIELDS,
   PUBLIC_TRIP_STOP_FIELDS,
+  TRIP_SUMMARY_ATTRIBUTES,
+  hasCoordinationDetails,
   toDateOnly,
   toTimeOnly,
   toTripActivity,

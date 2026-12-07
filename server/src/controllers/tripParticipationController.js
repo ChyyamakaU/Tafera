@@ -5,6 +5,7 @@ const {
 } = require('../services/tripParticipationService')
 const {
   parseJoinTrip,
+  parseParticipantConfirmation,
   parseParticipantId,
   parseParticipantListQuery,
   parseParticipantModeration,
@@ -78,6 +79,20 @@ const createTripParticipationController = ({
     const input = parseParticipantModeration(req.body)
     const participation =
       await tripParticipationService.moderateParticipant(
+        req.auth.userId,
+        tripId,
+        participantId,
+        input,
+      )
+
+    noStore(res).status(200).json({ data: { participation } })
+  }),
+
+  confirmParticipant: asyncHandler(async (req, res) => {
+    const { tripId, participantId } = parseParticipantId(req.params)
+    const input = parseParticipantConfirmation(req.body)
+    const participation =
+      await tripParticipationService.confirmParticipant(
         req.auth.userId,
         tripId,
         participantId,

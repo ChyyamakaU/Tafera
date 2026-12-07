@@ -203,3 +203,16 @@ export async function moderateTripParticipant(tripId, participantId, status) {
   )
   return data.participation
 }
+
+export async function confirmTripParticipant(tripId, participantId, confirmed) {
+  const csrfToken = await fetchCsrfToken()
+  const { data } = await request(
+    `/api/trips/${tripId}/participants/${participantId}/confirm`,
+    {
+      method: 'PATCH',
+      headers: { 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ confirmed: Boolean(confirmed) }),
+    },
+  )
+  return data.participation
+}

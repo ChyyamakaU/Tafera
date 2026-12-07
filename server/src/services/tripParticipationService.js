@@ -7,10 +7,12 @@ const {
   toTripParticipant,
 } = require('../utils/safeTripParticipant')
 const {
+  TripForbiddenError,
   TripFullError,
   TripNotFoundError,
   TripNotJoinableError,
   TripOwnerCannotJoinError,
+  TripParticipantNotApprovedError,
   TripParticipationExistsError,
   TripParticipationNotFoundError,
   TripParticipationStateConflictError,
@@ -145,7 +147,11 @@ const createTripParticipationService = ({
           reactivatedFromCancelled = existing.status === 'cancelled'
 
           await participantModel.update(
-            { status: 'pending', joinedAt: null },
+            {
+              status: 'pending',
+              joinedAt: null,
+              ...(existing.confirmedAt ? { confirmedAt: null } : {}),
+            },
             {
               where: { id: existing.id, tripId },
               transaction,
@@ -244,7 +250,11 @@ const createTripParticipationService = ({
       }
 
       await participantModel.update(
-        { status: 'cancelled', joinedAt: null },
+        {
+          status: 'cancelled',
+          joinedAt: null,
+          ...(participant.confirmedAt ? { confirmedAt: null } : {}),
+        },
         {
           where: { id: participant.id, tripId },
           transaction,
@@ -359,7 +369,13 @@ const createTripParticipationService = ({
       }
 
       await participantModel.update(
-        { status: input.status, joinedAt },
+        {
+          status: input.status,
+          joinedAt,
+          ...(input.status !== 'approved' && participant.confirmedAt
+            ? { confirmedAt: null }
+            : {}),
+        },
         {
           where: { id: participantId, tripId },
           transaction,
@@ -399,7 +415,79 @@ const createTripParticipationService = ({
     return toTripParticipant(participation)
   }
 
+  const confirmParticipant = async (
+    ownerId,
+    tripId,
+    participantId,
+    { confirmed },
+  ) => {
+    let participantUserId = null
+
+    await database.transaction(async (transaction) => {
+      const trip = await tripModel.findOne({
+        where: { id: tripId },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      })
+
+      if (!trip) {
+        throw new TripNotFoundError()
+      }
+
+      if (trip.userId !== ownerId) {
+        throw new TripForbiddenError()
+      }
+
+      const participant = await participantModel.findOne({
+        where: { id: participantId, tripId },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      })
+
+      if (!participant) {
+        throw new TripParticipationNotFoundError()
+      }
+
+      if (participant.status !== 'approved') {
+        throw new TripParticipantNotApprovedError()
+      }
+
+      participantUserId = participant.userId
+
+      await participantModel.update(
+        { confirmedAt: confirmed ? new Date() : null },
+        {
+          where: { id: participantId, tripId },
+          transaction,
+        },
+      )
+    })
+
+    if (confirmed && participantUserId) {
+      try {
+        await notifications.createNotification({
+          recipientId: participantUserId,
+          actorId: ownerId,
+          type: 'trip_join_approved',
+          message: 'The trip organiser confirmed your seat on the trip.',
+          referenceType: 'trip',
+          referenceId: tripId,
+        })
+      } catch {
+        // Best-effort notification — never fail the seat confirmation action.
+      }
+    }
+
+    const participation = await findParticipantWithUser(
+      tripId,
+      participantId,
+    )
+
+    return toTripParticipant(participation)
+  }
+
   return {
+    confirmParticipant,
     getOwnParticipation,
     leaveTrip,
     listParticipants,

@@ -111,6 +111,11 @@ const createGroupTripsRouter = ({
     participationController.listParticipants,
   )
   router.patch(
+    '/:tripId/participants/:participantId/confirm',
+    ...protectWrite,
+    participationController.confirmParticipant,
+  )
+  router.patch(
     '/:tripId/participants/:participantId',
     ...protectWrite,
     participationController.moderateParticipant,

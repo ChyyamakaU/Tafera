@@ -42,6 +42,12 @@ const participantModerationSchema = z.object({
   status: moderationStatusSchema,
 })
 
+const participantConfirmationSchema = z.object({
+  confirmed: z.boolean({
+    message: 'Confirmed must be a boolean.',
+  }),
+})
+
 const integerFromQuery = (value) => {
   if (value === undefined) return undefined
   if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
@@ -89,6 +95,8 @@ const participantIdParamsSchema = z.object({
 const parseJoinTrip = (input) => parseWith(joinTripSchema, input)
 const parseParticipantModeration = (input) =>
   parseWith(participantModerationSchema, input)
+const parseParticipantConfirmation = (input) =>
+  parseWith(participantConfirmationSchema, input)
 const parseParticipantListQuery = (input) =>
   parseWith(participantListQuerySchema, input)
 const parseTripId = (input) => parseWith(tripIdParamsSchema, input)
@@ -106,11 +114,13 @@ module.exports = {
   limitSchema,
   moderationStatusSchema,
   pageSchema,
+  participantConfirmationSchema,
   participantIdParamsSchema,
   participantListQuerySchema,
   participantModerationSchema,
   participantStatusSchema,
   parseJoinTrip,
+  parseParticipantConfirmation,
   parseParticipantId,
   parseParticipantListQuery,
   parseParticipantModeration,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchPublicTrips } from '../../services/trips'
+import { formatTripBudget } from '../../utils/tripFormatting'
 
 const SHORT_MONTHS = [
   'Jan',
@@ -236,6 +237,11 @@ export default function UpcomingTrips() {
                 : trip.spotsRemaining === 1
                   ? '1 space remaining'
                   : `${trip.spotsRemaining} spaces remaining`
+              const compactBudget = formatTripBudget(
+                trip.estimatedBudget,
+                trip.budgetCurrency,
+                { compact: true },
+              )
 
               return (
                 <li
@@ -289,9 +295,16 @@ export default function UpcomingTrips() {
                     </div>
 
                     <div className="flex flex-1 flex-col p-6">
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#4A5550]">
-                        <CalendarIcon className="h-4 w-4 shrink-0 text-[#F26744]" />
-                        <span>{formatTripDateRange(trip.startDate, trip.endDate)}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4A5550]">
+                        <span className="inline-flex items-center gap-2">
+                          <CalendarIcon className="h-4 w-4 shrink-0 text-[#F26744]" />
+                          <span>{formatTripDateRange(trip.startDate, trip.endDate)}</span>
+                        </span>
+                        {compactBudget && (
+                          <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-xs font-semibold text-[#14362B]">
+                            {compactBudget}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="mt-2 line-clamp-2 font-heading text-xl font-semibold text-[#14362B] transition-colors group-hover:text-[#F26744]">

@@ -6,6 +6,8 @@ const { parseWith } = require('./auth')
 const TITLE_MAX_LENGTH = 150
 const DESCRIPTION_MAX_LENGTH = 2000
 const ACTIVITY_LOCATION_MAX_LENGTH = 200
+const MEETING_POINT_MAX_LENGTH = 300
+const WHATSAPP_LINK_MAX_LENGTH = 500
 const MAX_PARTICIPANTS_LIMIT = 1000
 const DEFAULT_PAGE = 1
 const DEFAULT_LIMIT = 20
@@ -18,6 +20,27 @@ const TRIP_STATUSES = Object.freeze([
   'published',
   'cancelled',
   'completed',
+])
+const BUDGET_CURRENCIES = Object.freeze([
+  'NGN',
+  'USD',
+  'GBP',
+  'EUR',
+  'GHS',
+  'KES',
+  'ZAR',
+])
+const TRIP_INCLUSIONS = Object.freeze([
+  'transport',
+  'accommodation',
+  'meals',
+  'park_entry',
+  'local_guide',
+  'activities',
+])
+const ALLOWED_WHATSAPP_HOSTS = Object.freeze([
+  'chat.whatsapp.com',
+  'wa.me',
 ])
 
 const UUID_PATTERN =
@@ -143,6 +166,96 @@ const maxParticipantsSchema = z
   )
   .optional()
 
+const normalizeBudgetNumber = (value) => {
+  if (value === undefined) return undefined
+  if (value === null) return null
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed === '') return null
+    if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+      return Number(trimmed)
+    }
+  }
+  return value
+}
+
+const estimatedBudgetSchema = z
+  .preprocess(
+    normalizeBudgetNumber,
+    z
+      .number({ message: 'Estimated budget must be a number.' })
+      .int('Estimated budget must be a whole number.')
+      .min(0, 'Estimated budget cannot be negative.')
+      .nullable(),
+  )
+  .optional()
+
+const budgetCurrencySchema = z
+  .preprocess(
+    (value) => {
+      const normalized = emptyToUndefined(value)
+      return typeof normalized === 'string'
+        ? normalized.trim().toUpperCase()
+        : normalized
+    },
+    z.enum(BUDGET_CURRENCIES, {
+      message: `Budget currency must be one of: ${BUDGET_CURRENCIES.join(', ')}.`,
+    }),
+  )
+  .optional()
+
+const inclusionsSchema = z
+  .array(
+    z.enum(TRIP_INCLUSIONS, {
+      message: `Each inclusion must be one of: ${TRIP_INCLUSIONS.join(', ')}.`,
+    }),
+    { message: 'Inclusions must be an array.' },
+  )
+  .transform((items) => [...new Set(items)])
+  .optional()
+
+const isValidWhatsAppUrl = (value) => {
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:') return false
+    return ALLOWED_WHATSAPP_HOSTS.includes(parsed.hostname.toLowerCase())
+  } catch {
+    return false
+  }
+}
+
+const whatsappGroupLinkSchema = z
+  .preprocess(
+    emptyToNull,
+    z
+      .string({ message: 'WhatsApp group link must be a string.' })
+      .trim()
+      .max(
+        WHATSAPP_LINK_MAX_LENGTH,
+        `WhatsApp group link must be at most ${WHATSAPP_LINK_MAX_LENGTH} characters long.`,
+      )
+      .refine(
+        isValidWhatsAppUrl,
+        'WhatsApp group link must use https://chat.whatsapp.com/... or https://wa.me/...',
+      )
+      .nullable(),
+  )
+  .optional()
+
+const meetingPointSchema = z
+  .preprocess(
+    emptyToNull,
+    z
+      .string({ message: 'Meeting point must be a string.' })
+      .trim()
+      .max(
+        MEETING_POINT_MAX_LENGTH,
+        `Meeting point must be at most ${MEETING_POINT_MAX_LENGTH} characters long.`,
+      )
+      .nullable(),
+  )
+  .optional()
+
 const createTripSchema = z
   .object({
     title: titleSchema,
@@ -152,6 +265,11 @@ const createTripSchema = z
     endDate: dateOnlySchema,
     maxParticipants: maxParticipantsSchema,
     status: statusSchema.default('draft'),
+    estimatedBudget: estimatedBudgetSchema,
+    budgetCurrency: budgetCurrencySchema,
+    inclusions: inclusionsSchema,
+    whatsappGroupLink: whatsappGroupLinkSchema,
+    meetingPoint: meetingPointSchema,
   })
   .refine(
     (input) => input.endDate >= input.startDate,
@@ -172,6 +290,11 @@ const updateTripSchema = z
     endDate: dateOnlySchema.optional(),
     maxParticipants: maxParticipantsSchema,
     status: statusSchema.optional(),
+    estimatedBudget: estimatedBudgetSchema,
+    budgetCurrency: budgetCurrencySchema,
+    inclusions: inclusionsSchema,
+    whatsappGroupLink: whatsappGroupLinkSchema,
+    meetingPoint: meetingPointSchema,
   })
   .refine(
     (input) => Object.keys(input).length > 0,
@@ -350,21 +473,27 @@ const parseActivityId = (input) => parseWith(activityIdParamsSchema, input)
 
 module.exports = {
   ACTIVITY_LOCATION_MAX_LENGTH,
+  ALLOWED_WHATSAPP_HOSTS,
+  BUDGET_CURRENCIES,
   DEFAULT_LIMIT,
   DEFAULT_PAGE,
   DESCRIPTION_MAX_LENGTH,
   MAX_LIMIT,
   MAX_PAGE,
   MAX_PARTICIPANTS_LIMIT,
+  MEETING_POINT_MAX_LENGTH,
   TITLE_MAX_LENGTH,
+  TRIP_INCLUSIONS,
   TRIP_STATUSES,
   TRIP_TYPES,
+  WHATSAPP_LINK_MAX_LENGTH,
   activityIdParamsSchema,
   createActivitySchema,
   createStopSchema,
   createTripSchema,
   dateOnlySchema,
   isValidDateOnly,
+  isValidWhatsAppUrl,
   listQuerySchema,
   parseActivityId,
   parseCreateActivity,

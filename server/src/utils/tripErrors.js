@@ -149,14 +149,38 @@ class TripActivityNotFoundError extends AuthError {
   }
 }
 
+class TripForbiddenError extends AuthError {
+  constructor() {
+    super({
+      message: 'Only the trip organiser can perform this action.',
+      code: 'TRIP_FORBIDDEN',
+      status: 403,
+    })
+    this.name = 'TripForbiddenError'
+  }
+}
+
+class TripParticipantNotApprovedError extends AuthError {
+  constructor() {
+    super({
+      message: 'Only approved participants can have their seat confirmed.',
+      code: 'TRIP_PARTICIPANT_NOT_APPROVED',
+      status: 400,
+    })
+    this.name = 'TripParticipantNotApprovedError'
+  }
+}
+
 module.exports = {
   TripActivityNotFoundError,
   TripDatesConflictError,
+  TripForbiddenError,
   TripFullError,
   TripNotFoundError,
   TripNotJoinableError,
   TripOwnerCannotJoinError,
   TripParticipantLimitConflictError,
+  TripParticipantNotApprovedError,
   TripParticipationExistsError,
   TripParticipationNotFoundError,
   TripParticipationStateConflictError,
