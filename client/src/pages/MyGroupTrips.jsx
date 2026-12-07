@@ -21,10 +21,9 @@ const STATUS_TABS = [
 ]
 
 const statusBadgeClass = (status) => {
-  if (status === 'published') return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-  if (status === 'cancelled') return 'bg-red-500/15 text-red-700 dark:text-red-300'
-  if (status === 'completed') return 'bg-tafera-primary/15 text-tafera-primary'
-  return 'border border-tafera-border bg-tafera-bg text-tafera-text-muted'
+  if (status === 'published' || status === 'completed') return 'bg-[#E1EFE6] text-[#14362B]'
+  if (status === 'cancelled') return 'bg-[#FDECE8] text-[#B83B1D]'
+  return 'border border-[#E8E4DA] bg-[#FAF8F3] text-[#4A5550]'
 }
 
 const participantInitial = (user) =>
@@ -173,42 +172,62 @@ export default function MyGroupTrips() {
 
   if (authLoading || loading) {
     return (
-      <main className="app-container py-10">
-        <div
-          className="h-40 animate-pulse rounded-xl border border-tafera-border bg-tafera-surface"
-          aria-label="Loading your group trips"
-        />
+      <main className="min-h-svh bg-[#FAF8F3] py-12">
+        <div className="app-container">
+          <div
+            className="h-44 animate-pulse rounded-3xl border border-[#E8E4DA] bg-white shadow-sm"
+            aria-label="Loading your group trips"
+          />
+        </div>
       </main>
     )
   }
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <main className="min-h-svh bg-[#FAF8F3] py-12 sm:py-16">
       <div className="app-container">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
               Organizer dashboard
             </p>
-            <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl lg:text-5xl">
               My Group Trips
             </h1>
-            <p className="mt-2 text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               Organise group journeys across Nigeria, review member join requests, and
               manage your participants in one place.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <Link to="/group-travel">
-              <Button variant="outline">Browse community Group Trips</Button>
+              <Button
+                variant="outline"
+                className="border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              >
+                Browse community Group Trips
+              </Button>
             </Link>
             {canCreateGroupTrips ? (
-              <Button onClick={() => setShowCreate((open) => !open)}>
+              <Button
+                variant={showCreate ? 'outline' : 'accent'}
+                className={
+                  showCreate
+                    ? 'border-[#E8E4DA] bg-white text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white'
+                    : 'bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]'
+                }
+                onClick={() => setShowCreate((open) => !open)}
+              >
                 {showCreate ? 'Close form' : '+ Organise a group trip'}
               </Button>
             ) : canOrganise ? (
               <Link to="/settings#verification">
-                <Button>Verify Identity to Organise</Button>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Verify Identity to Organise
+                </Button>
               </Link>
             ) : null}
           </div>
@@ -217,25 +236,35 @@ export default function MyGroupTrips() {
         {canOrganise && !isIdentityVerified && (
           <section
             aria-label="Identity verification required for group trips"
-            className="mb-8 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 shadow-soft sm:p-6"
+            className="mb-8 rounded-3xl border border-[#E8C97A] bg-[#FDF3DC]/70 p-6 shadow-sm sm:p-7"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-300">
+            <p className="inline-flex items-center rounded-full bg-[#FDF3DC] px-3 py-1 font-nav text-xs font-semibold uppercase tracking-widest text-[#8A5A00]">
               NIN &amp; Selfie Verification Required
             </p>
-            <h2 className="mt-1 font-heading text-lg font-bold text-tafera-text">
+            <h2 className="mt-3 font-heading text-xl font-semibold text-[#14362B]">
               Complete NIN + Selfie verification to organize Group Trips
             </h2>
-            <p className="mt-1.5 text-sm text-tafera-text-muted">
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550]">
               To keep community group trips safe for every traveller, only NIN and selfie
               verified members can publish and host multi-person group trips. Personal trips
               remain unlocked for all email-verified members.
             </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link to="/settings#verification">
-                <Button size="sm">Complete NIN &amp; Selfie Verification</Button>
+                <Button
+                  size="sm"
+                  variant="accent"
+                  className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Complete NIN &amp; Selfie Verification
+                </Button>
               </Link>
               <Link to="/trips">
-                <Button size="sm" variant="outline">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
                   Plan a Personal Trip
                 </Button>
               </Link>
@@ -246,13 +275,13 @@ export default function MyGroupTrips() {
         {notice && (
           <div
             role="status"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] p-4 text-sm text-[#14362B]"
           >
             <span>{notice.text}</span>
             {notice.tripId && (
               <Link
                 to={`/trips/${notice.tripId}`}
-                className="font-semibold text-tafera-primary hover:underline"
+                className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
               >
                 Open itinerary →
               </Link>
@@ -263,12 +292,12 @@ export default function MyGroupTrips() {
         {error && (
           <div
             role="alert"
-            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-tafera-text"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-4 text-sm text-[#B83B1D]"
           >
             <span>{error}</span>
             <button
               type="button"
-              className="font-semibold text-tafera-primary underline"
+              className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
               onClick={loadMyGroupTrips}
             >
               Retry
@@ -279,15 +308,20 @@ export default function MyGroupTrips() {
         {showCreate && canCreateGroupTrips && (
           <section
             aria-label="Organise a group trip"
-            className="mx-auto mb-10 max-w-2xl rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7"
+            className="mx-auto mb-10 max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8"
           >
-            <h2 className="mb-1 font-heading text-xl font-bold text-tafera-text">
-              Organise a group trip
-            </h2>
-            <p className="mb-5 text-sm text-tafera-text-muted">
-              Plan a trip to places like Obudu Mountain Resort, Yankari Game Reserve, or
-              Erin Ijesha Waterfalls. Published trips appear on the community Group Trips page.
-            </p>
+            <div className="mb-6 border-b border-[#E8E4DA] pb-4">
+              <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3.5 py-1 font-nav text-[11px] font-semibold uppercase tracking-widest text-[#14362B]">
+                New group trip
+              </span>
+              <h2 className="mt-3 font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+                Organise a group trip
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
+                Plan a trip to places like Obudu Mountain Resort, Yankari Game Reserve, or
+                Erin Ijesha Waterfalls. Published trips appear on the community Group Trips page.
+              </p>
+            </div>
             <TripForm
               tripType="group"
               submitLabel="Publish group trip"
@@ -299,17 +333,17 @@ export default function MyGroupTrips() {
           </section>
         )}
 
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-white p-3 shadow-sm">
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter trips by status">
             {STATUS_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
                   statusFilter === tab.id
-                    ? 'bg-tafera-primary text-tafera-on-primary'
-                    : 'border border-tafera-border bg-tafera-card text-tafera-text-muted hover:text-tafera-text'
+                    ? 'bg-[#14362B] text-white shadow-sm'
+                    : 'bg-[#FAF8F3] text-[#4A5550] hover:bg-[#E1EFE6] hover:text-[#14362B]'
                 }`}
               >
                 {tab.label}
@@ -317,26 +351,30 @@ export default function MyGroupTrips() {
             ))}
           </div>
           {totalPendingRequests > 0 && (
-            <span className="inline-flex items-center rounded-full bg-tafera-accent/15 px-3 py-1 text-xs font-semibold text-tafera-accent">
+            <span className="inline-flex items-center rounded-full bg-[#FDF3DC] px-3.5 py-1 text-xs font-semibold text-[#8A5A00]">
               {totalPendingRequests} pending join {totalPendingRequests === 1 ? 'request' : 'requests'}
             </span>
           )}
         </div>
 
         {filteredTrips.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-16 text-center">
-            <h2 className="font-heading text-xl font-bold text-tafera-text">
+          <section className="mx-auto max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white px-8 py-16 text-center shadow-sm">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               {trips.length === 0
                 ? 'You haven’t organised a group trip yet'
                 : `No ${statusFilter} group trips`}
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-tafera-text-muted">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#4A5550]">
               {trips.length === 0
                 ? 'Create your first community getaway — such as Obudu Mountain Resort, Yankari Game Reserve, or Erin Ijesha Waterfalls — and review join requests here.'
                 : 'Switch filter tabs to view your other group trips.'}
             </p>
             {trips.length === 0 && canCreateGroupTrips && (
-              <Button className="mt-6" onClick={() => setShowCreate(true)}>
+              <Button
+                variant="accent"
+                className="mt-6 bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                onClick={() => setShowCreate(true)}
+              >
                 + Organise a group trip
               </Button>
             )}
@@ -352,32 +390,32 @@ export default function MyGroupTrips() {
               return (
                 <li
                   key={trip.id}
-                  className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
+                  className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-heading text-xl font-bold text-tafera-text">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B] sm:text-2xl">
                           <Link
                             to={`/trips/${trip.id}`}
-                            className="hover:text-tafera-primary hover:underline"
+                            className="text-[#14362B] transition-colors hover:text-[#F26744]"
                           >
                             {trip.title}
                           </Link>
                         </h2>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${statusBadgeClass(trip.status)}`}
+                          className={`rounded-full px-3 py-0.5 text-xs font-semibold capitalize ${statusBadgeClass(trip.status)}`}
                         >
                           {trip.status}
                         </span>
                         {pending.length > 0 && (
-                          <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="rounded-full bg-[#FDF3DC] px-3 py-0.5 text-xs font-semibold text-[#8A5A00]">
                             {pending.length} pending {pending.length === 1 ? 'request' : 'requests'}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1.5 text-sm text-tafera-text-muted">
+                      <p className="mt-2 text-sm text-[#4A5550]">
                         {trip.startDate} – {trip.endDate} ·{' '}
                         {trip.maxParticipants === null
                           ? `${approved.length} going · Unlimited spots`
@@ -385,17 +423,24 @@ export default function MyGroupTrips() {
                       </p>
 
                       {trip.description && (
-                        <p className="mt-2 text-sm text-tafera-text">{trip.description}</p>
+                        <p className="mt-3 text-sm leading-relaxed text-[#4A5550]">{trip.description}</p>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
                       <Link to={`/trips/${trip.id}`}>
-                        <Button size="sm" variant="outline">Manage itinerary</Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                        >
+                          Manage itinerary
+                        </Button>
                       </Link>
                       <Button
                         size="sm"
                         variant="outline"
+                        className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                         onClick={() => setEditingTripId(isEditing ? null : trip.id)}
                       >
                         {isEditing ? 'Close edit' : 'Edit trip'}
@@ -404,6 +449,7 @@ export default function MyGroupTrips() {
                         <Button
                           size="sm"
                           variant="ghost"
+                          className="text-[#8A5A00] hover:bg-[#FDF3DC] hover:text-[#8A5A00]"
                           disabled={busyId === trip.id}
                           onClick={() => handleCancelTrip(trip)}
                         >
@@ -413,6 +459,7 @@ export default function MyGroupTrips() {
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
                         disabled={busyId === trip.id}
                         onClick={() => handleDeleteTrip(trip)}
                       >
@@ -422,8 +469,8 @@ export default function MyGroupTrips() {
                   </div>
 
                   {isEditing && (
-                    <div className="mx-auto mt-5 max-w-2xl rounded-xl border border-tafera-border bg-tafera-bg p-4 sm:p-5">
-                      <h3 className="mb-3 font-heading text-base font-bold text-tafera-text">
+                    <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 sm:p-6">
+                      <h3 className="mb-4 font-heading text-lg font-semibold text-[#14362B]">
                         Edit group trip
                       </h3>
                       <TripForm
@@ -438,33 +485,33 @@ export default function MyGroupTrips() {
                     </div>
                   )}
 
-                  <div className="mt-5 grid grid-cols-1 gap-4 border-t border-tafera-border pt-5 lg:grid-cols-2">
-                    <div>
-                      <h3 className="mb-2.5 text-sm font-semibold text-tafera-text">
+                  <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#E8E4DA] pt-6 lg:grid-cols-2">
+                    <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 sm:p-5">
+                      <h3 className="mb-3 text-sm font-semibold text-[#14362B]">
                         Pending join requests ({pending.length})
                       </h3>
                       {pending.length === 0 ? (
-                        <p className="rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-3 text-xs text-tafera-text-muted">
+                        <p className="rounded-xl border border-[#E8E4DA] bg-white px-4 py-3 text-xs text-[#4A5550]">
                           No pending requests right now.
                         </p>
                       ) : (
-                        <ul className="space-y-2">
+                        <ul className="space-y-2.5">
                           {pending.map((item) => (
                             <li
                               key={item.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2.5"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8E4DA] bg-white px-4 py-3"
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 {item.user?.profileImage ? (
                                   <img
                                     src={item.user.profileImage}
                                     alt={item.user.fullName || 'Traveller'}
-                                    className="h-7 w-7 rounded-full border border-tafera-border object-cover"
+                                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[#E8E4DA]"
                                   />
                                 ) : (
                                   <span
                                     aria-hidden="true"
-                                    className="flex h-7 w-7 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
                                   >
                                     {participantInitial(item.user)}
                                   </span>
@@ -472,19 +519,21 @@ export default function MyGroupTrips() {
                                 {item.user?.id ? (
                                   <Link
                                     to={`/users/${item.user.id}`}
-                                    className="truncate text-sm font-medium text-tafera-text hover:text-tafera-primary"
+                                    className="truncate text-sm font-semibold text-[#14362B] hover:text-[#F26744]"
                                   >
                                     {item.user.fullName || 'Tafera traveller'}
                                   </Link>
                                 ) : (
-                                  <span className="truncate text-sm font-medium text-tafera-text">
+                                  <span className="truncate text-sm font-semibold text-[#14362B]">
                                     {item.user?.fullName || 'Tafera traveller'}
                                   </span>
                                 )}
                               </div>
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-2">
                                 <Button
                                   size="sm"
+                                  variant="accent"
+                                  className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
                                   disabled={busyId === item.id}
                                   onClick={() => handleModerate(trip.id, item.id, 'approved')}
                                 >
@@ -493,6 +542,7 @@ export default function MyGroupTrips() {
                                 <Button
                                   size="sm"
                                   variant="outline"
+                                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                                   disabled={busyId === item.id}
                                   onClick={() => handleModerate(trip.id, item.id, 'rejected')}
                                 >
@@ -505,37 +555,37 @@ export default function MyGroupTrips() {
                       )}
                     </div>
 
-                    <div>
-                      <h3 className="mb-2.5 text-sm font-semibold text-tafera-text">
+                    <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 sm:p-5">
+                      <h3 className="mb-3 text-sm font-semibold text-[#14362B]">
                         Confirmed participants ({approved.length})
                       </h3>
                       {approved.length === 0 ? (
-                        <p className="rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-3 text-xs text-tafera-text-muted">
+                        <p className="rounded-xl border border-[#E8E4DA] bg-white px-4 py-3 text-xs text-[#4A5550]">
                           No confirmed participants yet.
                         </p>
                       ) : (
-                        <ul className="space-y-2">
+                        <ul className="space-y-2.5">
                           {approved.map((item) => (
                             <li
                               key={item.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2.5"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E8E4DA] bg-white px-4 py-3"
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 {item.user?.profileImage ? (
                                   <img
                                     src={item.user.profileImage}
                                     alt={item.user.fullName || 'Participant'}
-                                    className="h-7 w-7 rounded-full border border-tafera-border object-cover"
+                                    className="h-8 w-8 rounded-full object-cover ring-1 ring-[#E8E4DA]"
                                   />
                                 ) : (
                                   <span
                                     aria-hidden="true"
-                                    className="flex h-7 w-7 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
                                   >
                                     {participantInitial(item.user)}
                                   </span>
                                 )}
-                                <span className="truncate text-sm font-medium text-tafera-text">
+                                <span className="truncate text-sm font-semibold text-[#14362B]">
                                   {item.user?.fullName || 'Tafera traveller'}
                                 </span>
                               </div>
@@ -543,7 +593,7 @@ export default function MyGroupTrips() {
                                 type="button"
                                 disabled={busyId === item.id}
                                 onClick={() => handleModerate(trip.id, item.id, 'cancelled')}
-                                className="text-xs font-semibold text-red-500 hover:underline disabled:opacity-50"
+                                className="rounded-full px-2.5 py-1 text-xs font-semibold text-[#B83B1D] transition-colors hover:bg-[#FDECE8] disabled:opacity-50"
                               >
                                 Remove
                               </button>

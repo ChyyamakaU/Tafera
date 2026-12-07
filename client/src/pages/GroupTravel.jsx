@@ -41,30 +41,77 @@ const buildPageItems = (currentPage, totalPages) => {
   return pages
 }
 
+const participationPillClass = (status) => {
+  if (status === 'approved') return 'bg-[#E1EFE6] text-[#14362B]'
+  if (status === 'pending') return 'bg-[#FDF3DC] text-[#8A5A00]'
+  return 'bg-[#FDECE8] text-[#B83B1D]'
+}
+
+function CompassIcon({ className = 'h-6 w-6' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <polygon
+        points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  )
+}
+
+function CalendarIcon({ className = 'h-4 w-4' }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="18" rx="2.5" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  )
+}
+
 function TripCardSkeleton({ count = 4, label = 'Loading group trips' }) {
   return (
     <div
-      className="grid grid-cols-1 gap-4 md:grid-cols-2"
+      className="grid grid-cols-1 gap-7 md:grid-cols-2"
       aria-label={label}
       aria-busy="true"
     >
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className="rounded-xl border border-tafera-border bg-tafera-surface p-5 shadow-soft"
+          className="overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="h-5 w-2/3 animate-pulse rounded bg-tafera-border/70" />
-            <div className="h-6 w-20 animate-pulse rounded-full bg-tafera-border/70" />
-          </div>
-          <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-tafera-border/60" />
-          <div className="mt-4 space-y-2">
-            <div className="h-3.5 w-full animate-pulse rounded bg-tafera-border/50" />
-            <div className="h-3.5 w-4/5 animate-pulse rounded bg-tafera-border/50" />
-          </div>
-          <div className="mt-5 flex items-center gap-3">
-            <div className="h-8 w-8 animate-pulse rounded-full bg-tafera-border/60" />
-            <div className="h-8 w-28 animate-pulse rounded-md bg-tafera-border/70" />
+          <div className="h-44 animate-pulse bg-[#ECE7DC]" />
+          <div className="space-y-3 p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="h-5 w-2/3 animate-pulse rounded bg-[#E5DFD2]" />
+              <div className="h-6 w-20 animate-pulse rounded-full bg-[#E1EFE6]" />
+            </div>
+            <div className="h-4 w-1/2 animate-pulse rounded bg-[#ECE7DC]" />
+            <div className="space-y-2 pt-1">
+              <div className="h-3.5 w-full animate-pulse rounded bg-[#F4F0E8]" />
+              <div className="h-3.5 w-4/5 animate-pulse rounded bg-[#F4F0E8]" />
+            </div>
+            <div className="flex items-center gap-3 pt-3">
+              <div className="h-8 w-8 animate-pulse rounded-full bg-[#E1EFE6]" />
+              <div className="h-8 w-28 animate-pulse rounded-full bg-[#ECE7DC]" />
+            </div>
           </div>
         </div>
       ))}
@@ -164,53 +211,65 @@ export default function GroupTravel() {
 
   if (authLoading) {
     return (
-      <main className="app-container py-12">
-        <TripCardSkeleton count={4} label="Loading group trips" />
+      <main className="min-h-svh bg-[#FAF8F3] py-12">
+        <div className="app-container">
+          <TripCardSkeleton count={4} label="Loading group trips" />
+        </div>
       </main>
     )
   }
 
   return (
-    <main className="bg-tafera-bg py-8 sm:py-12">
+    <main className="min-h-svh bg-[#FAF8F3] py-12 sm:py-16">
       <div className="app-container">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-tafera-primary">
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-4 py-1.5 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
               Community group travel
             </p>
-            <h1 className="mt-1 font-heading text-2xl font-bold text-tafera-text sm:text-4xl">
+            <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl lg:text-5xl">
               Group Trips
             </h1>
-            <p className="mt-2.5 text-sm text-tafera-text-muted sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550] sm:text-base">
               Discover open group trips organized by Tafera travellers — from Obudu Mountain
               Resort and Yankari Game Reserve to Erin Ijesha Waterfalls.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             {canJoinTrips ? (
               <Link to="/my-group-trips">
-                <Button>Organise a group trip</Button>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Organise a group trip
+                </Button>
               </Link>
             ) : !isAuthenticated ? (
               <Link to="/login">
-                <Button variant="outline">Sign in to join or organise</Button>
+                <Button
+                  variant="outline"
+                  className="border-[#E8E4DA] bg-white px-6 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  Sign in to join or organise
+                </Button>
               </Link>
             ) : null}
           </div>
         </header>
 
         {!isAuthenticated && (
-          <div className="mb-6 rounded-xl border border-tafera-border bg-tafera-surface p-4 text-sm text-tafera-text-muted">
+          <div className="mb-6 rounded-2xl border border-[#E8E4DA] bg-white px-5 py-4 text-sm text-[#4A5550] shadow-sm">
             Sign in to request a place on a community group trip or organise your own.{' '}
-            <Link to="/login" className="font-semibold text-tafera-primary hover:underline">
+            <Link to="/login" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">
               Sign in
             </Link>
           </div>
         )}
         {isAuthenticated && !isEmailVerified && (
-          <div className="mb-6 rounded-xl border border-tafera-border bg-tafera-surface p-4 text-sm text-tafera-text-muted">
+          <div className="mb-6 rounded-2xl border border-[#E8E4DA] bg-white px-5 py-4 text-sm text-[#4A5550] shadow-sm">
             Verify your email to request a spot or organise group trips.{' '}
-            <Link to="/verify-email" className="font-semibold text-tafera-primary hover:underline">
+            <Link to="/verify-email" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">
               Verify email
             </Link>
           </div>
@@ -218,12 +277,12 @@ export default function GroupTravel() {
         {error && (
           <div
             role="alert"
-            className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text"
+            className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-5 py-3.5 text-sm text-[#B83B1D]"
           >
             <span>{error}</span>
             <button
               type="button"
-              className="font-semibold text-tafera-primary underline"
+              className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
               onClick={() => loadDiscoverTrips(discoverPage)}
             >
               Retry
@@ -233,12 +292,12 @@ export default function GroupTravel() {
 
         <section ref={discoverSectionRef} className="scroll-mt-24">
           <CitySafetyBanner className="mb-6" />
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-heading text-xl font-bold text-tafera-text">
+          <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
               Open community trips
             </h2>
             {showPagination && (
-              <p className="text-sm text-tafera-text-muted">
+              <p className="text-sm font-medium text-[#4A5550]">
                 {totalPages ? `Page ${currentPage} of ${totalPages}` : `Page ${currentPage}`}
               </p>
             )}
@@ -247,12 +306,12 @@ export default function GroupTravel() {
           {discoverError && (
             <div
               role="alert"
-              className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-tafera-text"
+              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] px-5 py-3.5 text-sm text-[#B83B1D]"
             >
               <span>{discoverError}</span>
               <button
                 type="button"
-                className="font-semibold text-tafera-primary underline"
+                className="font-semibold text-[#14362B] underline hover:text-[#F26744]"
                 onClick={() => loadDiscoverTrips(discoverPage)}
               >
                 Retry
@@ -263,176 +322,250 @@ export default function GroupTravel() {
           {discoverLoading ? (
             <TripCardSkeleton count={4} label="Loading group trips" />
           ) : discoverTrips.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-tafera-border bg-tafera-surface px-6 py-14 text-center">
-              <p className="text-base font-heading font-bold text-tafera-text">
+            <div className="mx-auto max-w-2xl rounded-3xl border border-[#E8E4DA] bg-white px-8 py-16 text-center shadow-sm">
+              <span
+                aria-hidden="true"
+                className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+              >
+                <CompassIcon className="h-6 w-6" />
+              </span>
+              <p className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
                 {showPagination
                   ? 'No published group trips appear on this page.'
                   : 'No open group trips are available right now.'}
               </p>
-              <p className="mx-auto mt-2 max-w-md text-sm text-tafera-text-muted">
+              <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#4A5550]">
                 {showPagination
                   ? 'Use the pagination controls below to browse other pages.'
                   : 'Start a community trip to Obudu Mountain Resort, Yankari Game Reserve, or Erin Ijesha Waterfalls.'}
               </p>
               {canJoinTrips && !showPagination && (
-                <Link to="/my-group-trips" className="mt-5 inline-block">
-                  <Button>Go to My Group Trips</Button>
+                <Link to="/my-group-trips" className="mt-6 inline-block">
+                  <Button
+                    variant="accent"
+                    className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                  >
+                    Go to My Group Trips
+                  </Button>
                 </Link>
               )}
             </div>
           ) : (
-            <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              {discoverTrips.map((trip) => {
+            <ul className="grid grid-cols-1 gap-7 md:grid-cols-2">
+              {discoverTrips.map((trip, index) => {
                 const ownTrip = Boolean(trip.isOrganizer || (user?.id && trip.creator?.id === user.id))
                 const participation = participations[trip.id] ?? trip.myParticipation ?? null
                 const activeParticipation =
                   participation && ['pending', 'approved'].includes(participation.status)
                 const creatorName = trip.creator?.fullName || 'Tafera traveller'
                 const destinations = trip.destinations || []
+                const coverImage =
+                  trip.stops?.[0]?.destination?.coverImage ||
+                  trip.coverImage ||
+                  destinations.find((d) => d.coverImage?.imageUrl)?.coverImage ||
+                  null
+                const hasLimitedSpaces =
+                  trip.maxParticipants !== null && trip.maxParticipants !== undefined
 
                 return (
                   <li
                     key={trip.id}
-                    className="flex flex-col rounded-xl border border-tafera-border bg-tafera-card p-5 shadow-soft transition-colors hover:border-tafera-primary/40"
+                    className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-heading text-lg font-bold text-tafera-text">
+                    <Link
+                      to={`/trips/${trip.id}`}
+                      className="relative block h-44 overflow-hidden bg-[#14362B]"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                    >
+                      {coverImage?.imageUrl ? (
+                        <>
+                          <img
+                            src={coverImage.imageUrl}
+                            alt={coverImage.altText || trip.title}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            loading="lazy"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#14362B]/45 via-[#14362B]/15 to-transparent"
+                          />
+                        </>
+                      ) : (
+                        <div
+                          className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${
+                            index % 2 === 0
+                              ? 'from-[#14362B] via-[#215241] to-[#6E9883]'
+                              : 'from-[#14362B] via-[#7A4435] to-[#DF6B4B]'
+                          }`}
+                        >
+                          <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white/12 text-[#FAF8F3]/90 ring-1 ring-white/25 transition-transform duration-500 group-hover:scale-105">
+                            <CompassIcon className="h-6 w-6" />
+                          </span>
+                        </div>
+                      )}
+                      <span className="absolute left-4 top-4 rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold capitalize text-[#14362B] shadow-sm">
+                        {trip.status}
+                      </span>
+                      <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F3]/95 px-3 py-1 text-xs font-semibold shadow-sm backdrop-blur-sm">
+                        {hasLimitedSpaces && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-[#F26744]"
+                          />
+                        )}
+                        <span className={hasLimitedSpaces ? 'text-[#C84A2A]' : 'text-[#14362B]'}>
+                          {trip.maxParticipants === null
+                            ? 'Unlimited places'
+                            : `${trip.spotsRemaining} ${trip.spotsRemaining === 1 ? 'place' : 'places'} remaining`}
+                        </span>
+                      </span>
+                    </Link>
+
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex items-center gap-2 text-xs font-medium text-[#4A5550]">
+                        <CalendarIcon className="h-4 w-4 shrink-0 text-[#F26744]" />
+                        <span>{trip.startDate} – {trip.endDate}</span>
+                      </div>
+
+                      <h3 className="mt-2 font-heading text-xl font-semibold tracking-tight text-[#14362B]">
                         <Link
                           to={`/trips/${trip.id}`}
-                          className="transition-colors hover:text-tafera-primary hover:underline"
+                          className="text-[#14362B] transition-colors group-hover:text-[#F26744]"
                         >
                           {trip.title}
                         </Link>
                       </h3>
-                      <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold capitalize text-emerald-700 dark:text-emerald-300">
-                        {trip.status}
-                      </span>
-                    </div>
 
-                    {destinations.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {destinations.map((dest) => (
-                          <span
-                            key={dest.id || dest.name}
-                            className="inline-flex items-center rounded-full bg-tafera-primary/10 px-2.5 py-0.5 text-xs font-medium text-tafera-primary"
-                          >
-                            {dest.name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    <p className="mt-2 text-sm text-tafera-text-muted">
-                      {trip.startDate} – {trip.endDate}
-                    </p>
-
-                    {trip.description && (
-                      <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-tafera-text-muted">
-                        {trip.description}
-                      </p>
-                    )}
-
-                    <div className="mt-4 flex items-center gap-2.5">
-                      {trip.creator?.profileImage ? (
-                        <img
-                          src={trip.creator.profileImage}
-                          alt={creatorName}
-                          className="h-8 w-8 rounded-full border border-tafera-border object-cover"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="flex h-8 w-8 items-center justify-center rounded-full bg-tafera-primary/10 text-xs font-bold text-tafera-primary"
-                        >
-                          {organizerInitial(trip.creator)}
-                        </span>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-tafera-text-muted">
-                          <span className="truncate">
-                            Organised by{' '}
-                            {trip.creator?.id ? (
-                              <Link
-                                to={`/users/${trip.creator.id}`}
-                                className="font-semibold text-tafera-text hover:text-tafera-primary"
-                              >
-                                {creatorName}
-                              </Link>
-                            ) : (
-                              <span className="font-semibold text-tafera-text">{creatorName}</span>
-                            )}
-                          </span>
-                          <VerifiedBadges user={trip.creator} compact />
+                      {destinations.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {destinations.map((dest) => (
+                            <span
+                              key={dest.id || dest.name}
+                              className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3 py-0.5 text-xs font-semibold text-[#14362B]"
+                            >
+                              {dest.name}
+                            </span>
+                          ))}
                         </div>
-                        <p className="text-xs font-medium text-tafera-text">
-                          {trip.maxParticipants === null
-                            ? 'Unlimited places'
-                            : `${trip.spotsRemaining} ${trip.spotsRemaining === 1 ? 'place' : 'places'} remaining`}
-                          {typeof trip.approvedCount === 'number' && trip.approvedCount > 0
-                            ? ` · ${trip.approvedCount} going`
-                            : ''}
-                        </p>
-                      </div>
-                    </div>
+                      )}
 
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border/60 pt-4">
-                      <Link
-                        to={`/trips/${trip.id}`}
-                        className="text-sm font-semibold text-tafera-primary hover:underline"
-                      >
-                        Trip details
-                      </Link>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {ownTrip ? (
-                          <>
-                            <span className="text-xs font-medium text-tafera-text-muted">Your trip</span>
-                            <Link to="/my-group-trips">
-                              <Button size="sm" variant="outline">Manage in My Group Trips</Button>
-                            </Link>
-                          </>
-                        ) : canJoinTrips ? (
-                          activeParticipation ? (
+                      {trip.description && (
+                        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-[#4A5550]">
+                          {trip.description}
+                        </p>
+                      )}
+
+                      <div className="mt-5 flex items-center gap-2.5">
+                        {trip.creator?.profileImage ? (
+                          <img
+                            src={trip.creator.profileImage}
+                            alt={creatorName}
+                            className="h-8 w-8 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B]"
+                          >
+                            {organizerInitial(trip.creator)}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#4A5550]">
+                            <span className="truncate">
+                              Organised by{' '}
+                              {trip.creator?.id ? (
+                                <Link
+                                  to={`/users/${trip.creator.id}`}
+                                  className="font-semibold text-[#14362B] hover:text-[#F26744]"
+                                >
+                                  {creatorName}
+                                </Link>
+                              ) : (
+                                <span className="font-semibold text-[#14362B]">{creatorName}</span>
+                              )}
+                            </span>
+                            <VerifiedBadges user={trip.creator} compact />
+                          </div>
+                          {typeof trip.approvedCount === 'number' && trip.approvedCount > 0 && (
+                            <p className="text-xs font-medium text-[#4A5550]">
+                              {trip.approvedCount} going
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-[#F0ECE3] pt-4 mt-5">
+                        <Link
+                          to={`/trips/${trip.id}`}
+                          className="rounded-full bg-[#FAF8F3] px-4 py-2 text-sm font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
+                        >
+                          Trip details
+                        </Link>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {ownTrip ? (
                             <>
-                              <span className="text-xs font-medium text-tafera-text-muted">
-                                {statusLabel(participation.status)}
+                              <span className="rounded-full bg-[#E1EFE6] px-3 py-1 text-xs font-semibold text-[#14362B]">
+                                Your trip
                               </span>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={actionLoading === trip.id}
-                                onClick={() => handleJoinOrLeave(trip)}
-                              >
-                                {actionLoading === trip.id ? 'Updating...' : 'Leave trip'}
-                              </Button>
+                              <Link to="/my-group-trips">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                                >
+                                  Manage in My Group Trips
+                                </Button>
+                              </Link>
                             </>
-                          ) : (
-                            <>
-                              {participation && (
-                                <span className="text-xs text-tafera-text-muted">
+                          ) : canJoinTrips ? (
+                            activeParticipation ? (
+                              <>
+                                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${participationPillClass(participation.status)}`}>
                                   {statusLabel(participation.status)}
                                 </span>
-                              )}
-                              <Button
-                                size="sm"
-                                disabled={actionLoading === trip.id || trip.spotsRemaining === 0}
-                                onClick={() => handleJoinOrLeave(trip)}
-                              >
-                                {actionLoading === trip.id
-                                  ? 'Requesting...'
-                                  : participation
-                                    ? 'Request again'
-                                    : 'Request to join'}
-                              </Button>
-                            </>
-                          )
-                        ) : !isAuthenticated ? (
-                          <Link
-                            to="/login"
-                            className="text-xs font-semibold text-tafera-primary hover:underline"
-                          >
-                            Sign in to join
-                          </Link>
-                        ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                                  disabled={actionLoading === trip.id}
+                                  onClick={() => handleJoinOrLeave(trip)}
+                                >
+                                  {actionLoading === trip.id ? 'Updating...' : 'Leave trip'}
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                {participation && (
+                                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${participationPillClass(participation.status)}`}>
+                                    {statusLabel(participation.status)}
+                                  </span>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="accent"
+                                  className="bg-[#F26744] text-white shadow-sm hover:bg-[#DF5633]"
+                                  disabled={actionLoading === trip.id || trip.spotsRemaining === 0}
+                                  onClick={() => handleJoinOrLeave(trip)}
+                                >
+                                  {actionLoading === trip.id
+                                    ? 'Requesting...'
+                                    : participation
+                                      ? 'Request again'
+                                      : 'Request to join'}
+                                </Button>
+                              </>
+                            )
+                          ) : !isAuthenticated ? (
+                            <Link
+                              to="/login"
+                              className="rounded-full bg-[#F26744] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
+                            >
+                              Sign in to join
+                            </Link>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
                   </li>
@@ -444,11 +577,12 @@ export default function GroupTravel() {
           {showPagination && (
             <nav
               aria-label="Discover group trips pagination"
-              className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-tafera-border pt-6"
+              className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[#E8E4DA] pt-6"
             >
               <Button
                 variant="outline"
                 size="sm"
+                className="border-[#E8E4DA] bg-white px-5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 disabled={discoverLoading || !hasPreviousPage}
                 onClick={() => handlePageChange(currentPage - 1)}
               >
@@ -462,7 +596,7 @@ export default function GroupTravel() {
                       <span
                         key={item}
                         aria-hidden="true"
-                        className="px-2 text-sm text-tafera-text-muted"
+                        className="px-2 text-sm text-[#4A5550]"
                       >
                         …
                       </span>
@@ -474,10 +608,10 @@ export default function GroupTravel() {
                         aria-current={item === currentPage ? 'page' : undefined}
                         disabled={discoverLoading}
                         onClick={() => handlePageChange(item)}
-                        className={`min-h-8 min-w-8 rounded-md border px-2.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:pointer-events-none disabled:opacity-50 ${
+                        className={`min-h-9 min-w-9 rounded-full border px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:pointer-events-none disabled:opacity-50 ${
                           item === currentPage
-                            ? 'border-tafera-primary bg-tafera-surface text-tafera-primary'
-                            : 'border-tafera-border bg-tafera-bg text-tafera-text hover:bg-tafera-surface hover:text-tafera-primary'
+                            ? 'border-[#14362B] bg-[#14362B] text-white'
+                            : 'border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#FAF8F3]'
                         }`}
                       >
                         {item}
@@ -486,12 +620,13 @@ export default function GroupTravel() {
                   )}
                 </div>
               ) : (
-                <span className="text-sm text-tafera-text-muted">Page {currentPage}</span>
+                <span className="text-sm font-medium text-[#4A5550]">Page {currentPage}</span>
               )}
 
               <Button
                 variant="outline"
                 size="sm"
+                className="border-[#E8E4DA] bg-white px-5 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                 disabled={discoverLoading || !hasNextPage}
                 onClick={() => handlePageChange(currentPage + 1)}
               >

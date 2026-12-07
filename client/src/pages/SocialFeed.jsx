@@ -80,7 +80,7 @@ const validateSelectedPhotos = (files, existingCount) => {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-tafera-border bg-tafera-bg px-4 py-2 text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary'
+  'w-full rounded-xl border border-[#E8E4DA] bg-white px-4 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
 
 const formatDate = (value) => {
   const date = new Date(value)
@@ -97,7 +97,7 @@ function Author({ author }) {
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Link
         to={`/users/${author.id}`}
-        className="font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
+        className="font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
       >
         {author.fullName}
       </Link>
@@ -170,29 +170,29 @@ function MapPinIcon({ className = 'h-4 w-4 shrink-0' }) {
 
 function FeedSkeleton({ label = 'Loading feed' }) {
   return (
-    <div className="space-y-3 sm:space-y-4" aria-label={label} aria-busy="true">
+    <div className="space-y-5" aria-label={label} aria-busy="true">
       {[1, 2, 3].map((item) => (
         <div
           key={item}
-          className="rounded-lg border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
+          className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm"
         >
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 animate-pulse rounded-full bg-tafera-border/70" />
+            <div className="h-10 w-10 animate-pulse rounded-full bg-[#E1EFE6]" />
             <div className="space-y-2">
-              <div className="h-4 w-32 animate-pulse rounded bg-tafera-border/70" />
-              <div className="h-3 w-24 animate-pulse rounded bg-tafera-border/50" />
+              <div className="h-4 w-32 animate-pulse rounded bg-[#E5DFD2]" />
+              <div className="h-3 w-24 animate-pulse rounded bg-[#ECE7DC]" />
             </div>
           </div>
           <div className="mt-4 space-y-2">
-            <div className="h-3.5 w-full animate-pulse rounded bg-tafera-border/60" />
-            <div className="h-3.5 w-5/6 animate-pulse rounded bg-tafera-border/60" />
+            <div className="h-3.5 w-full animate-pulse rounded bg-[#F4F0E8]" />
+            <div className="h-3.5 w-5/6 animate-pulse rounded bg-[#F4F0E8]" />
           </div>
-          <div className="mt-5 flex items-center justify-between border-t border-tafera-border pt-3">
-            <div className="flex gap-3">
-              <div className="h-7 w-16 animate-pulse rounded-md bg-tafera-border/60" />
-              <div className="h-7 w-16 animate-pulse rounded-md bg-tafera-border/60" />
+          <div className="mt-5 flex items-center justify-between border-t border-[#F0ECE3] pt-4">
+            <div className="flex gap-2.5">
+              <div className="h-8 w-16 animate-pulse rounded-full bg-[#ECE7DC]" />
+              <div className="h-8 w-16 animate-pulse rounded-full bg-[#ECE7DC]" />
             </div>
-            <div className="h-7 w-32 animate-pulse rounded-md bg-tafera-border/60" />
+            <div className="h-8 w-32 animate-pulse rounded-full bg-[#F4F0E8]" />
           </div>
         </div>
       ))}
@@ -574,7 +574,7 @@ function PostCard({
   return (
     <article
       data-post-id={post.id}
-      className={`rounded-lg border border-tafera-border bg-tafera-surface p-5 shadow-soft transition-shadow duration-500 sm:p-6 ${isHighlighted ? 'ring-2 ring-emerald-500/60' : ''}`}
+      className={`rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm transition-all duration-300 sm:p-6 ${isHighlighted ? 'ring-2 ring-emerald-500/60' : ''}`}
     >
       <header className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
@@ -583,10 +583,10 @@ function PostCard({
               <img
                 src={post.author.profileImage}
                 alt=""
-                className="h-10 w-10 rounded-full object-cover"
+                className="h-11 w-11 rounded-full object-cover ring-1 ring-[#E8E4DA]"
               />
             ) : (
-              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tafera-bg font-semibold text-tafera-primary">
+              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-sm font-semibold text-[#14362B]">
                 {post.author?.fullName?.slice(0, 1) || '?'}
               </span>
             )}
@@ -594,8 +594,8 @@ function PostCard({
           </span>
           <div className="min-w-0">
             <Author author={post.author} />
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-xs text-tafera-text-muted">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="text-xs text-[#4A5550]">
                 <time dateTime={post.createdAt}>{formatDate(post.createdAt)}</time>
                 {post.updatedAt !== post.createdAt && ' · edited'}
               </p>
@@ -604,7 +604,7 @@ function PostCard({
                   type="button"
                   onClick={() => onSelectLocation?.(detail.location)}
                   aria-label={`Filter stories by location ${detail.location}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-bg px-2 py-0.5 text-xs font-medium text-tafera-primary transition-colors hover:border-tafera-primary hover:bg-tafera-primary/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-xs font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
                 >
                   <MapPinIcon className="h-3 w-3 shrink-0" />
                   <span className="max-w-[12rem] truncate">{detail.location}</span>
@@ -614,11 +614,23 @@ function PostCard({
           </div>
         </div>
         {isOwner && canWrite ? (
-          <div className="flex shrink-0 gap-2">
-            <Button variant="ghost" size="sm" disabled={saving} onClick={openEditor}>
+          <div className="flex shrink-0 gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              disabled={saving}
+              onClick={openEditor}
+            >
               {editing ? 'Cancel' : 'Edit'}
             </Button>
-            <Button variant="ghost" size="sm" disabled={saving} onClick={removePost}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
+              disabled={saving}
+              onClick={removePost}
+            >
               Delete
             </Button>
           </div>
@@ -630,7 +642,7 @@ function PostCard({
                 disabled={followingPending}
                 onClick={() => onFollowAuthor?.(post.author.id)}
                 aria-label={`Follow ${post.author.fullName}`}
-                className="shrink-0 rounded-full border border-tafera-primary/30 bg-tafera-primary/5 px-3 py-1 text-xs font-semibold text-tafera-primary transition-colors hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
+                className="shrink-0 rounded-full border border-[#14362B]/20 bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:opacity-50"
               >
                 {followingPending ? 'Following...' : 'Follow'}
               </button>
@@ -643,14 +655,14 @@ function PostCard({
                   aria-label="More options"
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-bg hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
                 >
                   <span aria-hidden="true" className="text-sm font-bold leading-none tracking-widest">•••</span>
                 </button>
                 {menuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-tafera-border bg-tafera-card py-1 shadow-card"
+                    className="absolute right-0 top-full z-30 mt-1.5 w-44 overflow-hidden rounded-2xl border border-[#E8E4DA] bg-white py-1.5 shadow-md"
                   >
                     <button
                       type="button"
@@ -659,7 +671,7 @@ function PostCard({
                         setMenuOpen(false)
                         onReportPost?.(post)
                       }}
-                      className="block w-full px-3.5 py-2 text-left text-xs font-medium text-tafera-text transition-colors hover:bg-tafera-surface"
+                      className="block w-full px-4 py-2 text-left text-xs font-medium text-[#14362B] transition-colors hover:bg-[#FAF8F3]"
                     >
                       Report post
                     </button>
@@ -670,7 +682,7 @@ function PostCard({
                         setMenuOpen(false)
                         onRequestBlockUser?.(post.author)
                       }}
-                      className="block w-full px-3.5 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                      className="block w-full px-4 py-2 text-left text-xs font-semibold text-[#B83B1D] transition-colors hover:bg-[#FDECE8]"
                     >
                       Block user
                     </button>
@@ -683,12 +695,12 @@ function PostCard({
       </header>
 
       {editing ? (
-        <form className="mt-4 space-y-3" onSubmit={savePost}>
+        <form className="mt-4 space-y-3.5" onSubmit={savePost}>
           <label className="sr-only" htmlFor={`edit-post-${post.id}`}>Edit post</label>
           <textarea id={`edit-post-${post.id}`} className={inputClass} rows="4" maxLength="5000" required value={editText} onChange={(event) => setEditText(event.target.value)} />
           <div className="relative flex items-center">
             <label className="sr-only" htmlFor={`edit-post-location-${post.id}`}>Edit destination</label>
-            <span className="pointer-events-none absolute left-3 text-tafera-text-muted">
+            <span className="pointer-events-none absolute left-3.5 text-[#4A5550]">
               <MapPinIcon className="h-4 w-4 shrink-0" />
             </span>
             <input
@@ -698,26 +710,26 @@ function PostCard({
               placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
               value={editLocation}
               onChange={(event) => setEditLocation(event.target.value)}
-              className={`${inputClass} pl-9 text-sm`}
+              className={`${inputClass} pl-10 text-sm`}
             />
           </div>
 
           {editImageError && (
-            <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-tafera-text">
+            <div role="alert" className="rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-3 text-xs text-[#B83B1D]">
               {editImageError}
             </div>
           )}
 
           {(detail.images?.length > 0 || editNewPhotos.length > 0) && (
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-tafera-text-muted">
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold text-[#4A5550]">
                 Photos ({(detail.images?.length || 0) + editNewPhotos.length}/{MAX_POST_IMAGES})
               </p>
               <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {(detail.images || []).map((image, index) => (
-                  <li key={image.id} className="rounded-md border border-tafera-border bg-tafera-bg p-2.5">
+                  <li key={image.id} className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3">
                     <div className="flex items-start gap-2.5">
-                      <img src={image.imageUrl} alt={editAltTexts[image.id] || image.altText || `Post photo ${index + 1}`} className="h-16 w-16 shrink-0 rounded object-cover" />
+                      <img src={image.imageUrl} alt={editAltTexts[image.id] || image.altText || `Post photo ${index + 1}`} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <label className="sr-only" htmlFor={`edit-alt-${image.id}`}>Alt text for photo {index + 1}</label>
                         <input
@@ -727,13 +739,13 @@ function PostCard({
                           placeholder="Alt text (optional)"
                           value={editAltTexts[image.id] ?? ''}
                           onChange={(event) => setEditAltTexts((current) => ({ ...current, [image.id]: event.target.value }))}
-                          className="w-full rounded border border-tafera-border bg-tafera-surface px-2.5 py-1 text-xs text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-1 focus:ring-tafera-primary"
+                          className="w-full rounded-lg border border-[#E8E4DA] bg-white px-2.5 py-1 text-xs text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-1 focus:ring-[#14362B]/20"
                         />
                         <button
                           type="button"
                           disabled={removingImageId === image.id || saving}
                           onClick={() => handleRemoveExistingImage(image.id)}
-                          className="text-xs font-medium text-tafera-primary hover:underline disabled:opacity-50"
+                          className="text-xs font-semibold text-[#B83B1D] hover:underline disabled:opacity-50"
                         >
                           {removingImageId === image.id ? 'Removing...' : 'Remove photo'}
                         </button>
@@ -742,12 +754,12 @@ function PostCard({
                   </li>
                 ))}
                 {editNewPhotos.map((item, index) => (
-                  <li key={item.localId} className="rounded-md border border-dashed border-tafera-border bg-tafera-bg p-2.5">
+                  <li key={item.localId} className="rounded-2xl border border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-3">
                     <div className="flex items-start gap-2.5">
                       {item.previewUrl ? (
-                        <img src={item.previewUrl} alt={item.altText || `New photo ${index + 1}`} className="h-16 w-16 shrink-0 rounded object-cover" />
+                        <img src={item.previewUrl} alt={item.altText || `New photo ${index + 1}`} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                       ) : (
-                        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-tafera-surface text-xs text-tafera-text-muted">Photo</span>
+                        <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-xs text-[#4A5550]">Photo</span>
                       )}
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <label className="sr-only" htmlFor={`edit-new-alt-${item.localId}`}>Alt text for new photo {index + 1}</label>
@@ -758,7 +770,7 @@ function PostCard({
                           placeholder="Alt text (optional)"
                           value={item.altText}
                           onChange={(event) => setEditNewPhotos((current) => current.map((entry) => entry.localId === item.localId ? { ...entry, altText: event.target.value } : entry))}
-                          className="w-full rounded border border-tafera-border bg-tafera-surface px-2.5 py-1 text-xs text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-1 focus:ring-tafera-primary"
+                          className="w-full rounded-lg border border-[#E8E4DA] bg-white px-2.5 py-1 text-xs text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-1 focus:ring-[#14362B]/20"
                         />
                         <button
                           type="button"
@@ -767,7 +779,7 @@ function PostCard({
                             revokePreviewUrl(item.previewUrl)
                             setEditNewPhotos((current) => current.filter((entry) => entry.localId !== item.localId))
                           }}
-                          className="text-xs font-medium text-tafera-primary hover:underline"
+                          className="text-xs font-semibold text-[#B83B1D] hover:underline"
                         >
                           Remove queued photo
                         </button>
@@ -780,50 +792,82 @@ function PostCard({
           )}
 
           {(detail.images?.length || 0) + editNewPhotos.length < MAX_POST_IMAGES && (
-            <label className="block text-xs text-tafera-text-muted">
-              Add photos (up to {MAX_POST_IMAGES} total, JPEG/PNG/WebP, max 5 MB each)
-              <input
-                aria-label="Add photos to post"
-                className={`${inputClass} mt-1 text-xs`}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                disabled={saving}
-                onChange={(event) => {
-                  const { accepted, error: validationError } = validateSelectedPhotos(
-                    event.target.files,
-                    (detail.images?.length || 0) + editNewPhotos.length,
-                  )
-                  event.target.value = ''
-                  if (validationError) {
-                    setEditImageError(validationError)
-                    return
-                  }
-                  setEditImageError(null)
-                  setEditNewPhotos((current) => [...current, ...accepted])
-                }}
-              />
-            </label>
+            <div className="rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-3.5">
+              <label className="block text-xs font-semibold text-[#14362B]">
+                Add photos <span className="font-normal text-[#4A5550]">(up to {MAX_POST_IMAGES} total, JPEG/PNG/WebP, max 5 MB each)</span>
+                <input
+                  aria-label="Add photos to post"
+                  className="mt-2 block w-full text-xs font-normal text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-3.5 file:py-1.5 file:text-xs file:font-semibold file:text-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={saving}
+                  onChange={(event) => {
+                    const { accepted, error: validationError } = validateSelectedPhotos(
+                      event.target.files,
+                      (detail.images?.length || 0) + editNewPhotos.length,
+                    )
+                    event.target.value = ''
+                    if (validationError) {
+                      setEditImageError(validationError)
+                      return
+                    }
+                    setEditImageError(null)
+                    setEditNewPhotos((current) => [...current, ...accepted])
+                  }}
+                />
+              </label>
+            </div>
           )}
 
-          <div className="flex gap-2">
-            <Button type="submit" disabled={saving || !editText.trim()}>{saving ? 'Saving...' : 'Save changes'}</Button>
-            <Button type="button" variant="ghost" onClick={openEditor}>Cancel</Button>
+          <div className="flex gap-2.5 pt-1">
+            <Button
+              type="submit"
+              variant="accent"
+              className="bg-[#F26744] px-5 text-white shadow-sm hover:bg-[#DF5633]"
+              disabled={saving || !editText.trim()}
+            >
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+              onClick={openEditor}
+            >
+              Cancel
+            </Button>
           </div>
         </form>
       ) : (
-        <p className="mt-4 whitespace-pre-wrap break-words text-tafera-text">{detail.content}</p>
+        <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[#14362B]">{detail.content}</p>
       )}
 
-      {!editing && detail.images?.length > 0 && <div className="mt-4 grid grid-cols-2 gap-2">{detail.images.map((image) => <img key={image.id} src={image.imageUrl} alt={image.altText || 'Travel photo shared with this post'} className="max-h-96 w-full rounded-md object-cover" loading="lazy" />)}</div>}
+      {!editing && detail.images?.length > 0 && (
+        <div className={`mt-4 grid gap-2.5 ${detail.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {detail.images.map((image) => (
+            <img
+              key={image.id}
+              src={image.imageUrl}
+              alt={image.altText || 'Travel photo shared with this post'}
+              className="max-h-96 w-full rounded-2xl border border-[#E8E4DA] object-cover"
+              loading="lazy"
+            />
+          ))}
+        </div>
+      )}
 
       {detail.destination && (
-        <Link to={`/destinations/${detail.destination.slug}`} className="mt-3 inline-block text-sm font-medium text-tafera-primary hover:underline">
-          {detail.destination.name}
+        <Link
+          to={`/destinations/${detail.destination.slug}`}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
+        >
+          <MapPinIcon className="h-3.5 w-3.5 shrink-0" />
+          <span>{detail.destination.name}</span>
         </Link>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-tafera-border pt-3 text-sm">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[#F0ECE3] pt-4 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -839,10 +883,10 @@ function PostCard({
                   ? 'Verify your email to like posts'
                   : 'Sign in to like posts'
             }
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F26744]/30 disabled:cursor-not-allowed disabled:opacity-60 ${
               likeState.isLiked
-                ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                : 'border-tafera-border bg-tafera-card text-tafera-text hover:text-tafera-primary'
+                ? 'border-[#F26744]/40 bg-[#FDECE8] text-[#F26744]'
+                : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#F26744]/40 hover:text-[#F26744]'
             }`}
           >
             <HeartIcon filled={likeState.isLiked} />
@@ -863,10 +907,10 @@ function PostCard({
                   ? 'Verify your email to save posts'
                   : 'Sign in to save posts'
             }
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:cursor-not-allowed disabled:opacity-60 ${
               isSaved
-                ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                : 'border-tafera-border bg-tafera-card text-tafera-text hover:text-tafera-primary'
+                ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+                : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B]/30 hover:text-[#14362B]'
             }`}
           >
             <BookmarkIcon filled={isSaved} />
@@ -884,76 +928,126 @@ function PostCard({
             ariaLabel={`Share ${detail.author?.fullName || 'this'} post`}
           />
 
-          <span className="ml-1 text-tafera-text-muted">
+          <span className="ml-1 text-xs font-medium text-[#4A5550]">
             {expanded ? `${commentPagination?.total ?? comments.length} comments` : 'Comments'}
           </span>
         </div>
 
-        <Button variant="ghost" size="sm" onClick={toggleDetails}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-[#E8E4DA] bg-[#FAF8F3] text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+          onClick={toggleDetails}
+        >
           {expanded ? 'Hide details' : 'View post and comments'}
         </Button>
       </div>
 
       {actionError && (
-        <div role="alert" className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-tafera-text">
+        <div role="alert" className="mt-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-3 text-xs text-[#B83B1D]">
           {actionError}
         </div>
       )}
 
       {expanded && (
-        <section className="mt-4 border-t border-tafera-border pt-4" aria-label={`Details and comments for ${post.author?.fullName}'s post`}>
-          {detailLoading && <p className="text-sm text-tafera-text-muted">Loading post and comments...</p>}
-          {error && <div role="alert" className="mb-3 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">{error}</div>}
+        <section className="mt-5 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4 sm:p-5" aria-label={`Details and comments for ${post.author?.fullName}'s post`}>
+          {detailLoading && <p className="text-sm text-[#4A5550]">Loading post and comments...</p>}
+          {error && <div role="alert" className="mb-3 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-3 text-sm text-[#B83B1D]">{error}</div>}
           {!detailLoading && (
             <>
-              <h3 className="mb-3 font-semibold text-tafera-text">Comments ({commentPagination?.total ?? comments.length})</h3>
+              <h3 className="mb-3 font-heading text-base font-semibold text-[#14362B]">Comments ({commentPagination?.total ?? comments.length})</h3>
               {comments.length === 0 ? (
-                <p className="mb-4 text-sm text-tafera-text-muted">No comments yet.</p>
+                <p className="mb-4 text-sm text-[#4A5550]">No comments yet.</p>
               ) : (
                 <ul className="space-y-3">
                   {comments.map((comment) => (
-                    <li key={comment.id} className="rounded-md border border-tafera-border bg-tafera-card p-3">
+                    <li key={comment.id} className="rounded-2xl border border-[#E8E4DA] bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <Author author={comment.author} />
-                          <time className="ml-2 text-xs text-tafera-text-muted" dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
+                          <time className="ml-2 text-xs text-[#4A5550]" dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>
                         </div>
                         {user?.id === comment.author?.id && canWrite && !editingCommentId && (
                           <div className="flex gap-1">
-                            <Button size="sm" variant="ghost" onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.content) }}>Edit</Button>
-                            <Button size="sm" variant="ghost" disabled={saving} onClick={() => removeComment(comment.id)}>Delete</Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-[#4A5550] hover:bg-[#FAF8F3] hover:text-[#14362B]"
+                              onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.content) }}
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
+                              disabled={saving}
+                              onClick={() => removeComment(comment.id)}
+                            >
+                              Delete
+                            </Button>
                           </div>
                         )}
                       </div>
                       {editingCommentId === comment.id ? (
-                        <form className="mt-2 space-y-2" onSubmit={(event) => saveComment(event, comment.id)}>
+                        <form className="mt-2.5 space-y-2.5" onSubmit={(event) => saveComment(event, comment.id)}>
                           <label className="sr-only" htmlFor={`edit-comment-${comment.id}`}>Edit comment</label>
                           <textarea id={`edit-comment-${comment.id}`} className={inputClass} rows="2" maxLength="1000" required value={editingCommentText} onChange={(event) => setEditingCommentText(event.target.value)} />
                           <div className="flex gap-2">
-                            <Button type="submit" size="sm" disabled={saving || !editingCommentText.trim()}>Save</Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={() => setEditingCommentId(null)}>Cancel</Button>
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="accent"
+                              className="bg-[#F26744] text-white hover:bg-[#DF5633]"
+                              disabled={saving || !editingCommentText.trim()}
+                            >
+                              Save
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                              onClick={() => setEditingCommentId(null)}
+                            >
+                              Cancel
+                            </Button>
                           </div>
                         </form>
                       ) : (
-                        <p className="mt-2 whitespace-pre-wrap break-words text-sm text-tafera-text">{comment.content}</p>
+                        <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#4A5550]">{comment.content}</p>
                       )}
                     </li>
                   ))}
                 </ul>
               )}
               {commentPagination?.hasNextPage && (
-                <Button className="mt-3" size="sm" variant="outline" disabled={commentLoading} onClick={() => loadComments(commentPagination.page + 1)}>
+                <Button
+                  className="mt-3 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                  size="sm"
+                  variant="outline"
+                  disabled={commentLoading}
+                  onClick={() => loadComments(commentPagination.page + 1)}
+                >
                   {commentLoading ? 'Loading...' : 'Load more comments'}
                 </Button>
               )}
               {canWrite ? (
-                <form className="mt-4 space-y-2" onSubmit={submitComment}>
+                <form className="mt-4 space-y-2.5" onSubmit={submitComment}>
                   <label className="sr-only" htmlFor={`new-comment-${post.id}`}>Write a comment</label>
                   <textarea id={`new-comment-${post.id}`} className={inputClass} rows="2" maxLength="1000" placeholder="Write a comment..." value={commentText} onChange={(event) => setCommentText(event.target.value)} required />
-                  <Button type="submit" size="sm" disabled={saving || !commentText.trim()}>{saving ? 'Posting...' : 'Comment'}</Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="accent"
+                    className="bg-[#F26744] px-5 text-white shadow-sm hover:bg-[#DF5633]"
+                    disabled={saving || !commentText.trim()}
+                  >
+                    {saving ? 'Posting...' : 'Comment'}
+                  </Button>
                 </form>
               ) : (
-                <p className="mt-4 text-sm text-tafera-text-muted">Verify your email to join the conversation.</p>
+                <p className="mt-4 text-sm text-[#4A5550]">Verify your email to join the conversation.</p>
               )}
             </>
           )}
@@ -1357,33 +1451,44 @@ export default function SocialFeed() {
   }
 
   if (authLoading) {
-    return <div className="app-container py-10 text-center text-tafera-text-muted sm:py-16">Checking your session...</div>
+    return (
+      <div className="min-h-svh bg-[#FAF8F3] py-12">
+        <div className="app-container text-center text-sm text-[#4A5550] sm:py-16">
+          Checking your session...
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className={`app-container grid grid-cols-1 gap-6 py-2 sm:py-4 lg:gap-8 ${isAuthenticated ? 'lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
+    <div className={`app-container grid grid-cols-1 gap-6 bg-[#FAF8F3] py-4 sm:py-6 lg:gap-8 ${isAuthenticated ? 'lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]' : ''}`}>
       <div className="min-w-0">
-      <header className="mb-5 sm:mb-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <header className="mb-6 sm:mb-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-heading text-xl font-bold text-tafera-text sm:text-2xl">Social Feed</h1>
-            <p className="mt-1 text-sm text-tafera-text-muted sm:mt-2 sm:text-base">Share your journeys, meet travellers, and follow their stories.</p>
+            <p className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3.5 py-1 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              Traveller stories
+            </p>
+            <h1 className="mt-3 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">Social Feed</h1>
+            <p className="mt-2 text-sm leading-relaxed text-[#4A5550] sm:text-base">
+              Share your journeys, meet travellers, and follow their stories.
+            </p>
           </div>
           {isAuthenticated && (
             <div
               role="tablist"
               aria-label="Feed views"
-              className="inline-flex rounded-lg border border-tafera-border bg-tafera-surface p-1"
+              className="inline-flex rounded-full border border-[#E8E4DA] bg-white p-1.5 shadow-sm"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={activeTab === 'following'}
                 onClick={() => selectTab('following')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 ${
                   activeTab === 'following'
-                    ? 'bg-tafera-bg text-tafera-primary shadow-card'
-                    : 'text-tafera-text-muted hover:text-tafera-text'
+                    ? 'bg-[#14362B] text-white shadow-sm'
+                    : 'text-[#4A5550] hover:text-[#14362B]'
                 }`}
               >
                 Following
@@ -1393,10 +1498,10 @@ export default function SocialFeed() {
                 role="tab"
                 aria-selected={activeTab === 'discover'}
                 onClick={() => selectTab('discover')}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 ${
                   activeTab === 'discover'
-                    ? 'bg-tafera-bg text-tafera-primary shadow-card'
-                    : 'text-tafera-text-muted hover:text-tafera-text'
+                    ? 'bg-[#14362B] text-white shadow-sm'
+                    : 'text-[#4A5550] hover:text-[#14362B]'
                 }`}
               >
                 Discover
@@ -1407,10 +1512,10 @@ export default function SocialFeed() {
                   role="tab"
                   aria-selected={activeTab === 'saved'}
                   onClick={() => selectTab('saved')}
-                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary ${
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 ${
                     activeTab === 'saved'
-                      ? 'bg-tafera-bg text-tafera-primary shadow-card'
-                      : 'text-tafera-text-muted hover:text-tafera-text'
+                      ? 'bg-[#14362B] text-white shadow-sm'
+                      : 'text-[#4A5550] hover:text-[#14362B]'
                   }`}
                 >
                   Saved
@@ -1422,19 +1527,28 @@ export default function SocialFeed() {
       </header>
 
       {!isAuthenticated && (
-        <div className="mb-6 rounded-lg border border-tafera-border bg-tafera-surface p-5">
-          <p className="text-tafera-text">Sign in to see posts from people you follow.</p>
-          <Link to="/login" className="mt-3 inline-block"><Button>Sign in</Button></Link>
+        <div className="mb-6 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm">
+          <p className="text-[#14362B]">Sign in to see posts from people you follow.</p>
+          <Link to="/login" className="mt-4 inline-block">
+            <Button variant="accent" className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]">
+              Sign in
+            </Button>
+          </Link>
         </div>
       )}
 
       {activeTab === 'saved' ? (
         <section aria-label="Saved posts">
           {savedError && (
-            <div role="alert" className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">
+            <div role="alert" className="mb-5 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-4 text-sm text-[#B83B1D]">
               <p>{savedError}</p>
               {!savedLoading && savedPosts.length === 0 && (
-                <Button className="mt-3" size="sm" variant="outline" onClick={() => loadSavedPosts(1, false)}>
+                <Button
+                  className="mt-3 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => loadSavedPosts(1, false)}
+                >
                   Try again
                 </Button>
               )}
@@ -1444,15 +1558,28 @@ export default function SocialFeed() {
           {savedLoading ? (
             <FeedSkeleton label="Loading saved posts" />
           ) : savedPosts.length === 0 && !savedError ? (
-            <div className="rounded-lg border border-dashed border-tafera-border bg-tafera-surface px-4 py-10 text-center sm:px-6 sm:py-12">
-              <h2 className="font-heading text-lg font-bold text-tafera-text">No saved posts yet</h2>
-              <p className="mt-2 text-sm text-tafera-text-muted">Bookmark travel updates from your feed to revisit them here.</p>
-              <Button className="mt-4" size="sm" variant="outline" onClick={() => selectTab('following')}>
+            <div className="rounded-3xl border border-[#E8E4DA] bg-white px-6 py-14 text-center shadow-sm">
+              <span
+                aria-hidden="true"
+                className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+              >
+                <BookmarkIcon filled={false} />
+              </span>
+              <h2 className="font-heading text-xl font-semibold text-[#14362B]">No saved posts yet</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-[#4A5550]">
+                Bookmark travel updates from your feed to revisit them here.
+              </p>
+              <Button
+                className="mt-5 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                size="sm"
+                variant="outline"
+                onClick={() => selectTab('following')}
+              >
                 Browse feed
               </Button>
             </div>
           ) : (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-5">
               {savedPosts.map((post) => (
                 <PostCard
                   key={post.id}
@@ -1475,8 +1602,13 @@ export default function SocialFeed() {
                 />
               ))}
               {savedPagination?.hasNextPage && (
-                <div className="flex justify-center">
-                  <Button variant="outline" disabled={savedLoadingMore} onClick={() => loadSavedPosts(savedPage + 1, true)}>
+                <div className="flex justify-center pt-2">
+                  <Button
+                    variant="outline"
+                    className="border-[#E8E4DA] bg-white px-6 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                    disabled={savedLoadingMore}
+                    onClick={() => loadSavedPosts(savedPage + 1, true)}
+                  >
                     {savedLoadingMore ? 'Loading...' : 'Load more saved posts'}
                   </Button>
                 </div>
@@ -1487,13 +1619,24 @@ export default function SocialFeed() {
       ) : (
         <>
           {canWrite ? (
-            <form onSubmit={submitPost} className="mb-5 rounded-lg border border-tafera-border bg-tafera-surface p-4 shadow-soft sm:mb-6 sm:p-6">
-              <label htmlFor="new-post" className="mb-2 block font-semibold text-tafera-text">Share a travel update</label>
-              <textarea id="new-post" className={inputClass} rows="3" maxLength="5000" placeholder="What are you exploring?" value={content} onChange={(event) => setContent(event.target.value)} required />
-              <div className="mt-3">
+            <form onSubmit={submitPost} className="mb-6 rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:mb-7 sm:p-7">
+              <label htmlFor="new-post" className="mb-2.5 block font-heading text-lg font-semibold text-[#14362B]">
+                Share a travel update
+              </label>
+              <textarea
+                id="new-post"
+                className={inputClass}
+                rows="3"
+                maxLength="5000"
+                placeholder="What are you exploring?"
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                required
+              />
+              <div className="mt-3.5">
                 <label htmlFor="new-post-location" className="sr-only">Add destination</label>
                 <div className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-3 text-tafera-text-muted">
+                  <span className="pointer-events-none absolute left-3.5 text-[#4A5550]">
                     <MapPinIcon className="h-4 w-4 shrink-0" />
                   </span>
                   <input
@@ -1503,46 +1646,49 @@ export default function SocialFeed() {
                     placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
                     value={location}
                     onChange={(event) => setLocation(event.target.value)}
-                    className={`${inputClass} pl-9 text-sm`}
+                    className={`${inputClass} pl-10 text-sm`}
                   />
                 </div>
               </div>
-              <label className="mt-3 block text-sm text-tafera-text-muted">
-                Attach travel photos (up to {MAX_POST_IMAGES}, JPEG, PNG or WebP, max 5 MB each)
-                <input
-                  className={`${inputClass} mt-1`}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  disabled={posting || postPhotos.length >= MAX_POST_IMAGES}
-                  onChange={(event) => {
-                    const { accepted, error: validationError } = validateSelectedPhotos(
-                      event.target.files,
-                      postPhotos.length,
-                    )
-                    event.target.value = ''
-                    if (validationError) {
-                      setError(validationError)
-                      return
-                    }
-                    setPostPhotos((current) => [...current, ...accepted])
-                    setError(null)
-                  }}
-                />
-              </label>
+              <div className="mt-3.5 rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-4 transition-colors hover:border-[#14362B]/35">
+                <label className="block text-sm font-semibold text-[#14362B]">
+                  Attach travel photos{' '}
+                  <span className="font-normal text-[#4A5550]">(up to {MAX_POST_IMAGES}, JPEG, PNG or WebP, max 5 MB each)</span>
+                  <input
+                    className="mt-2.5 block w-full text-xs font-normal text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#14362B] file:transition-colors hover:file:border-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    disabled={posting || postPhotos.length >= MAX_POST_IMAGES}
+                    onChange={(event) => {
+                      const { accepted, error: validationError } = validateSelectedPhotos(
+                        event.target.files,
+                        postPhotos.length,
+                      )
+                      event.target.value = ''
+                      if (validationError) {
+                        setError(validationError)
+                        return
+                      }
+                      setPostPhotos((current) => [...current, ...accepted])
+                      setError(null)
+                    }}
+                  />
+                </label>
+              </div>
               {postPhotos.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  <p className="text-xs font-medium text-tafera-text-muted">
+                <div className="mt-4 space-y-2.5">
+                  <p className="text-xs font-semibold text-[#4A5550]">
                     {postPhotos.length}/{MAX_POST_IMAGES} photos selected
                   </p>
                   <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {postPhotos.map((item, index) => (
-                      <li key={item.localId} className="rounded-md border border-tafera-border bg-tafera-bg p-2.5">
+                      <li key={item.localId} className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3">
                         <div className="flex items-start gap-2.5">
                           {item.previewUrl ? (
-                            <img src={item.previewUrl} alt={item.altText || `Selected photo ${index + 1} preview`} className="h-16 w-16 shrink-0 rounded object-cover" />
+                            <img src={item.previewUrl} alt={item.altText || `Selected photo ${index + 1} preview`} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
                           ) : (
-                            <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded bg-tafera-surface text-xs text-tafera-text-muted">Photo</span>
+                            <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-xs text-[#4A5550]">Photo</span>
                           )}
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <label className="sr-only" htmlFor={`new-photo-alt-${item.localId}`}>Alt text for selected photo {index + 1}</label>
@@ -1553,12 +1699,12 @@ export default function SocialFeed() {
                               placeholder="Describe this photo (optional)"
                               value={item.altText}
                               onChange={(event) => setPostPhotos((current) => current.map((entry) => entry.localId === item.localId ? { ...entry, altText: event.target.value } : entry))}
-                              className="w-full rounded border border-tafera-border bg-tafera-surface px-2.5 py-1 text-xs text-tafera-text focus:border-tafera-primary focus:outline-none focus:ring-1 focus:ring-tafera-primary"
+                              className="w-full rounded-lg border border-[#E8E4DA] bg-white px-2.5 py-1 text-xs text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-1 focus:ring-[#14362B]/20"
                             />
                             <button
                               type="button"
                               aria-label={`Remove photo ${index + 1}`}
-                              className="text-xs font-medium text-tafera-primary hover:underline"
+                              className="text-xs font-semibold text-[#B83B1D] hover:underline"
                               onClick={() => {
                                 revokePreviewUrl(item.previewUrl)
                                 setPostPhotos((current) => current.filter((entry) => entry.localId !== item.localId))
@@ -1573,25 +1719,32 @@ export default function SocialFeed() {
                   </ul>
                 </div>
               )}
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <span className="text-xs text-tafera-text-muted">{uploadStatus || 'Up to 5,000 characters'}</span>
-                <Button type="submit" disabled={posting || !content.trim()}>{posting ? (uploadStatus || 'Publishing...') : 'Publish post'}</Button>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#F0ECE3] pt-4">
+                <span className="text-xs text-[#4A5550]">{uploadStatus || 'Up to 5,000 characters'}</span>
+                <Button
+                  type="submit"
+                  variant="accent"
+                  className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                  disabled={posting || !content.trim()}
+                >
+                  {posting ? (uploadStatus || 'Publishing...') : 'Publish post'}
+                </Button>
               </div>
             </form>
           ) : isAuthenticated ? (
-            <div className="mb-6 rounded-lg border border-tafera-border bg-tafera-surface p-5 text-sm text-tafera-text-muted">
+            <div className="mb-6 rounded-2xl border border-[#E8E4DA] bg-white p-5 text-sm text-[#4A5550] shadow-sm">
               Verify your email to create posts and comments.{' '}
-              <Link to="/verify-email" className="font-medium text-tafera-primary hover:underline">Verify email</Link>
+              <Link to="/verify-email" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">Verify email</Link>
             </div>
           ) : null}
 
           {activeLocation && (
             <div
               data-testid="active-location-filter"
-              className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-tafera-primary/30 bg-tafera-primary/5 px-3.5 py-2 text-sm text-tafera-text"
+              className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6] px-4 py-2.5 text-sm text-[#14362B]"
             >
-              <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
-                <MapPinIcon className="h-4 w-4 shrink-0 text-tafera-primary" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold">
+                <MapPinIcon className="h-4 w-4 shrink-0 text-[#14362B]" />
                 <span className="truncate">
                   Showing stories in &quot;{activeLocation}&quot;
                 </span>
@@ -1600,7 +1753,7 @@ export default function SocialFeed() {
                 type="button"
                 onClick={() => selectLocationFilter('')}
                 aria-label="Clear location filter"
-                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-tafera-text-muted transition-colors hover:bg-tafera-surface hover:text-tafera-text focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#14362B] transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
               >
                 ✕
               </button>
@@ -1608,10 +1761,15 @@ export default function SocialFeed() {
           )}
 
           {error && (
-            <div role="alert" className="mb-5 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-tafera-text">
+            <div role="alert" className="mb-5 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-4 text-sm text-[#B83B1D]">
               <p>{error}</p>
               {isAuthenticated && !loading && posts.length === 0 && (
-                <Button className="mt-3" size="sm" variant="outline" onClick={() => loadFeed()}>
+                <Button
+                  className="mt-3 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => loadFeed()}
+                >
                   Try again
                 </Button>
               )}
@@ -1623,18 +1781,24 @@ export default function SocialFeed() {
           ) : posts.length === 0 && !error ? (
             isAuthenticated && (
               activeTab === 'discover' ? (
-                <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
-                  <h2 className="font-heading text-lg font-bold text-tafera-text">
+                <div className="rounded-3xl border border-[#E8E4DA] bg-white px-6 py-14 text-center shadow-sm">
+                  <span
+                    aria-hidden="true"
+                    className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+                  >
+                    <MapPinIcon className="h-5 w-5" />
+                  </span>
+                  <h2 className="font-heading text-xl font-semibold text-[#14362B]">
                     {activeLocation ? `No stories in "${activeLocation}" yet` : 'No community stories yet'}
                   </h2>
-                  <p className="mt-2 text-sm text-tafera-text-muted">
+                  <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4A5550]">
                     {activeLocation
                       ? 'Try clearing the destination filter or share the first story from this place.'
                       : 'Be the first to share a travel update with the Tafera community.'}
                   </p>
                   {activeLocation && (
                     <Button
-                      className="mt-4"
+                      className="mt-5 border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
                       size="sm"
                       variant="outline"
                       onClick={() => selectLocationFilter('')}
@@ -1644,14 +1808,21 @@ export default function SocialFeed() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-lg border border-tafera-border bg-tafera-surface px-4 py-8 text-center sm:px-6 sm:py-12">
-                  <h2 className="font-heading text-lg font-bold text-tafera-text">Your Following feed is quiet</h2>
-                  <p className="mt-2 text-sm text-tafera-text-muted">
+                <div className="rounded-3xl border border-[#E8E4DA] bg-white px-6 py-14 text-center shadow-sm">
+                  <span
+                    aria-hidden="true"
+                    className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#14362B] text-[#F5C761] shadow-sm"
+                  >
+                    <MapPinIcon className="h-5 w-5" />
+                  </span>
+                  <h2 className="font-heading text-xl font-semibold text-[#14362B]">Your Following feed is quiet</h2>
+                  <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4A5550]">
                     Your Following feed is quiet — follow travellers or explore public stories from the community.
                   </p>
                   <Button
-                    className="mt-4"
+                    className="mt-5 bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
                     size="sm"
+                    variant="accent"
                     onClick={() => selectTab('discover')}
                   >
                     Explore Discover
@@ -1660,7 +1831,7 @@ export default function SocialFeed() {
               )
             )
           ) : (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-5">
               {posts.map((post) => (
                 <PostCard
                   key={post.id}
@@ -1687,8 +1858,13 @@ export default function SocialFeed() {
                 />
               ))}
               {pagination?.hasNextPage && (
-                <div className="flex justify-center">
-                  <Button variant="outline" disabled={loadingMore} onClick={() => loadFeed(page + 1, true, feedTab, activeLocation)}>
+                <div className="flex justify-center pt-2">
+                  <Button
+                    variant="outline"
+                    className="border-[#E8E4DA] bg-white px-6 text-[#14362B] shadow-sm hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                    disabled={loadingMore}
+                    onClick={() => loadFeed(page + 1, true, feedTab, activeLocation)}
+                  >
                     {loadingMore ? 'Loading...' : 'Load more posts'}
                   </Button>
                 </div>
@@ -1698,14 +1874,14 @@ export default function SocialFeed() {
         </>
       )}
       </div>
-      {isAuthenticated && <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start" aria-label="Discover travel community">
-        <section className="rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-heading font-bold text-tafera-text">Travellers to discover</h2>
+      {isAuthenticated && <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start" aria-label="Discover travel community">
+        <section className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-heading text-lg font-semibold text-[#14362B]">Travellers to discover</h2>
             <button
               type="button"
               onClick={() => selectTab('discover')}
-              className="text-xs font-medium text-tafera-primary hover:underline"
+              className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
             >
               Stories
             </button>
@@ -1725,17 +1901,17 @@ export default function SocialFeed() {
                 data-testid="discover-travellers-list"
                 className="max-h-56 overflow-y-auto overscroll-contain pr-1"
               >
-                <ul className="space-y-2.5">
+                <ul className="space-y-3">
                   {people.map((person) => (
                     <li key={person.id} className="flex min-w-0 items-center gap-2.5">
                       <Link
                         to={`/users/${person.id}`}
-                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md py-0.5 hover:underline"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-0.5 hover:underline"
                       >
                         <span className="relative inline-flex shrink-0">
                           <span
                             aria-hidden="true"
-                            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-tafera-bg font-semibold text-tafera-primary"
+                            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#E1EFE6] text-xs font-semibold text-[#14362B] ring-1 ring-[#E8E4DA]"
                           >
                             {person.profileImage ? (
                               <img className="h-full w-full object-cover" src={person.profileImage} alt="" />
@@ -1747,13 +1923,13 @@ export default function SocialFeed() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-medium text-tafera-text">
+                            <span className="truncate text-sm font-semibold text-[#14362B]">
                               {person.fullName}
                             </span>
                             <VerifiedBadges user={person} compact />
                           </span>
                           {(person.city || person.state) && (
-                            <span className="block truncate text-xs text-tafera-text-muted">
+                            <span className="block truncate text-xs text-[#4A5550]">
                               {[person.city, person.state].filter(Boolean).join(', ')}
                             </span>
                           )}
@@ -1765,7 +1941,7 @@ export default function SocialFeed() {
                           disabled={Boolean(followingUserIds[person.id])}
                           onClick={() => handleFollowTraveller(person.id)}
                           aria-label={`Follow ${person.fullName}`}
-                          className="shrink-0 rounded-full border border-tafera-border bg-tafera-bg px-2.5 py-1 text-[11px] font-semibold text-tafera-primary transition-colors hover:border-tafera-primary hover:bg-tafera-primary hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:opacity-50"
+                          className="shrink-0 rounded-full border border-[#14362B]/20 bg-[#E1EFE6] px-3 py-1 text-[11px] font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:opacity-50"
                         >
                           {followingUserIds[person.id] ? '...' : 'Follow'}
                         </button>
@@ -1775,18 +1951,60 @@ export default function SocialFeed() {
                 </ul>
               </div>
             ) : (
-              <p className="text-sm text-tafera-text-muted">You&apos;re all caught up — check back as new travellers join Tafera.</p>
+              <p className="text-sm text-[#4A5550]">You&apos;re all caught up — check back as new travellers join Tafera.</p>
             )
           })()}
-          <p className="mt-3 text-xs text-tafera-text-muted">Open a profile to learn more or follow their journeys directly.</p>
+          <p className="mt-3.5 text-xs text-[#4A5550]">Open a profile to learn more or follow their journeys directly.</p>
         </section>
-        <section className="rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-heading font-bold text-tafera-text">Popular destinations</h2><Link to="/destinations" className="text-xs font-medium text-tafera-primary hover:underline">Explore</Link></div>
-          {discovery.destinations.length ? <ul className="space-y-3">{discovery.destinations.map((destination) => <li key={destination.id}><Link to={`/destinations/${destination.slug}`} className="group flex items-center gap-3">{destination.coverImage?.imageUrl ? <img className="h-12 w-14 shrink-0 rounded-md object-cover" src={destination.coverImage.imageUrl} alt={destination.coverImage.altText || ''} loading="lazy" /> : <span aria-hidden="true" className="h-12 w-14 shrink-0 rounded-md bg-tafera-card" />}<span className="min-w-0"><span className="block truncate text-sm font-semibold text-tafera-text group-hover:text-tafera-primary">{destination.name}</span><span className="block truncate text-xs text-tafera-text-muted">{destination.location || destination.country}</span></span></Link></li>)}</ul> : <p className="text-sm text-tafera-text-muted">No featured destinations are available right now.</p>}
+        <section className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-heading text-lg font-semibold text-[#14362B]">Popular destinations</h2>
+            <Link to="/destinations" className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">Explore</Link>
+          </div>
+          {discovery.destinations.length ? (
+            <ul className="space-y-3">
+              {discovery.destinations.map((destination) => (
+                <li key={destination.id}>
+                  <Link to={`/destinations/${destination.slug}`} className="group flex items-center gap-3 rounded-xl p-1 transition-colors hover:bg-[#FAF8F3]">
+                    {destination.coverImage?.imageUrl ? (
+                      <img className="h-12 w-14 shrink-0 rounded-xl object-cover" src={destination.coverImage.imageUrl} alt={destination.coverImage.altText || ''} loading="lazy" />
+                    ) : (
+                      <span aria-hidden="true" className="h-12 w-14 shrink-0 rounded-xl bg-gradient-to-br from-[#14362B] to-[#6E9883]" />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[#14362B] transition-colors group-hover:text-[#F26744]">{destination.name}</span>
+                      <span className="block truncate text-xs text-[#4A5550]">{destination.location || destination.country}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#4A5550]">No featured destinations are available right now.</p>
+          )}
         </section>
-        <section className="rounded-lg border border-tafera-border bg-tafera-surface p-4 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-heading font-bold text-tafera-text">Group trips</h2><Link to="/group-travel" className="text-xs font-medium text-tafera-primary hover:underline">See all</Link></div>
-          {discovery.groups.length ? <ul className="space-y-3">{discovery.groups.map((trip) => <li key={trip.id}><Link to={`/trips/${trip.id}`} className="block rounded-md border border-tafera-border bg-tafera-card p-3 hover:ring-1 hover:ring-tafera-primary"><span className="block truncate text-sm font-semibold text-tafera-text">{trip.title}</span><span className="mt-1 block text-xs text-tafera-text-muted">{trip.startDate} – {trip.endDate}</span></Link></li>)}</ul> : <p className="text-sm text-tafera-text-muted">No published group trips to discover yet.</p>}
+        <section className="rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="font-heading text-lg font-semibold text-[#14362B]">Group trips</h2>
+            <Link to="/group-travel" className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">See all</Link>
+          </div>
+          {discovery.groups.length ? (
+            <ul className="space-y-2.5">
+              {discovery.groups.map((trip) => (
+                <li key={trip.id}>
+                  <Link
+                    to={`/trips/${trip.id}`}
+                    className="block rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3.5 transition-colors hover:border-[#14362B]/30 hover:bg-[#E1EFE6]/50"
+                  >
+                    <span className="block truncate text-sm font-semibold text-[#14362B]">{trip.title}</span>
+                    <span className="mt-1 block text-xs text-[#4A5550]">{trip.startDate} – {trip.endDate}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#4A5550]">No published group trips to discover yet.</p>
+          )}
         </section>
       </aside>}
       <ReportModal

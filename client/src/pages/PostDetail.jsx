@@ -224,19 +224,21 @@ export default function PostDetail() {
 
   if (loading) {
     return (
-      <main className="app-container max-w-3xl py-10">
-        <div
-          className="space-y-4 rounded-2xl border border-tafera-border bg-tafera-surface p-6 shadow-soft"
-          aria-label="Loading travel story"
-        >
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 animate-pulse rounded-full bg-tafera-card" />
-            <div className="space-y-2">
-              <div className="h-4 w-36 animate-pulse rounded bg-tafera-card" />
-              <div className="h-3 w-24 animate-pulse rounded bg-tafera-card" />
+      <main className="min-h-svh bg-[#FAF8F3] py-12">
+        <div className="app-container max-w-3xl">
+          <div
+            className="space-y-4 rounded-3xl border border-[#E8E4DA] bg-white p-7 shadow-sm"
+            aria-label="Loading travel story"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 animate-pulse rounded-full bg-[#E1EFE6]" />
+              <div className="space-y-2">
+                <div className="h-4 w-36 animate-pulse rounded bg-[#E5DFD2]" />
+                <div className="h-3 w-24 animate-pulse rounded bg-[#ECE7DC]" />
+              </div>
             </div>
+            <div className="h-24 w-full animate-pulse rounded-2xl bg-[#F4F0E8]" />
           </div>
-          <div className="h-24 w-full animate-pulse rounded-lg bg-tafera-card" />
         </div>
       </main>
     )
@@ -244,20 +246,25 @@ export default function PostDetail() {
 
   if (error || !post) {
     return (
-      <main className="app-container max-w-3xl py-12">
-        <div className="rounded-2xl border border-tafera-border bg-tafera-surface p-8 text-center shadow-soft">
-          <h1 className="font-heading text-xl font-bold text-tafera-text">
-            Story unavailable
-          </h1>
-          <p className="mt-2 text-sm text-tafera-text-muted">
-            {error || 'This travel story could not be found or is no longer available.'}
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link to={isAuthenticated ? '/social' : '/'}>
-              <Button variant="primary">
-                {isAuthenticated ? 'Back to feed' : 'Explore Tafera'}
-              </Button>
-            </Link>
+      <main className="min-h-svh bg-[#FAF8F3] py-14">
+        <div className="app-container max-w-3xl">
+          <div className="rounded-3xl border border-[#E8E4DA] bg-white p-10 text-center shadow-sm">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight text-[#14362B]">
+              Story unavailable
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-[#4A5550]">
+              {error || 'This travel story could not be found or is no longer available.'}
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <Link to={isAuthenticated ? '/social' : '/'}>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  {isAuthenticated ? 'Back to feed' : 'Explore Tafera'}
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -275,288 +282,305 @@ export default function PostDetail() {
   const shareUrl = `/share/posts/${encodeURIComponent(post.id)}`
 
   return (
-    <main className="app-container max-w-3xl py-8 sm:py-10">
-      <div className="mb-5">
-        <Link
-          to={isAuthenticated ? '/social' : '/'}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-tafera-primary hover:underline"
-        >
-          <span aria-hidden="true">&larr;</span>
-          <span>{isAuthenticated ? 'Back to feed' : 'Explore Tafera'}</span>
-        </Link>
-      </div>
-
-      <article className="rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-7">
-        <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {post.author?.id ? (
-              <Link
-                to={`/users/${post.author.id}`}
-                className="relative inline-flex shrink-0"
-              >
-                {post.author.profileImage ? (
-                  <img
-                    src={post.author.profileImage}
-                    alt={`${authorName} profile photo`}
-                    className="h-11 w-11 rounded-full object-cover"
-                  />
-                ) : (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-tafera-primary/15 text-sm font-bold text-tafera-primary">
-                    {authorName.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
-                <OnlineIndicator
-                  isOnline={Boolean(post.author.isOnline)}
-                  ringClass="ring-tafera-surface"
-                />
-              </Link>
-            ) : null}
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {post.author?.id ? (
-                  <Link
-                    to={`/users/${post.author.id}`}
-                    className="font-heading text-base font-bold text-tafera-text hover:text-tafera-primary hover:underline"
-                  >
-                    {authorName}
-                  </Link>
-                ) : (
-                  <span className="font-heading text-base font-bold text-tafera-text">
-                    {authorName}
-                  </span>
-                )}
-                <VerifiedBadges user={post.author} compact />
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-tafera-text-muted">
-                {post.author?.username && <span>@{post.author.username}</span>}
-                {post.createdAt && <span>{formatDateTime(post.createdAt)}</span>}
-              </div>
-            </div>
-          </div>
-
-          {post.location && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-tafera-border bg-tafera-card px-3 py-1 text-xs font-medium text-tafera-text">
-              <MapPinIcon />
-              <span>{post.location}</span>
-            </span>
-          )}
-        </header>
-
-        <p className="mt-5 whitespace-pre-wrap break-words text-base leading-relaxed text-tafera-text">
-          {post.content}
-        </p>
-
-        {post.images?.length > 0 && (
-          <div
-            className={`mt-5 grid gap-3 ${
-              post.images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
-            }`}
+    <main className="min-h-svh bg-[#FAF8F3] py-10 sm:py-14">
+      <div className="app-container max-w-3xl">
+        <div className="mb-6">
+          <Link
+            to={isAuthenticated ? '/social' : '/'}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DA] bg-white px-4 py-2 text-sm font-medium text-[#14362B] shadow-sm transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
           >
-            {post.images.map((image, idx) => (
-              <img
-                key={image.id || idx}
-                src={image.imageUrl}
-                alt={image.altText || `Travel photo ${idx + 1} from ${authorName}`}
-                className="max-h-[32rem] w-full rounded-xl object-cover"
-              />
-            ))}
-          </div>
-        )}
-
-        {post.destination && (
-          <div className="mt-4">
-            <Link
-              to={`/destinations/${post.destination.slug}`}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-tafera-primary hover:underline"
-            >
-              <MapPinIcon />
-              <span>{post.destination.name}</span>
-            </Link>
-          </div>
-        )}
-
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-tafera-border pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleToggleLike}
-              disabled={!canWrite || likePending}
-              aria-pressed={canWrite ? Boolean(post.isLiked) : undefined}
-              aria-label={
-                canWrite
-                  ? post.isLiked
-                    ? 'Unlike post'
-                    : 'Like post'
-                  : isAuthenticated
-                    ? 'Verify your email to like posts'
-                    : 'Sign in to like posts'
-              }
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:cursor-not-allowed disabled:opacity-60 ${
-                post.isLiked
-                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                  : 'border-tafera-border bg-tafera-card text-tafera-text hover:text-tafera-primary'
-              }`}
-            >
-              <HeartIcon filled={Boolean(post.isLiked)} />
-              <span>{Number(post.likeCount) || 0}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleSave}
-              disabled={!canWrite || savePending}
-              aria-pressed={canWrite ? Boolean(post.isSaved) : undefined}
-              aria-label={
-                canWrite
-                  ? post.isSaved
-                    ? 'Remove saved post'
-                    : 'Save post'
-                  : isAuthenticated
-                    ? 'Verify your email to save posts'
-                    : 'Sign in to save posts'
-              }
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-tafera-primary disabled:cursor-not-allowed disabled:opacity-60 ${
-                post.isSaved
-                  ? 'border-tafera-primary bg-tafera-bg text-tafera-primary'
-                  : 'border-tafera-border bg-tafera-card text-tafera-text hover:text-tafera-primary'
-              }`}
-            >
-              <BookmarkIcon filled={Boolean(post.isSaved)} />
-              <span>{post.isSaved ? 'Saved' : 'Save'}</span>
-            </button>
-
-            <ShareButton
-              url={shareUrl}
-              title={shareTitle}
-              text={shareText}
-              ariaLabel="Share post link"
-            />
-          </div>
-
-          <span className="text-xs font-medium text-tafera-text-muted">
-            {commentTotal} {commentTotal === 1 ? 'comment' : 'comments'}
-          </span>
+            <span aria-hidden="true">&larr;</span>
+            <span>{isAuthenticated ? 'Back to feed' : 'Explore Tafera'}</span>
+          </Link>
         </div>
 
-        {actionError && (
-          <div
-            role="alert"
-            className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-tafera-text"
-          >
-            {actionError}
-          </div>
-        )}
-      </article>
-
-      {!isAuthenticated && (
-        <section
-          data-testid="post-guest-cta"
-          aria-label="Join Tafera"
-          className="mt-6 rounded-2xl border border-tafera-border bg-tafera-card p-5 shadow-soft sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-6"
-        >
-          <div>
-            <p className="font-heading text-base font-bold text-tafera-text">
-              Join Tafera to like, comment, save stories, or message travellers
-            </p>
-            <p className="mt-1 text-sm text-tafera-text-muted">
-              Create a free account or sign in to connect with Nigeria&apos;s travel community.
-            </p>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-0 sm:shrink-0">
-            <Link to={registerHref}>
-              <Button variant="primary">Create account</Button>
-            </Link>
-            <Link to={loginHref}>
-              <Button variant="outline">Sign in</Button>
-            </Link>
-          </div>
-        </section>
-      )}
-
-      <section
-        aria-label="Comments"
-        className="mt-6 rounded-2xl border border-tafera-border bg-tafera-surface p-5 shadow-soft sm:p-6"
-      >
-        <h2 className="font-heading text-lg font-bold text-tafera-text">
-          Comments ({commentTotal})
-        </h2>
-
-        {canWrite ? (
-          <form onSubmit={handleCommentSubmit} className="mt-4 space-y-3">
-            <label htmlFor="post-detail-comment" className="sr-only">
-              Write a comment
-            </label>
-            <textarea
-              id="post-detail-comment"
-              rows="2"
-              maxLength="1000"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder="Add a thoughtful comment..."
-              className="w-full rounded-lg border border-tafera-border bg-tafera-card px-3.5 py-2.5 text-sm text-tafera-text placeholder:text-tafera-text-muted focus:border-tafera-primary focus:outline-none focus:ring-2 focus:ring-tafera-primary"
-            />
-            {commentError && (
-              <p role="alert" className="text-xs text-red-500">
-                {commentError}
-              </p>
-            )}
-            <div className="flex justify-end">
-              <Button type="submit" disabled={commentSaving || !commentText.trim()}>
-                {commentSaving ? 'Posting...' : 'Post comment'}
-              </Button>
-            </div>
-          </form>
-        ) : isAuthenticated ? (
-          <p className="mt-3 text-sm text-tafera-text-muted">
-            Verify your email address to join the conversation.
-          </p>
-        ) : null}
-
-        {comments.length === 0 ? (
-          <p className="mt-4 text-sm text-tafera-text-muted">
-            No comments yet.
-          </p>
-        ) : (
-          <ul className="mt-5 space-y-3">
-            {comments.map((comment) => {
-              const commenterName = comment.author?.fullName || 'Traveller'
-              return (
-                <li
-                  key={comment.id}
-                  className="rounded-xl border border-tafera-border bg-tafera-card p-3.5"
+        <article className="rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8">
+          <header className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              {post.author?.id ? (
+                <Link
+                  to={`/users/${post.author.id}`}
+                  className="relative inline-flex shrink-0"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {comment.author?.id ? (
-                        <Link
-                          to={`/users/${comment.author.id}`}
-                          className="text-sm font-semibold text-tafera-text hover:text-tafera-primary hover:underline"
-                        >
-                          {commenterName}
-                        </Link>
-                      ) : (
-                        <span className="text-sm font-semibold text-tafera-text">
-                          {commenterName}
+                  {post.author.profileImage ? (
+                    <img
+                      src={post.author.profileImage}
+                      alt={`${authorName} profile photo`}
+                      className="h-11 w-11 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                    />
+                  ) : (
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E1EFE6] text-sm font-semibold text-[#14362B]">
+                      {authorName.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                  <OnlineIndicator
+                    isOnline={Boolean(post.author.isOnline)}
+                    ringClass="ring-white"
+                  />
+                </Link>
+              ) : null}
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {post.author?.id ? (
+                    <Link
+                      to={`/users/${post.author.id}`}
+                      className="font-heading text-base font-semibold text-[#14362B] transition-colors hover:text-[#F26744] hover:underline"
+                    >
+                      {authorName}
+                    </Link>
+                  ) : (
+                    <span className="font-heading text-base font-semibold text-[#14362B]">
+                      {authorName}
+                    </span>
+                  )}
+                  <VerifiedBadges user={post.author} compact />
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-[#4A5550]">
+                  {post.author?.username && <span>@{post.author.username}</span>}
+                  {post.createdAt && <span>{formatDateTime(post.createdAt)}</span>}
+                </div>
+              </div>
+            </div>
+
+            {post.location && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B]">
+                <MapPinIcon />
+                <span>{post.location}</span>
+              </span>
+            )}
+          </header>
+
+          <p className="mt-6 whitespace-pre-wrap break-words text-base leading-relaxed text-[#14362B]">
+            {post.content}
+          </p>
+
+          {post.images?.length > 0 && (
+            <div
+              className={`mt-5 grid gap-3 ${
+                post.images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
+              {post.images.map((image, idx) => (
+                <img
+                  key={image.id || idx}
+                  src={image.imageUrl}
+                  alt={image.altText || `Travel photo ${idx + 1} from ${authorName}`}
+                  className="max-h-[32rem] w-full rounded-2xl border border-[#E8E4DA] object-cover"
+                />
+              ))}
+            </div>
+          )}
+
+          {post.destination && (
+            <div className="mt-5">
+              <Link
+                to={`/destinations/${post.destination.slug}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#E1EFE6] px-3.5 py-1 text-xs font-semibold text-[#14362B] transition-colors hover:bg-[#14362B] hover:text-white"
+              >
+                <MapPinIcon />
+                <span>{post.destination.name}</span>
+              </Link>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0ECE3] pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleLike}
+                disabled={!canWrite || likePending}
+                aria-pressed={canWrite ? Boolean(post.isLiked) : undefined}
+                aria-label={
+                  canWrite
+                    ? post.isLiked
+                      ? 'Unlike post'
+                      : 'Like post'
+                    : isAuthenticated
+                      ? 'Verify your email to like posts'
+                      : 'Sign in to like posts'
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F26744]/30 disabled:cursor-not-allowed disabled:opacity-60 ${
+                  post.isLiked
+                    ? 'border-[#F26744]/40 bg-[#FDECE8] text-[#F26744]'
+                    : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#F26744]/40 hover:text-[#F26744]'
+                }`}
+              >
+                <HeartIcon filled={Boolean(post.isLiked)} />
+                <span>{Number(post.likeCount) || 0}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleSave}
+                disabled={!canWrite || savePending}
+                aria-pressed={canWrite ? Boolean(post.isSaved) : undefined}
+                aria-label={
+                  canWrite
+                    ? post.isSaved
+                      ? 'Remove saved post'
+                      : 'Save post'
+                    : isAuthenticated
+                      ? 'Verify your email to save posts'
+                      : 'Sign in to save posts'
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:cursor-not-allowed disabled:opacity-60 ${
+                  post.isSaved
+                    ? 'border-[#14362B]/20 bg-[#E1EFE6] text-[#14362B]'
+                    : 'border-[#E8E4DA] bg-white text-[#4A5550] hover:border-[#14362B]/30 hover:text-[#14362B]'
+                }`}
+              >
+                <BookmarkIcon filled={Boolean(post.isSaved)} />
+                <span>{post.isSaved ? 'Saved' : 'Save'}</span>
+              </button>
+
+              <ShareButton
+                url={shareUrl}
+                title={shareTitle}
+                text={shareText}
+                ariaLabel="Share post link"
+              />
+            </div>
+
+            <span className="text-xs font-medium text-[#4A5550]">
+              {commentTotal} {commentTotal === 1 ? 'comment' : 'comments'}
+            </span>
+          </div>
+
+          {actionError && (
+            <div
+              role="alert"
+              className="mt-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-3 text-xs text-[#B83B1D]"
+            >
+              {actionError}
+            </div>
+          )}
+        </article>
+
+        {!isAuthenticated && (
+          <section
+            data-testid="post-guest-cta"
+            aria-label="Join Tafera"
+            className="mt-6 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:flex sm:items-center sm:justify-between sm:gap-5 sm:p-7"
+          >
+            <div>
+              <p className="font-heading text-lg font-semibold text-[#14362B]">
+                Join Tafera to like, comment, save stories, or message travellers
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#4A5550]">
+                Create a free account or sign in to connect with Nigeria&apos;s travel community.
+              </p>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2.5 sm:mt-0 sm:shrink-0">
+              <Link to={registerHref}>
+                <Button
+                  variant="accent"
+                  className="bg-[#F26744] px-5 text-white shadow-sm hover:bg-[#DF5633]"
+                >
+                  Create account
+                </Button>
+              </Link>
+              <Link to={loginHref}>
+                <Button
+                  variant="outline"
+                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  Sign in
+                </Button>
+              </Link>
+            </div>
+          </section>
+        )}
+
+        <section
+          aria-label="Comments"
+          className="mt-6 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-7"
+        >
+          <h2 className="font-heading text-xl font-semibold text-[#14362B]">
+            Comments ({commentTotal})
+          </h2>
+
+          {canWrite ? (
+            <form onSubmit={handleCommentSubmit} className="mt-4 space-y-3">
+              <label htmlFor="post-detail-comment" className="sr-only">
+                Write a comment
+              </label>
+              <textarea
+                id="post-detail-comment"
+                rows="2"
+                maxLength="1000"
+                value={commentText}
+                onChange={(e) => setCommentText(e.target.value)}
+                placeholder="Add a thoughtful comment..."
+                className="w-full rounded-xl border border-[#E8E4DA] bg-white px-4 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15"
+              />
+              {commentError && (
+                <p role="alert" className="rounded-xl border border-[#F26744]/30 bg-[#FDECE8] px-3 py-2 text-xs text-[#B83B1D]">
+                  {commentError}
+                </p>
+              )}
+              <div className="flex justify-end">
+                <Button
+                  type="submit"
+                  variant="accent"
+                  className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                  disabled={commentSaving || !commentText.trim()}
+                >
+                  {commentSaving ? 'Posting...' : 'Post comment'}
+                </Button>
+              </div>
+            </form>
+          ) : isAuthenticated ? (
+            <p className="mt-3 text-sm text-[#4A5550]">
+              Verify your email address to join the conversation.
+            </p>
+          ) : null}
+
+          {comments.length === 0 ? (
+            <p className="mt-5 rounded-2xl border border-dashed border-[#D8D2C5] bg-[#FAF8F3] px-5 py-6 text-center text-sm text-[#4A5550]">
+              No comments yet.
+            </p>
+          ) : (
+            <ul className="mt-5 space-y-3">
+              {comments.map((comment) => {
+                const commenterName = comment.author?.fullName || 'Traveller'
+                return (
+                  <li
+                    key={comment.id}
+                    className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {comment.author?.id ? (
+                          <Link
+                            to={`/users/${comment.author.id}`}
+                            className="text-sm font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
+                          >
+                            {commenterName}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-semibold text-[#14362B]">
+                            {commenterName}
+                          </span>
+                        )}
+                        <VerifiedBadges user={comment.author} compact />
+                      </div>
+                      {comment.createdAt && (
+                        <span className="text-xs text-[#4A5550]">
+                          {formatDateTime(comment.createdAt)}
                         </span>
                       )}
-                      <VerifiedBadges user={comment.author} compact />
                     </div>
-                    {comment.createdAt && (
-                      <span className="text-xs text-tafera-text-muted">
-                        {formatDateTime(comment.createdAt)}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-1.5 whitespace-pre-wrap break-words text-sm text-tafera-text">
-                    {comment.content}
-                  </p>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#4A5550]">
+                      {comment.content}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   )
 }
