@@ -283,14 +283,44 @@ describe('SocialFeed', () => {
     })
   })
 
-  it('creates a post and immediately adds it to the feed', async () => {
+  it('renders a compact collapsed composer trigger by default, opens the composer modal on click, and collapses after publishing', async () => {
     const created = { ...post, id: 'post-new', content: 'Just landed in Tokyo' }
     createPost.mockResolvedValue(created)
     renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
+
+    // Collapsed by default: prompt button & photo quick-action visible, full composer hidden
+    expect(screen.getByTestId('collapsed-post-composer')).toBeInTheDocument()
+    const triggerButton = screen.getByRole('button', {
+      name: 'Share a travel moment, photo, or tip...',
+    })
+    expect(triggerButton).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add photo to new post' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Share a travel update')).not.toBeInTheDocument()
+
+    // Clicking the collapsed bar opens the modal and focuses the textarea
+    fireEvent.click(triggerButton)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    const textarea = screen.getByLabelText('Share a travel update')
+    expect(document.activeElement).toBe(textarea)
+
+    // Cancel closes the modal cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    // Clicking Photo quick-action opens the modal and triggers the file input
+    const inputClickSpy = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Add photo to new post' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(inputClickSpy).toHaveBeenCalled()
+    inputClickSpy.mockRestore()
+
+    // Publishing submits, adds post to feed, resets, and automatically closes the modal
     fireEvent.change(screen.getByLabelText('Share a travel update'), { target: { value: created.content } })
     fireEvent.click(screen.getByRole('button', { name: 'Publish post' }))
+    await waitFor(() => expect(createPost).toHaveBeenCalledWith({ content: created.content }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await screen.findByText(created.content)).toBeInTheDocument()
-    expect(createPost).toHaveBeenCalledWith({ content: created.content })
   })
 
   it('loads post details and comments, then creates a comment', async () => {
@@ -453,6 +483,7 @@ describe('SocialFeed', () => {
     renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
     await screen.findByText('A trip to Kyoto')
 
+    fireEvent.click(screen.getByRole('button', { name: 'Share a travel moment, photo, or tip...' }))
     const fileInput = screen.getByLabelText(/Attach travel photos/)
 
     // Exceeding 10 photos shows validation message
@@ -547,8 +578,7 @@ describe('SocialFeed', () => {
     expect(highlightedArticle.className).toContain('ring-2')
     expect(highlightedArticle.className).toContain('ring-emerald-500/60')
     expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
-    await waitFor(() => expect(screen.getByTestId('feed-location')).toHaveTextContent('/feed'))
-    expect(screen.getByTestId('feed-location').textContent).toBe('/feed')
+    await waitFor(() => expect(screen.getByTestId('feed-location').textContent).toBe('/feed'))
   })
 
   it('highlights an already-loaded post on ?post=<id> without opening comments or refetching the post', async () => {
@@ -589,6 +619,7 @@ describe('SocialFeed', () => {
     renderFeed({ user, isAuthenticated: true, isEmailVerified: true })
     await screen.findByText('A trip to Kyoto')
 
+    fireEvent.click(screen.getByRole('button', { name: 'Share a travel moment, photo, or tip...' }))
     fireEvent.change(screen.getByLabelText('Share a travel update'), {
       target: { value: 'Evening breeze along Tarkwa Bay' },
     })

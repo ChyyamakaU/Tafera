@@ -1119,6 +1119,7 @@ export default function SocialFeed() {
   const [savedError, setSavedError] = useState(null)
   const savedRequestId = useRef(0)
 
+  const [composerOpen, setComposerOpen] = useState(false)
   const [content, setContent] = useState('')
   const [location, setLocation] = useState('')
   const [postPhotos, setPostPhotos] = useState([])
@@ -1127,6 +1128,43 @@ export default function SocialFeed() {
   const [discovery, setDiscovery] = useState({ destinations: [], groups: [], travellers: [] })
   const postPhotosRef = useRef([])
   postPhotosRef.current = postPhotos
+  const composerTextareaRef = useRef(null)
+  const composerFileInputRef = useRef(null)
+  const pendingPhotoPickRef = useRef(false)
+
+  const openComposer = useCallback(({ triggerPhotoPicker = false } = {}) => {
+    pendingPhotoPickRef.current = triggerPhotoPicker
+    setError(null)
+    setComposerOpen(true)
+  }, [])
+
+  const closeComposer = useCallback(() => {
+    if (posting) return
+    pendingPhotoPickRef.current = false
+    setComposerOpen(false)
+  }, [posting])
+
+  useEffect(() => {
+    if (!composerOpen) return undefined
+
+    if (pendingPhotoPickRef.current) {
+      pendingPhotoPickRef.current = false
+      composerFileInputRef.current?.click()
+    } else {
+      composerTextareaRef.current?.focus()
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !posting) {
+        setComposerOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [composerOpen, posting])
 
   useEffect(() => () => {
     for (const item of postPhotosRef.current) revokePreviewUrl(item.previewUrl)
@@ -1413,6 +1451,7 @@ export default function SocialFeed() {
       setLocation('')
       for (const item of postPhotos) revokePreviewUrl(item.previewUrl)
       setPostPhotos([])
+      setComposerOpen(false)
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -1619,124 +1658,250 @@ export default function SocialFeed() {
       ) : (
         <>
           {canWrite ? (
-            <form onSubmit={submitPost} className="mb-6 rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-sm sm:mb-7 sm:p-7">
-              <label htmlFor="new-post" className="mb-2.5 block font-heading text-lg font-semibold text-[#14362B]">
-                Share a travel update
-              </label>
-              <textarea
-                id="new-post"
-                className={inputClass}
-                rows="3"
-                maxLength="5000"
-                placeholder="What are you exploring?"
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                required
-              />
-              <div className="mt-3.5">
-                <label htmlFor="new-post-location" className="sr-only">Add destination</label>
-                <div className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-3.5 text-[#4A5550]">
-                    <MapPinIcon className="h-4 w-4 shrink-0" />
-                  </span>
-                  <input
-                    id="new-post-location"
-                    type="text"
-                    maxLength="100"
-                    placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
-                    value={location}
-                    onChange={(event) => setLocation(event.target.value)}
-                    className={`${inputClass} pl-10 text-sm`}
-                  />
-                </div>
-              </div>
-              <div className="mt-3.5 rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-4 transition-colors hover:border-[#14362B]/35">
-                <label className="block text-sm font-semibold text-[#14362B]">
-                  Attach travel photos{' '}
-                  <span className="font-normal text-[#4A5550]">(up to {MAX_POST_IMAGES}, JPEG, PNG or WebP, max 5 MB each)</span>
-                  <input
-                    className="mt-2.5 block w-full text-xs font-normal text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#14362B] file:transition-colors hover:file:border-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    multiple
-                    disabled={posting || postPhotos.length >= MAX_POST_IMAGES}
-                    onChange={(event) => {
-                      const { accepted, error: validationError } = validateSelectedPhotos(
-                        event.target.files,
-                        postPhotos.length,
-                      )
-                      event.target.value = ''
-                      if (validationError) {
-                        setError(validationError)
-                        return
-                      }
-                      setPostPhotos((current) => [...current, ...accepted])
-                      setError(null)
-                    }}
-                  />
-                </label>
-              </div>
-              {postPhotos.length > 0 && (
-                <div className="mt-4 space-y-2.5">
-                  <p className="text-xs font-semibold text-[#4A5550]">
-                    {postPhotos.length}/{MAX_POST_IMAGES} photos selected
-                  </p>
-                  <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {postPhotos.map((item, index) => (
-                      <li key={item.localId} className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3">
-                        <div className="flex items-start gap-2.5">
-                          {item.previewUrl ? (
-                            <img src={item.previewUrl} alt={item.altText || `Selected photo ${index + 1} preview`} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                          ) : (
-                            <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-xs text-[#4A5550]">Photo</span>
-                          )}
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <label className="sr-only" htmlFor={`new-photo-alt-${item.localId}`}>Alt text for selected photo {index + 1}</label>
-                            <input
-                              id={`new-photo-alt-${item.localId}`}
-                              type="text"
-                              maxLength="255"
-                              placeholder="Describe this photo (optional)"
-                              value={item.altText}
-                              onChange={(event) => setPostPhotos((current) => current.map((entry) => entry.localId === item.localId ? { ...entry, altText: event.target.value } : entry))}
-                              className="w-full rounded-lg border border-[#E8E4DA] bg-white px-2.5 py-1 text-xs text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-1 focus:ring-[#14362B]/20"
-                            />
-                            <button
-                              type="button"
-                              aria-label={`Remove photo ${index + 1}`}
-                              className="text-xs font-semibold text-[#B83B1D] hover:underline"
-                              onClick={() => {
-                                revokePreviewUrl(item.previewUrl)
-                                setPostPhotos((current) => current.filter((entry) => entry.localId !== item.localId))
-                              }}
-                            >
-                              Remove photo
-                            </button>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#F0ECE3] pt-4">
-                <span className="text-xs text-[#4A5550]">{uploadStatus || 'Up to 5,000 characters'}</span>
-                <Button
-                  type="submit"
-                  variant="accent"
-                  className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
-                  disabled={posting || !content.trim()}
+            <div
+              data-testid="collapsed-post-composer"
+              className="mb-5 flex items-center gap-3 rounded-2xl border border-[#E8E4DA] bg-white px-4 py-3 shadow-sm sm:mb-6"
+            >
+              {user?.profileImage ? (
+                <img
+                  src={user.profileImage}
+                  alt={user.fullName || 'Your avatar'}
+                  className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-sm font-bold text-[#14362B]"
                 >
-                  {posting ? (uploadStatus || 'Publishing...') : 'Publish post'}
-                </Button>
-              </div>
-            </form>
+                  {(user?.fullName || 'T').slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => openComposer({ triggerPhotoPicker: false })}
+                className="flex-1 truncate rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2.5 text-left text-sm text-[#4A5550] transition-colors hover:border-[#14362B]/30 hover:bg-[#F3EFE6] hover:text-[#14362B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
+              >
+                Share a travel moment, photo, or tip...
+              </button>
+              <button
+                type="button"
+                onClick={() => openComposer({ triggerPhotoPicker: true })}
+                aria-label="Add photo to new post"
+                title="Add photo"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E8E4DA] bg-[#FAF8F3] text-[#14362B] transition-colors hover:border-[#14362B]/30 hover:bg-[#E1EFE6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="5" width="18" height="14" rx="2.5" />
+                  <circle cx="9" cy="10.5" r="1.5" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M21 16.5l-4.5-4.5a1.5 1.5 0 00-2.12 0L8 18.5"
+                  />
+                </svg>
+              </button>
+            </div>
           ) : isAuthenticated ? (
             <div className="mb-6 rounded-2xl border border-[#E8E4DA] bg-white p-5 text-sm text-[#4A5550] shadow-sm">
               Verify your email to create posts and comments.{' '}
               <Link to="/verify-email" className="font-semibold text-[#14362B] hover:text-[#F26744] hover:underline">Verify email</Link>
             </div>
           ) : null}
+
+          {canWrite && composerOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="composer-modal-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#14362B]/45 p-4 backdrop-blur-xs"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) closeComposer()
+              }}
+            >
+              <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#E8E4DA] bg-white p-5 shadow-xl sm:p-7">
+                <div className="mb-4 flex items-center justify-between gap-3 border-b border-[#F0ECE3] pb-4">
+                  <div className="flex items-center gap-3">
+                    {user?.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt={user.fullName || 'Your avatar'}
+                        className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-sm font-bold text-[#14362B]"
+                      >
+                        {(user?.fullName || 'T').slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                    <div>
+                      <h2
+                        id="composer-modal-title"
+                        className="font-heading text-lg font-semibold text-[#14362B]"
+                      >
+                        Create post
+                      </h2>
+                      <p className="text-xs text-[#4A5550]">
+                        {user?.fullName || 'Tafera Traveller'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeComposer}
+                    disabled={posting}
+                    aria-label="Close composer"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#4A5550] transition-colors hover:bg-[#FAF8F3] hover:text-[#14362B] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#14362B]/20 disabled:opacity-50"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-4 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-3.5 text-sm text-[#B83B1D]"
+                  >
+                    <p>{error}</p>
+                  </div>
+                )}
+
+                <form onSubmit={submitPost}>
+                  <label htmlFor="new-post" className="sr-only">
+                    Share a travel update
+                  </label>
+                  <textarea
+                    ref={composerTextareaRef}
+                    id="new-post"
+                    className={inputClass}
+                    rows="4"
+                    maxLength="5000"
+                    placeholder="What are you exploring?"
+                    value={content}
+                    onChange={(event) => setContent(event.target.value)}
+                    required
+                  />
+                  <div className="mt-3.5">
+                    <label htmlFor="new-post-location" className="sr-only">Add destination</label>
+                    <div className="relative flex items-center">
+                      <span className="pointer-events-none absolute left-3.5 text-[#4A5550]">
+                        <MapPinIcon className="h-4 w-4 shrink-0" />
+                      </span>
+                      <input
+                        id="new-post-location"
+                        type="text"
+                        maxLength="100"
+                        placeholder="Add destination (e.g., Lagos, Obudu, Zanzibar)"
+                        value={location}
+                        onChange={(event) => setLocation(event.target.value)}
+                        className={`${inputClass} pl-10 text-sm`}
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-3.5 rounded-2xl border-2 border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-4 transition-colors hover:border-[#14362B]/35">
+                    <label className="block text-sm font-semibold text-[#14362B]">
+                      Attach travel photos{' '}
+                      <span className="font-normal text-[#4A5550]">(up to {MAX_POST_IMAGES}, JPEG, PNG or WebP, max 5 MB each)</span>
+                      <input
+                        ref={composerFileInputRef}
+                        className="mt-2.5 block w-full text-xs font-normal text-[#4A5550] file:mr-3 file:rounded-full file:border file:border-[#E8E4DA] file:bg-white file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#14362B] file:transition-colors hover:file:border-[#14362B] hover:file:bg-[#14362B] hover:file:text-white"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        multiple
+                        disabled={posting || postPhotos.length >= MAX_POST_IMAGES}
+                        onChange={(event) => {
+                          const { accepted, error: validationError } = validateSelectedPhotos(
+                            event.target.files,
+                            postPhotos.length,
+                          )
+                          event.target.value = ''
+                          if (validationError) {
+                            setError(validationError)
+                            return
+                          }
+                          setPostPhotos((current) => [...current, ...accepted])
+                          setError(null)
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {postPhotos.length > 0 && (
+                    <div className="mt-4 space-y-2.5">
+                      <p className="text-xs font-semibold text-[#4A5550]">
+                        {postPhotos.length}/{MAX_POST_IMAGES} photos selected
+                      </p>
+                      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {postPhotos.map((item, index) => (
+                          <li key={item.localId} className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-3">
+                            <div className="flex items-start gap-2.5">
+                              {item.previewUrl ? (
+                                <img src={item.previewUrl} alt={item.altText || `Selected photo ${index + 1} preview`} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+                              ) : (
+                                <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white text-xs text-[#4A5550]">Photo</span>
+                              )}
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <label className="sr-only" htmlFor={`new-photo-alt-${item.localId}`}>Alt text for selected photo {index + 1}</label>
+                                <input
+                                  id={`new-photo-alt-${item.localId}`}
+                                  type="text"
+                                  maxLength="255"
+                                  placeholder="Describe this photo (optional)"
+                                  value={item.altText}
+                                  onChange={(event) => setPostPhotos((current) => current.map((entry) => entry.localId === item.localId ? { ...entry, altText: event.target.value } : entry))}
+                                  className="w-full rounded-lg border border-[#E8E4DA] bg-white px-2.5 py-1 text-xs text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-1 focus:ring-[#14362B]/20"
+                                />
+                                <button
+                                  type="button"
+                                  aria-label={`Remove photo ${index + 1}`}
+                                  className="text-xs font-semibold text-[#B83B1D] hover:underline"
+                                  onClick={() => {
+                                    revokePreviewUrl(item.previewUrl)
+                                    setPostPhotos((current) => current.filter((entry) => entry.localId !== item.localId))
+                                  }}
+                                >
+                                  Remove photo
+                                </button>
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0ECE3] pt-4">
+                    <span className="text-xs text-[#4A5550]">{uploadStatus || 'Up to 5,000 characters'}</span>
+                    <div className="flex items-center gap-2.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={closeComposer}
+                        disabled={posting}
+                        className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B]/40 hover:bg-[#FAF8F3]"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="accent"
+                        className="bg-[#F26744] px-6 text-white shadow-sm hover:bg-[#DF5633]"
+                        disabled={posting || !content.trim()}
+                      >
+                        {posting ? (uploadStatus || 'Publishing...') : 'Publish post'}
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
 
           {activeLocation && (
             <div
@@ -1760,7 +1925,7 @@ export default function SocialFeed() {
             </div>
           )}
 
-          {error && (
+          {error && !composerOpen && (
             <div role="alert" className="mb-5 rounded-2xl border border-[#F26744]/30 bg-[#FDECE8] p-4 text-sm text-[#B83B1D]">
               <p>{error}</p>
               {isAuthenticated && !loading && posts.length === 0 && (
