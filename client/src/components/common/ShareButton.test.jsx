@@ -25,7 +25,77 @@ describe('ShareButton', () => {
     })
   })
 
-  it('uses navigator.share when available and ignores AbortError cleanly', async () => {
+  it('opens an editorial popover with WhatsApp, Copy Link, and X actions and shows Soft Sage copied feedback', async () => {
+    vi.useFakeTimers()
+    const writeTextMock = vi.fn().mockResolvedValue(undefined)
+
+    Object.defineProperty(navigator, 'share', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+      writable: true,
+    })
+
+    const tripUrl = 'https://tafera.ng/trips/trip-1'
+    const waText = `Join "Obudu Weekend" on Tafera! Mar 14 – Mar 17, 2027 · 4 spots left\n${tripUrl}`
+
+    render(
+      <ShareButton
+        url={tripUrl}
+        title="Obudu Weekend — Group Trip on Tafera"
+        text='Join "Obudu Weekend" on Tafera!'
+        whatsappText={waText}
+        xText='Join "Obudu Weekend" on Tafera!'
+      />,
+    )
+
+    const trigger = screen.getByRole('button', { name: 'Share' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('menu', { name: 'Share options' })).toBeInTheDocument()
+
+    // WhatsApp link
+    const whatsappLink = screen.getByRole('menuitem', { name: /Share to WhatsApp/i })
+    expect(whatsappLink).toHaveAttribute('target', '_blank')
+    expect(whatsappLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(whatsappLink.getAttribute('href')).toBe(
+      `https://wa.me/?text=${encodeURIComponent(waText)}`,
+    )
+
+    // X link
+    const xLink = screen.getByRole('menuitem', { name: /Share on X/i })
+    expect(xLink).toHaveAttribute('target', '_blank')
+    expect(xLink).toHaveAttribute('rel', 'noopener noreferrer')
+    const xParsed = new URL(xLink.getAttribute('href'))
+    expect(xParsed.origin + xParsed.pathname).toBe('https://twitter.com/intent/tweet')
+    expect(xParsed.searchParams.get('url')).toBe(tripUrl)
+
+    // Copy Link with Soft Sage temporary confirmation
+    const copyItem = screen.getByRole('menuitem', { name: /Copy Link/i })
+    await act(async () => {
+      fireEvent.click(copyItem)
+    })
+
+    expect(writeTextMock).toHaveBeenCalledWith(tripUrl)
+    expect(screen.getAllByText('Link copied').length).toBeGreaterThanOrEqual(1)
+
+    await act(async () => {
+      vi.advanceTimersByTime(2100)
+    })
+    expect(screen.getByText('Share')).toBeInTheDocument()
+
+    // Escape closes popover
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('menu', { name: 'Share options' })).not.toBeInTheDocument()
+  })
+
+  it('offers native navigator.share inside the popover when supported and ignores AbortError', async () => {
     const shareMock = vi
       .fn()
       .mockResolvedValueOnce(undefined)
@@ -45,66 +115,31 @@ describe('ShareButton', () => {
 
     render(
       <ShareButton
-        url="https://tafera.ng/share/posts/post-1"
-        title="Ada in Obudu — Tafera"
-        text="Mist rolling over the ranch"
+        url="https://tafera.ng/destinations/obudu"
+        title="Obudu Mountain Resort — Tafera"
+        text="Explore Obudu Mountain Resort on Tafera"
       />,
     )
 
-    const button = screen.getByRole('button', { name: 'Share' })
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    const nativeOption = screen.getByRole('menuitem', { name: /More share options/i })
+
     await act(async () => {
-      fireEvent.click(button)
+      fireEvent.click(nativeOption)
     })
 
     expect(shareMock).toHaveBeenCalledWith({
-      title: 'Ada in Obudu — Tafera',
-      text: 'Mist rolling over the ranch',
-      url: 'https://tafera.ng/share/posts/post-1',
+      title: 'Obudu Mountain Resort — Tafera',
+      text: 'Explore Obudu Mountain Resort on Tafera',
+      url: 'https://tafera.ng/destinations/obudu',
     })
     expect(writeTextMock).not.toHaveBeenCalled()
 
-    // Second click triggers AbortError -> does NOT fall back to clipboard
+    // Reopen and trigger AbortError -> does not fall back to clipboard
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
     await act(async () => {
-      fireEvent.click(button)
+      fireEvent.click(screen.getByRole('menuitem', { name: /More share options/i }))
     })
     expect(writeTextMock).not.toHaveBeenCalled()
-    expect(screen.getByText('Share')).toBeInTheDocument()
-  })
-
-  it('falls back to clipboard copy with inline Copied feedback that resets after 2 seconds', async () => {
-    vi.useFakeTimers()
-    const writeTextMock = vi.fn().mockResolvedValue(undefined)
-
-    Object.defineProperty(navigator, 'share', {
-      value: undefined,
-      configurable: true,
-      writable: true,
-    })
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: writeTextMock },
-      configurable: true,
-      writable: true,
-    })
-
-    render(
-      <ShareButton
-        url="/share/users/user-1"
-        title="Ada on Tafera"
-      />,
-    )
-
-    const button = screen.getByRole('button', { name: 'Share' })
-    await act(async () => {
-      fireEvent.click(button)
-    })
-
-    expect(writeTextMock).toHaveBeenCalledTimes(1)
-    expect(writeTextMock.mock.calls[0][0]).toMatch(/\/share\/users\/user-1$/)
-    expect(screen.getByText('Copied')).toBeInTheDocument()
-
-    await act(async () => {
-      vi.advanceTimersByTime(2100)
-    })
-    expect(screen.getByText('Share')).toBeInTheDocument()
   })
 })

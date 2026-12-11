@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import ShareButton from '../components/common/ShareButton'
 import WishlistButton from '../components/common/WishlistButton'
 import TripForm from '../components/trips/TripForm'
 import { useAuth } from '../contexts/AuthContext'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { setPendingAction } from '../services/auth'
 import { fetchDestinations } from '../services/destinations'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
+import {
+  buildTripShareSummary,
+  buildTripShareText,
+  resolveCanonicalShareUrl,
+} from '../utils/shareLinks'
 import {
   formatTripBudget,
   getInclusionLabel,
@@ -747,6 +754,37 @@ export default function TripDetail() {
     return groups
   }, [trip?.activities])
 
+  const tripCoverImage = useMemo(
+    () =>
+      stops
+        .map(
+          (stop) =>
+            stop?.destination?.coverImage?.imageUrl ||
+            stop?.destination?.images?.[0]?.imageUrl ||
+            '',
+        )
+        .find(Boolean) || '',
+    [stops],
+  )
+
+  const canonicalTripUrl = trip?.id
+    ? resolveCanonicalShareUrl(`/trips/${trip.id}`)
+    : ''
+
+  useDocumentMeta(
+    trip
+      ? {
+          title:
+            trip.tripType === 'group'
+              ? `${trip.title} — Group Trip on Tafera`
+              : `${trip.title} — Tafera`,
+          description: buildTripShareSummary(trip),
+          image: tripCoverImage,
+          url: canonicalTripUrl,
+        }
+      : {},
+  )
+
   if (authLoading || loading) return <TripDetailSkeleton />
   if (!trip) {
     return (
@@ -821,6 +859,17 @@ export default function TripDetail() {
                 itemName={trip.title}
                 variant="pill"
               />
+              {trip.tripType === 'group' && trip.status !== 'draft' && (
+                <ShareButton
+                  url={canonicalTripUrl}
+                  title={`${trip.title} — Group Trip on Tafera`}
+                  text={buildTripShareSummary(trip)}
+                  whatsappText={buildTripShareText(trip, canonicalTripUrl)}
+                  xText={buildTripShareSummary(trip)}
+                  ariaLabel={`Share ${trip.title}`}
+                  size="sm"
+                />
+              )}
               {canManage && (
                 <>
                   <Button

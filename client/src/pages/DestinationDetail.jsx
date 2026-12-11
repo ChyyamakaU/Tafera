@@ -1,9 +1,16 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import ShareButton from '../components/common/ShareButton'
 import WishlistButton from '../components/common/WishlistButton'
 import TripInquiryModal from '../components/guides/TripInquiryModal'
 import CitySafetyBanner from '../components/safety/CitySafetyBanner'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
+import {
+  buildDestinationShareSummary,
+  buildDestinationShareText,
+  resolveCanonicalShareUrl,
+} from '../utils/shareLinks'
 import {
   deleteDestinationImage,
   fetchDestination,
@@ -194,6 +201,23 @@ export default function DestinationDetail() {
     setLightboxImage(null)
   }
 
+  const canonicalDestinationUrl = destination
+    ? resolveCanonicalShareUrl(`/destinations/${destination.slug || slug}`)
+    : ''
+
+  useDocumentMeta(
+    destination
+      ? {
+          title: destination.state
+            ? `${destination.name}, ${destination.state} — Tafera`
+            : `${destination.name} — Tafera`,
+          description: buildDestinationShareSummary(destination),
+          image: coverImage?.imageUrl || '',
+          url: canonicalDestinationUrl,
+        }
+      : {},
+  )
+
   if (loading) {
     return (
       <section className="min-h-svh bg-[#FAF8F3] py-12 sm:py-16">
@@ -356,6 +380,22 @@ export default function DestinationDetail() {
                 itemId={destination.id}
                 itemName={destination.name}
                 variant="pill"
+              />
+              <ShareButton
+                url={canonicalDestinationUrl}
+                title={
+                  destination.state
+                    ? `${destination.name}, ${destination.state} — Tafera`
+                    : `${destination.name} — Tafera`
+                }
+                text={buildDestinationShareSummary(destination)}
+                whatsappText={buildDestinationShareText(
+                  destination,
+                  canonicalDestinationUrl,
+                )}
+                xText={buildDestinationShareSummary(destination)}
+                ariaLabel={`Share ${destination.name}`}
+                size="md"
               />
               {canContribute && (
                 <a
