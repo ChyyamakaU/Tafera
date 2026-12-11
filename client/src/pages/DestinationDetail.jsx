@@ -11,6 +11,7 @@ import {
   buildDestinationShareText,
   resolveCanonicalShareUrl,
 } from '../utils/shareLinks'
+import { buildGoogleMapsUrl } from '../utils/googleMaps'
 import {
   deleteDestinationImage,
   fetchDestination,
@@ -205,6 +206,17 @@ export default function DestinationDetail() {
     ? resolveCanonicalShareUrl(`/destinations/${destination.slug || slug}`)
     : ''
 
+  const destinationMapsUrl = destination
+    ? buildGoogleMapsUrl({
+        name: destination.name,
+        location: destination.location,
+        state: destination.state,
+        country: destination.country,
+        latitude: destination.latitude,
+        longitude: destination.longitude,
+      })
+    : null
+
   useDocumentMeta(
     destination
       ? {
@@ -328,13 +340,54 @@ export default function DestinationDetail() {
             <h1 className="font-heading text-3xl font-semibold leading-tight tracking-tight text-[#14362B] sm:text-4xl">
               {destination.name}
             </h1>
-            <p className="mt-2 text-sm font-nav text-[#4A5550]">
-              {destination.location
-                ? destination.location
-                : destination.state
-                  ? `${destination.state}, ${destination.country}`
-                  : destination.country}
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-3">
+              <p className="text-sm font-nav text-[#4A5550]">
+                {destination.location
+                  ? destination.location
+                  : destination.state
+                    ? `${destination.state}, ${destination.country}`
+                    : destination.country}
+              </p>
+              {destinationMapsUrl && (
+                <a
+                  href={destinationMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DA] bg-white px-3 py-1 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B]/30 hover:bg-[#FAF8F3]"
+                >
+                  <svg
+                    className="h-3.5 w-3.5 shrink-0 text-[#F26744]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10Z"
+                    />
+                    <circle cx="12" cy="11" r="2.25" />
+                  </svg>
+                  <span>Open in Google Maps</span>
+                  <svg
+                    className="h-3 w-3 shrink-0 text-[#4A5550]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                    />
+                  </svg>
+                </a>
+              )}
+            </div>
 
             {destination.creator && (
               <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-3 text-sm text-[#4A5550]">

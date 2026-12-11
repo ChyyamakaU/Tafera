@@ -241,6 +241,13 @@ describe('Trip detail and itinerary', () => {
       screen.getByText('Private WhatsApp group link and meeting point unlock once your join request is approved.'),
     ).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Join Trip WhatsApp Group/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Open meeting point in Google Maps/i })).not.toBeInTheDocument()
+    const publicMapsLink = screen.getByRole('link', { name: /Open in Google Maps/i })
+    expect(publicMapsLink).toHaveAttribute('target', '_blank')
+    expect(publicMapsLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(publicMapsLink.getAttribute('href')).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Tokyo, Japan')}`,
+    )
   })
 
   it('renders unlocked coordination details for approved travellers', async () => {
@@ -266,6 +273,15 @@ describe('Trip detail and itinerary', () => {
     expect(waLink).toHaveAttribute('href', 'https://chat.whatsapp.com/ObuduGroup123')
     expect(waLink).toHaveAttribute('target', '_blank')
     expect(screen.getByText('Berger Bus Stop, Lagos — 6:00 AM')).toBeInTheDocument()
+    const meetingMapsLink = screen.getByRole('link', { name: /Open meeting point in Google Maps/i })
+    expect(meetingMapsLink).toHaveAttribute('target', '_blank')
+    expect(meetingMapsLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(meetingMapsLink.getAttribute('href')).toMatch(
+      /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/,
+    )
+    expect(decodeURIComponent(meetingMapsLink.getAttribute('href'))).toContain(
+      'Berger Bus Stop, Lagos — 6:00 AM',
+    )
     expect(screen.queryByText('Group coordination locked')).not.toBeInTheDocument()
   })
 

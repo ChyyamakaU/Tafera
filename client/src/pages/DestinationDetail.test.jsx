@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import DestinationDetail from './DestinationDetail'
@@ -63,6 +63,10 @@ describe('DestinationDetail traveller gallery', () => {
     vi.clearAllMocks()
     fetchDestination.mockResolvedValue(DESTINATION)
     fetchDestinationGuides.mockResolvedValue([])
+  })
+
+  afterEach(() => {
+    cleanup()
   })
 
   it('lets an authenticated traveller upload a captioned photo and shows their contribution after refresh', async () => {
@@ -154,5 +158,19 @@ describe('DestinationDetail traveller gallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send Inquiry' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText(/Send a structured trip inquiry to Tunde Bakare/i)).toBeInTheDocument()
+  })
+
+  it('renders an Open in Google Maps link with safe external attributes for the destination', async () => {
+    renderDestination({ user: null, isAuthenticated: false, isEmailVerified: false })
+
+    const mapsLink = await screen.findByRole('link', { name: /Open in Google Maps/i })
+    expect(mapsLink).toHaveAttribute(
+      'href',
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        'Lekki Conservation Centre, Lekki, Lagos, Nigeria',
+      )}`,
+    )
+    expect(mapsLink).toHaveAttribute('target', '_blank')
+    expect(mapsLink).toHaveAttribute('rel', 'noopener noreferrer')
   })
 })

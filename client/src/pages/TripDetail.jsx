@@ -16,6 +16,10 @@ import {
   resolveCanonicalShareUrl,
 } from '../utils/shareLinks'
 import {
+  buildGoogleMapsUrl,
+  buildMeetingPointMapsUrl,
+} from '../utils/googleMaps'
+import {
   formatTripBudget,
   getInclusionLabel,
 } from '../utils/tripFormatting'
@@ -816,6 +820,24 @@ export default function TripDetail() {
   const hasUnlockedCoordination = Boolean(trip.whatsappGroupLink || trip.meetingPoint)
   const showLockedCoordination =
     trip.tripType === 'group' && !hasUnlockedCoordination && Boolean(trip.hasCoordinationDetails)
+  const primaryStopDestination = stops.find((stop) => stop?.destination)?.destination || null
+  const tripDestinationMapsUrl = primaryStopDestination
+    ? buildGoogleMapsUrl({
+        name: primaryStopDestination.name,
+        location: primaryStopDestination.location,
+        state: primaryStopDestination.state,
+        country: primaryStopDestination.country,
+        latitude: primaryStopDestination.latitude,
+        longitude: primaryStopDestination.longitude,
+      })
+    : null
+  const meetingPointMapsUrl =
+    trip.tripType === 'group' && hasUnlockedCoordination && trip.meetingPoint
+      ? buildMeetingPointMapsUrl(trip.meetingPoint, {
+          state: primaryStopDestination?.state,
+          country: primaryStopDestination?.country,
+        })
+      : null
 
   return (
     <main className="min-h-svh bg-[#FAF8F3] py-10 sm:py-14">
@@ -847,10 +869,37 @@ export default function TripDetail() {
               <h1 className="mt-4 font-heading text-3xl font-semibold tracking-tight text-[#14362B] sm:text-4xl">
                 {trip.title}
               </h1>
-              <p className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#4A5550]">
-                <CalendarIcon className="h-4 w-4 text-[#F26744]" />
-                <span>{trip.startDate} – {trip.endDate}</span>
-              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="inline-flex items-center gap-2 text-sm font-medium text-[#4A5550]">
+                  <CalendarIcon className="h-4 w-4 text-[#F26744]" />
+                  <span>{trip.startDate} – {trip.endDate}</span>
+                </p>
+                {tripDestinationMapsUrl && (
+                  <a
+                    href={tripDestinationMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DA] bg-white px-3 py-1 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B]/30 hover:bg-[#FAF8F3]"
+                  >
+                    <MapPinIcon className="h-3.5 w-3.5 text-[#F26744]" />
+                    <span>Open in Google Maps</span>
+                    <svg
+                      className="h-3 w-3 shrink-0 text-[#4A5550]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      aria-hidden="true"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                      />
+                    </svg>
+                  </a>
+                )}
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <WishlistButton
@@ -1038,21 +1087,49 @@ export default function TripDetail() {
 
             <div className="mt-5 space-y-4">
               {trip.meetingPoint && (
-                <div className="flex items-start gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-[#14362B]"
-                  >
-                    <MapPinIcon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
-                      Meeting point
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-[#14362B]">
-                      {trip.meetingPoint}
-                    </p>
+                <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E1EFE6] text-[#14362B]"
+                    >
+                      <MapPinIcon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                        Meeting point
+                      </p>
+                      <p className="mt-1 text-sm font-medium text-[#14362B]">
+                        {trip.meetingPoint}
+                      </p>
+                    </div>
                   </div>
+                  {meetingPointMapsUrl && (
+                    <a
+                      href={meetingPointMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open meeting point in Google Maps"
+                      className="inline-flex items-center gap-1.5 self-center rounded-full border border-[#E8E4DA] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B]/30 hover:bg-[#FAF8F3]"
+                    >
+                      <MapPinIcon className="h-3.5 w-3.5 text-[#F26744]" />
+                      <span>Open in Google Maps</span>
+                      <svg
+                        className="h-3 w-3 shrink-0 text-[#4A5550]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                        />
+                      </svg>
+                    </a>
+                  )}
                 </div>
               )}
 
