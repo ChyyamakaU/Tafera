@@ -3,7 +3,13 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { useAuth } from '../contexts/AuthContext'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
 import {
   createSafetyAlert,
@@ -132,13 +138,25 @@ export default function SafetyAlerts() {
 
   const handleCreateAlert = async (event) => {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
     setNotice(null)
+
+    const canonicalState = normalizeStateName(form.state)
+    if (!canonicalState) {
+      setError('Select a valid Nigerian state or Federal Capital Territory.')
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonicalState, form.city)
+    if (mismatch) {
+      setError(mismatch.message)
+      return
+    }
+
+    setSubmitting(true)
     try {
       const created = await createSafetyAlert({
         city: form.city.trim(),
-        state: form.state,
+        state: canonicalState,
         corridorOrLandmark: form.corridorOrLandmark.trim(),
         category: form.category,
         severity: form.severity,
@@ -336,7 +354,15 @@ export default function SafetyAlerts() {
                     id="sa-state"
                     required
                     value={form.state}
-                    onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+                    onChange={(e) => {
+                      const nextState = e.target.value
+                      setError(null)
+                      setForm((f) => ({
+                        ...f,
+                        state: nextState,
+                        city: resolveCityOnStateChange(f.state, nextState, f.city),
+                      }))
+                    }}
                     className={inputClass}
                   >
                     {NIGERIAN_STATES.map((st) => (
@@ -347,6 +373,22 @@ export default function SafetyAlerts() {
                   </select>
                 </div>
                 <div>
+                  <label htmlFor="sa-capital" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
+                    State capital
+                  </label>
+                  <input
+                    id="sa-capital"
+                    type="text"
+                    readOnly
+                    value={getCapitalForState(form.state) || ''}
+                    placeholder="Select a state first"
+                    className="w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none"
+                  />
+                  <p className="mt-1 text-xs text-[#4A5550]">
+                    Automatically matched to the selected state
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
                   <label htmlFor="sa-city" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     City
                   </label>
@@ -355,7 +397,10 @@ export default function SafetyAlerts() {
                     type="text"
                     required
                     value={form.city}
-                    onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                    onChange={(e) => {
+                      setError(null)
+                      setForm((f) => ({ ...f, city: e.target.value }))
+                    }}
                     placeholder="e.g., Lagos, Abuja, Calabar"
                     className={inputClass}
                   />

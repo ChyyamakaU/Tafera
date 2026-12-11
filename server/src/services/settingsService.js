@@ -12,7 +12,16 @@ const {
 } = require('../utils/userPreferences')
 const { InvalidCredentialsError } = require('../utils/authErrors')
 const { logSecurityEvent } = require('../utils/securityLog')
-const { TourGuideError, TourGuideNotFoundError } = require('../utils/tourGuideErrors')
+const {
+  TourGuideError,
+  TourGuideNotFoundError,
+  TourGuideValidationError,
+} = require('../utils/tourGuideErrors')
+const {
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 class ActiveGroupTripConflictError extends TourGuideError {
   constructor(
@@ -125,7 +134,52 @@ const createSettingsService = ({
       throw new TourGuideNotFoundError('User account not found.')
     }
 
-    const nextPreferences = mergeUserPreferences(user.preferences, input)
+    const existingPrefs = normalizeUserPreferences(user.preferences)
+    const updates = { ...input }
+    const prevState = normalizeStateName(existingPrefs.homeState)
+
+    if (updates.homeState !== undefined && updates.homeState !== null) {
+      const canonical = normalizeStateName(updates.homeState)
+      if (!canonical) {
+        throw new TourGuideValidationError(
+          'Select a valid Nigerian state or Federal Capital Territory.',
+          [
+            {
+              field: 'homeState',
+              message: 'Select a valid Nigerian state or Federal Capital Territory.',
+            },
+          ],
+        )
+      }
+      updates.homeState = canonical
+    }
+
+    const nextState =
+      updates.homeState !== undefined ? updates.homeState : prevState
+
+    if (
+      updates.homeCity !== undefined &&
+      typeof updates.homeCity === 'string' &&
+      nextState
+    ) {
+      const mismatch = getStateCapitalMismatch(nextState, updates.homeCity)
+      if (mismatch) {
+        throw new TourGuideValidationError(mismatch.message, [
+          { field: 'homeCity', message: mismatch.message },
+        ])
+      }
+    }
+
+    if (
+      updates.homeState !== undefined &&
+      nextState &&
+      nextState !== prevState &&
+      updates.homeCity === undefined
+    ) {
+      updates.homeCity = getCapitalForState(nextState)
+    }
+
+    const nextPreferences = mergeUserPreferences(user.preferences, updates)
     await user.update({ preferences: nextPreferences })
 
     let guideProfile = null

@@ -11,9 +11,20 @@ import {
   uploadAdminDestinationPhoto,
 } from '../../services/admin'
 import { getErrorMessage } from '../../services/errors'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../../constants/nigeriaStates'
 
 const inputClass =
   'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
+
+const readOnlyCapitalClass =
+  'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none'
 
 const emptyForm = {
   name: '',
@@ -106,10 +117,14 @@ export default function AdminDestinations() {
 
   const openEdit = (dest) => {
     setEditingId(dest.id)
+    const destCountry = dest.country || ''
+    const normalizedState = isNigeriaCountry(destCountry)
+      ? normalizeStateName(dest.state) || dest.state || ''
+      : dest.state || ''
     setForm({
       name: dest.name || '',
-      country: dest.country || '',
-      state: dest.state || '',
+      country: destCountry,
+      state: normalizedState,
       location: dest.location || '',
       description: dest.description || '',
       latitude: dest.latitude ?? '',
@@ -123,9 +138,28 @@ export default function AdminDestinations() {
 
   const handleSaveDestination = async (event) => {
     event.preventDefault()
-    setSaving(true)
     setError(null)
     setNotice(null)
+
+    const countryValue = form.country.trim()
+    if (isNigeriaCountry(countryValue) && form.state.trim()) {
+      const canonicalState = normalizeStateName(form.state)
+      if (!canonicalState) {
+        setError('Select a valid Nigerian state or Federal Capital Territory.')
+        return
+      }
+      if (form.location.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, form.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          setError(mismatch.message)
+          return
+        }
+      }
+    }
+
+    setSaving(true)
     try {
       const payload = {
         name: form.name.trim(),
@@ -378,19 +412,81 @@ export default function AdminDestinations() {
             </label>
             <label className="text-xs font-semibold text-[#14362B]">
               State / region
-              <input
-                className={inputClass}
-                value={form.state}
-                onChange={(e) => setForm((c) => ({ ...c, state: e.target.value }))}
-                placeholder="Bauchi"
-              />
+              {isNigeriaCountry(form.country) ? (
+                <>
+                  <select
+                    className={inputClass}
+                    value={form.state}
+                    onChange={(e) => {
+                      const nextState = e.target.value
+                      setError(null)
+                      setForm((c) => ({
+                        ...c,
+                        state: nextState,
+                        location: resolveCityOnStateChange(c.state, nextState, c.location),
+                      }))
+                    }}
+                  >
+                    <option value="" className="bg-white text-[#14362B]">
+                      Select a Nigerian state
+                    </option>
+                    {form.state && !normalizeStateName(form.state) && (
+                      <option value={form.state} className="bg-white text-[#B83B1D]">
+                        {form.state} (legacy — select a valid Nigerian state)
+                      </option>
+                    )}
+                    {NIGERIAN_STATES.map((stateName) => (
+                      <option key={stateName} value={stateName} className="bg-white text-[#14362B]">
+                        {stateName}
+                      </option>
+                    ))}
+                  </select>
+                  {form.state && !normalizeStateName(form.state) && (
+                    <span className="mt-1 block text-[11px] font-normal text-[#B83B1D]">
+                      Please pick a valid Nigerian state from the list before saving.
+                    </span>
+                  )}
+                </>
+              ) : (
+                <input
+                  className={inputClass}
+                  value={form.state}
+                  onChange={(e) => setForm((c) => ({ ...c, state: e.target.value }))}
+                  placeholder="Region or province"
+                />
+              )}
             </label>
-            <label className="text-xs font-semibold text-[#14362B]">
+            {isNigeriaCountry(form.country) && (
+              <div>
+                <label htmlFor="admin-dest-state-capital" className="block text-xs font-semibold text-[#14362B]">
+                  State capital
+                </label>
+                <input
+                  id="admin-dest-state-capital"
+                  type="text"
+                  readOnly
+                  value={getCapitalForState(form.state) || ''}
+                  placeholder="Select a state first"
+                  className={readOnlyCapitalClass}
+                />
+                <p className="mt-1 text-[11px] font-normal text-[#4A5550]">
+                  Automatically matched to the selected state
+                </p>
+              </div>
+            )}
+            <label
+              className={`text-xs font-semibold text-[#14362B] ${
+                isNigeriaCountry(form.country) ? 'sm:col-span-2' : ''
+              }`}
+            >
               Location label
               <input
                 className={inputClass}
                 value={form.location}
-                onChange={(e) => setForm((c) => ({ ...c, location: e.target.value }))}
+                onChange={(e) => {
+                  setError(null)
+                  setForm((c) => ({ ...c, location: e.target.value }))
+                }}
                 placeholder="Alkaleri, Bauchi State"
               />
             </label>

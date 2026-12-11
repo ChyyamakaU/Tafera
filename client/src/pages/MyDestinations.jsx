@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
 import {
   BUDGET_TIER_OPTIONS,
@@ -18,6 +25,9 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm font-normal text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
+
+const readOnlyCapitalClass =
+  'mt-1.5 w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-normal text-[#4A5550] cursor-not-allowed focus:outline-none'
 
 const destinationLocation = (destination) => {
   if (destination.location) return destination.location
@@ -95,6 +105,24 @@ export default function MyDestinations() {
       if (!ACCEPTED_IMAGE_TYPES.includes(coverFile.type) || coverFile.size > MAX_IMAGE_BYTES) {
         setFormError('Choose a JPEG, PNG or WebP cover image no larger than 5 MB.')
         return
+      }
+    }
+
+    const countryValue = form.country.trim() || 'Nigeria'
+    if (isNigeriaCountry(countryValue) && form.state.trim()) {
+      const canonicalState = normalizeStateName(form.state)
+      if (!canonicalState) {
+        setFormError('Select a valid Nigerian state or Federal Capital Territory.')
+        return
+      }
+      if (form.location.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, form.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          setFormError(mismatch.message)
+          return
+        }
       }
     }
 
@@ -263,28 +291,77 @@ export default function MyDestinations() {
 
               <label className="block text-sm font-semibold text-[#14362B]">
                 State or region
-                <input
-                  list="my-destinations-nigerian-states"
-                  maxLength={100}
-                  className={inputClass}
-                  value={form.state}
-                  onChange={(event) => setForm((current) => ({ ...current, state: event.target.value }))}
-                  placeholder="Cross River"
-                />
-                <datalist id="my-destinations-nigerian-states">
-                  {NIGERIAN_STATES.map((stateName) => (
-                    <option key={stateName} value={stateName} />
-                  ))}
-                </datalist>
+                {isNigeriaCountry(form.country) ? (
+                  <select
+                    className={inputClass}
+                    value={form.state}
+                    onChange={(event) => {
+                      const nextState = event.target.value
+                      setFormError('')
+                      setForm((current) => ({
+                        ...current,
+                        state: nextState,
+                        location: resolveCityOnStateChange(
+                          current.state,
+                          nextState,
+                          current.location,
+                        ),
+                      }))
+                    }}
+                  >
+                    <option value="" className="bg-white text-[#14362B]">
+                      Select a Nigerian state
+                    </option>
+                    {NIGERIAN_STATES.map((stateName) => (
+                      <option key={stateName} value={stateName} className="bg-white text-[#14362B]">
+                        {stateName}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    maxLength={100}
+                    className={inputClass}
+                    value={form.state}
+                    onChange={(event) => setForm((current) => ({ ...current, state: event.target.value }))}
+                    placeholder="Region or province"
+                  />
+                )}
               </label>
 
-              <label className="block text-sm font-semibold text-[#14362B] sm:col-span-2">
+              {isNigeriaCountry(form.country) && (
+                <div>
+                  <label htmlFor="my-dest-state-capital" className="block text-sm font-semibold text-[#14362B]">
+                    State capital
+                  </label>
+                  <input
+                    id="my-dest-state-capital"
+                    type="text"
+                    readOnly
+                    value={getCapitalForState(form.state) || ''}
+                    placeholder="Select a state first"
+                    className={readOnlyCapitalClass}
+                  />
+                  <p className="mt-1 text-xs font-normal text-[#4A5550]">
+                    Automatically matched to the selected state
+                  </p>
+                </div>
+              )}
+
+              <label
+                className={`block text-sm font-semibold text-[#14362B] ${
+                  isNigeriaCountry(form.country) ? '' : 'sm:col-span-2'
+                }`}
+              >
                 City or specific location
                 <input
                   maxLength={255}
                   className={inputClass}
                   value={form.location}
-                  onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))}
+                  onChange={(event) => {
+                    setFormError('')
+                    setForm((current) => ({ ...current, location: event.target.value }))
+                  }}
                   placeholder="Calabar, Cross River State"
                 />
               </label>

@@ -9,46 +9,13 @@ import {
   fetchTourGuides,
   requestTourGuide,
 } from '../services/tourGuides'
-
-const NIGERIAN_STATES = [
-  'Abia',
-  'Adamawa',
-  'Akwa Ibom',
-  'Anambra',
-  'Bauchi',
-  'Bayelsa',
-  'Benue',
-  'Borno',
-  'Cross River',
-  'Delta',
-  'Ebonyi',
-  'Edo',
-  'Ekiti',
-  'Enugu',
-  'FCT Abuja',
-  'Gombe',
-  'Imo',
-  'Jigawa',
-  'Kaduna',
-  'Kano',
-  'Katsina',
-  'Kebbi',
-  'Kogi',
-  'Kwara',
-  'Lagos',
-  'Nasarawa',
-  'Niger',
-  'Ogun',
-  'Ondo',
-  'Osun',
-  'Oyo',
-  'Plateau',
-  'Rivers',
-  'Sokoto',
-  'Taraba',
-  'Yobe',
-  'Zamfara',
-]
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 
 const inputClass =
   'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
@@ -157,9 +124,10 @@ export default function TourGuides() {
   const openRequestModal = (guide) => {
     setSelectedGuide(guide)
     setRequestError(null)
+    const canonicalState = normalizeStateName(guide.state) || guide.state || ''
     setRequestForm({
-      city: guide.city || '',
-      state: guide.state || '',
+      city: guide.city || getCapitalForState(canonicalState) || '',
+      state: canonicalState,
       startDate: '',
       endDate: '',
       groupSize: '2',
@@ -170,12 +138,24 @@ export default function TourGuides() {
   const handleSubmitRequest = async (event) => {
     event.preventDefault()
     if (!selectedGuide) return
-    setSubmittingRequest(true)
     setRequestError(null)
+
+    const canonicalState = normalizeStateName(requestForm.state)
+    if (!canonicalState) {
+      setRequestError('Select a valid Nigerian state or Federal Capital Territory.')
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonicalState, requestForm.city)
+    if (mismatch) {
+      setRequestError(mismatch.message)
+      return
+    }
+
+    setSubmittingRequest(true)
     try {
       await requestTourGuide(selectedGuide.id, {
         city: requestForm.city.trim(),
-        state: requestForm.state.trim(),
+        state: canonicalState,
         startDate: requestForm.startDate,
         endDate: requestForm.endDate,
         groupSize: Number(requestForm.groupSize) || 1,
@@ -601,6 +581,56 @@ export default function TourGuides() {
               <form onSubmit={handleSubmitRequest} className="mt-5 space-y-4">
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div>
+                    <label htmlFor="req-state" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
+                      State
+                    </label>
+                    <select
+                      id="req-state"
+                      required
+                      value={requestForm.state}
+                      onChange={(e) => {
+                        const nextState = e.target.value
+                        setRequestError(null)
+                        setRequestForm((f) => ({
+                          ...f,
+                          state: nextState,
+                          city: resolveCityOnStateChange(f.state, nextState, f.city),
+                        }))
+                      }}
+                      className={inputClass}
+                    >
+                      <option value="" className="bg-white text-[#14362B]">
+                        Select a Nigerian state
+                      </option>
+                      {requestForm.state && !normalizeStateName(requestForm.state) && (
+                        <option value={requestForm.state} className="bg-white text-[#B83B1D]">
+                          {requestForm.state} (legacy — select a valid Nigerian state)
+                        </option>
+                      )}
+                      {NIGERIAN_STATES.map((st) => (
+                        <option key={st} value={st} className="bg-white text-[#14362B]">
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="req-capital" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
+                      State capital
+                    </label>
+                    <input
+                      id="req-capital"
+                      type="text"
+                      readOnly
+                      value={getCapitalForState(requestForm.state) || ''}
+                      placeholder="Select a state first"
+                      className="w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none"
+                    />
+                    <p className="mt-1 text-[11px] text-[#4A5550]">
+                      Automatically matched to the selected state
+                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
                     <label htmlFor="req-city" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
                       City
                     </label>
@@ -609,22 +639,11 @@ export default function TourGuides() {
                       type="text"
                       required
                       value={requestForm.city}
-                      onChange={(e) => setRequestForm((f) => ({ ...f, city: e.target.value }))}
+                      onChange={(e) => {
+                        setRequestError(null)
+                        setRequestForm((f) => ({ ...f, city: e.target.value }))
+                      }}
                       placeholder="e.g., Calabar"
-                      className={inputClass}
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="req-state" className="mb-1.5 block text-xs font-semibold text-[#14362B]">
-                      State
-                    </label>
-                    <input
-                      id="req-state"
-                      type="text"
-                      required
-                      value={requestForm.state}
-                      onChange={(e) => setRequestForm((f) => ({ ...f, state: e.target.value }))}
-                      placeholder="e.g., Cross River"
                       className={inputClass}
                     />
                   </div>

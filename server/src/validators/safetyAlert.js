@@ -4,6 +4,10 @@ const { z } = require('zod')
 const { parseWith } = require('./auth')
 const { UUID_PATTERN, paginationQuerySchema } = require('./social')
 const { TourGuideValidationError } = require('../utils/tourGuideErrors')
+const {
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 const SAFETY_ALERT_CATEGORIES = [
   'road_closure',
@@ -88,6 +92,29 @@ const createSafetyAlertSchema = z.object({
     .optional()
     .default(false),
 })
+  .superRefine((data, ctx) => {
+    const canonical = normalizeStateName(data.state)
+    if (!canonical) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state'],
+        message: 'Select a valid Nigerian state or Federal Capital Territory.',
+      })
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonical, data.city)
+    if (mismatch) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['city'],
+        message: mismatch.message,
+      })
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    state: normalizeStateName(data.state) || data.state,
+  }))
 
 const voteSafetyAlertSchema = z.object({
   voteType: z.enum(SAFETY_ALERT_VOTE_TYPES, {

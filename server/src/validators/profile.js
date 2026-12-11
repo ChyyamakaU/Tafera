@@ -2,6 +2,10 @@
 
 const { z } = require('zod')
 const { fullNameSchema, parseWith } = require('./auth')
+const {
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 const BIO_MAX_LENGTH = 500
 const PROFILE_IMAGE_MAX_LENGTH = 255
@@ -83,6 +87,38 @@ const updateProfileSchema = z
   .refine((input) => Object.keys(input).length > 0, {
     message: 'Provide at least one profile field to update.',
     path: ['request'],
+  })
+  .superRefine((data, ctx) => {
+    if (typeof data.state === 'string') {
+      const canonical = normalizeStateName(data.state)
+      if (!canonical) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['state'],
+          message: 'Select a valid Nigerian state or Federal Capital Territory.',
+        })
+        return
+      }
+      if (typeof data.city === 'string') {
+        const mismatch = getStateCapitalMismatch(canonical, data.city)
+        if (mismatch) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['city'],
+            message: mismatch.message,
+          })
+        }
+      }
+    }
+  })
+  .transform((data) => {
+    if (typeof data.state === 'string') {
+      const canonical = normalizeStateName(data.state)
+      if (canonical) {
+        return { ...data, state: canonical }
+      }
+    }
+    return data
   })
 
 const UUID_PATTERN =

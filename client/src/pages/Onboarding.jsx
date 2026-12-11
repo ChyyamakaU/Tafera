@@ -4,7 +4,13 @@ import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import OnlineIndicator from '../components/common/OnlineIndicator'
 import { useAuth } from '../contexts/AuthContext'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 import {
   fetchOnboardingSuggestions,
   updateProfile,
@@ -18,6 +24,8 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const inputClass =
   'w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
+const readOnlyCapitalClass =
+  'w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none'
 
 export default function Onboarding() {
   const { user, completeOnboarding, updateUser } = useAuth()
@@ -29,7 +37,9 @@ export default function Onboarding() {
   const [step, setStep] = useState(1)
   const [bio, setBio] = useState(user?.bio || '')
   const [city, setCity] = useState(user?.city || '')
-  const [stateName, setStateName] = useState(user?.state || '')
+  const [stateName, setStateName] = useState(
+    normalizeStateName(user?.state) || user?.state || '',
+  )
   const [avatarFile, setAvatarFile] = useState(null)
   const [avatarPreview, setAvatarPreview] = useState(user?.profileImage || '')
   const [savingStep1, setSavingStep1] = useState(false)
@@ -105,8 +115,22 @@ export default function Onboarding() {
 
     const patch = {}
     if (bio.trim()) patch.bio = bio.trim()
+    if (stateName.trim()) {
+      const canonicalState = normalizeStateName(stateName)
+      if (!canonicalState) {
+        setError('Select a valid Nigerian state or Federal Capital Territory.')
+        return
+      }
+      if (city.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, city)
+        if (mismatch) {
+          setError(mismatch.message)
+          return
+        }
+      }
+      patch.state = canonicalState
+    }
     if (city.trim()) patch.city = city.trim()
-    if (stateName.trim()) patch.state = stateName.trim()
 
     if (!avatarFile && Object.keys(patch).length === 0) {
       setStep(2)
@@ -303,6 +327,62 @@ export default function Onboarding() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
+                      htmlFor="onboarding-state"
+                      className="mb-1.5 block text-sm font-medium text-[#14362B]"
+                    >
+                      State / territory <span className="font-normal text-[#4A5550]">(optional)</span>
+                    </label>
+                    <select
+                      id="onboarding-state"
+                      value={stateName}
+                      onChange={(e) => {
+                        const nextState = e.target.value
+                        setError(null)
+                        setStateName(nextState)
+                        setCity((prevCity) =>
+                          resolveCityOnStateChange(stateName, nextState, prevCity),
+                        )
+                      }}
+                      className={inputClass}
+                    >
+                      <option value="" className="bg-white text-[#14362B]">
+                        Select a state or territory
+                      </option>
+                      {stateName && !normalizeStateName(stateName) && (
+                        <option value={stateName} className="bg-white text-[#B83B1D]">
+                          {stateName} (legacy — select a valid Nigerian state)
+                        </option>
+                      )}
+                      {NIGERIAN_STATES.map((st) => (
+                        <option key={st} value={st} className="bg-white text-[#14362B]">
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="onboarding-capital"
+                      className="mb-1.5 block text-sm font-medium text-[#14362B]"
+                    >
+                      State capital
+                    </label>
+                    <input
+                      id="onboarding-capital"
+                      type="text"
+                      readOnly
+                      value={getCapitalForState(stateName) || ''}
+                      placeholder="Select a state first"
+                      className={readOnlyCapitalClass}
+                    />
+                    <p className="mt-1 text-xs text-[#4A5550]">
+                      Automatically matched to the selected state
+                    </p>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
                       htmlFor="onboarding-city"
                       className="mb-1.5 block text-sm font-medium text-[#14362B]"
                     >
@@ -313,34 +393,13 @@ export default function Onboarding() {
                       type="text"
                       maxLength={100}
                       value={city}
-                      onChange={(e) => setCity(e.target.value)}
+                      onChange={(e) => {
+                        setError(null)
+                        setCity(e.target.value)
+                      }}
                       placeholder="e.g., Lagos, Abuja, Calabar"
                       className={inputClass}
                     />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="onboarding-state"
-                      className="mb-1.5 block text-sm font-medium text-[#14362B]"
-                    >
-                      State / territory <span className="font-normal text-[#4A5550]">(optional)</span>
-                    </label>
-                    <select
-                      id="onboarding-state"
-                      value={stateName}
-                      onChange={(e) => setStateName(e.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="" className="bg-white text-[#14362B]">
-                        Select a state or territory
-                      </option>
-                      {NIGERIAN_STATES.map((st) => (
-                        <option key={st} value={st} className="bg-white text-[#14362B]">
-                          {st}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                 </div>
 

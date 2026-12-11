@@ -4,6 +4,10 @@ const { z } = require('zod')
 const { parseWith } = require('./auth')
 const { UUID_PATTERN, paginationQuerySchema } = require('./social')
 const { TourGuideValidationError } = require('../utils/tourGuideErrors')
+const {
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 const MAX_SELFIE_FILE_SIZE = 5 * 1024 * 1024 // 5 MB
 const SUPPORTED_SELFIE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -131,6 +135,29 @@ const tourGuideApplicationSchema = z.object({
     .trim()
     .regex(NIN_PATTERN, 'NIN must be exactly 11 digits.'),
 })
+  .superRefine((data, ctx) => {
+    const canonical = normalizeStateName(data.state)
+    if (!canonical) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state'],
+        message: 'Select a valid Nigerian state or Federal Capital Territory.',
+      })
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonical, data.city)
+    if (mismatch) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['city'],
+        message: mismatch.message,
+      })
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    state: normalizeStateName(data.state) || data.state,
+  }))
 
 const createTourGuideRequestSchema = z
   .object({
@@ -164,6 +191,29 @@ const createTourGuideRequestSchema = z
     path: ['endDate'],
     message: 'End date must be on or after the start date.',
   })
+  .superRefine((data, ctx) => {
+    const canonical = normalizeStateName(data.state)
+    if (!canonical) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state'],
+        message: 'Select a valid Nigerian state or Federal Capital Territory.',
+      })
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonical, data.city)
+    if (mismatch) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['city'],
+        message: mismatch.message,
+      })
+    }
+  })
+  .transform((data) => ({
+    ...data,
+    state: normalizeStateName(data.state) || data.state,
+  }))
 
 const updateTourGuideRequestSchema = z.object({
   status: z.enum(REQUEST_TRANSITION_STATUSES, {

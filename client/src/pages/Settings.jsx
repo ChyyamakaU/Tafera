@@ -4,7 +4,13 @@ import { Button } from '../components/common/Button'
 import FeedbackModal from '../components/common/FeedbackModal'
 import { VerifiedGuideBadge } from '../components/common/VerifiedBadge'
 import IdentityVerificationSection from '../components/profile/IdentityVerificationSection'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { getErrorMessage } from '../services/errors'
@@ -150,7 +156,7 @@ export default function Settings() {
       typeof prefs.emailMessageAlerts === 'boolean' ? prefs.emailMessageAlerts : true,
     )
     setTravelForm({
-      homeState: prefs.homeState || '',
+      homeState: normalizeStateName(prefs.homeState) || prefs.homeState || '',
       homeCity: prefs.homeCity || '',
       currency: prefs.currency || 'NGN',
     })
@@ -291,9 +297,25 @@ export default function Settings() {
 
   const handleSaveTravel = async (event) => {
     event.preventDefault()
-    setSavingSection('travel')
     setError(null)
     setNotice(null)
+
+    if (travelForm.homeState) {
+      const canonicalState = normalizeStateName(travelForm.homeState)
+      if (!canonicalState) {
+        setError('Select a valid Nigerian state or Federal Capital Territory.')
+        return
+      }
+      if (travelForm.homeCity.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, travelForm.homeCity)
+        if (mismatch) {
+          setError(mismatch.message)
+          return
+        }
+      }
+    }
+
+    setSavingSection('travel')
     try {
       const updated = await updateSettings({
         homeState: travelForm.homeState || null,
@@ -958,14 +980,25 @@ export default function Settings() {
                       <select
                         id="set-home-state"
                         value={travelForm.homeState}
-                        onChange={(e) =>
-                          setTravelForm((f) => ({ ...f, homeState: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          const nextState = e.target.value
+                          setError(null)
+                          setTravelForm((f) => ({
+                            ...f,
+                            homeState: nextState,
+                            homeCity: resolveCityOnStateChange(f.homeState, nextState, f.homeCity),
+                          }))
+                        }}
                         className={inputClass}
                       >
                         <option value="" className="bg-white text-[#14362B]">
                           Select a Nigerian state
                         </option>
+                        {travelForm.homeState && !normalizeStateName(travelForm.homeState) && (
+                          <option value={travelForm.homeState} className="bg-white text-[#B83B1D]">
+                            {travelForm.homeState} (legacy — select a valid Nigerian state)
+                          </option>
+                        )}
                         {NIGERIAN_STATES.map((st) => (
                           <option key={st} value={st} className="bg-white text-[#14362B]">
                             {st}
@@ -974,6 +1007,22 @@ export default function Settings() {
                       </select>
                     </div>
                     <div>
+                      <label htmlFor="set-home-capital" className="mb-1.5 block text-sm font-medium text-[#14362B]">
+                        State capital
+                      </label>
+                      <input
+                        id="set-home-capital"
+                        type="text"
+                        readOnly
+                        value={getCapitalForState(travelForm.homeState) || ''}
+                        placeholder="Select a state first"
+                        className="w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none"
+                      />
+                      <p className="mt-1 text-xs text-[#4A5550]">
+                        Automatically matched to the selected state
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
                       <label htmlFor="set-home-city" className="mb-1.5 block text-sm font-medium text-[#14362B]">
                         Home City
                       </label>
@@ -981,9 +1030,10 @@ export default function Settings() {
                         id="set-home-city"
                         type="text"
                         value={travelForm.homeCity}
-                        onChange={(e) =>
+                        onChange={(e) => {
+                          setError(null)
                           setTravelForm((f) => ({ ...f, homeCity: e.target.value }))
-                        }
+                        }}
                         placeholder="e.g., Lagos, Abuja, Calabar"
                         className={inputClass}
                       />

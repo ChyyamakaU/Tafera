@@ -166,4 +166,39 @@ describe('SafetyAlerts page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Mark Resolved' }))
     await waitFor(() => expect(resolveSafetyAlert).toHaveBeenCalledWith('alert-1'))
   })
+
+  it('auto-fills matching capital when state changes and blocks submitting mismatched state/capital pairs', async () => {
+    renderSafetyAlerts()
+    fireEvent.click(await screen.findByRole('button', { name: '+ Post City Safety Update' }))
+    const formSection = screen.getByRole('region', { name: 'Post City Safety Update' })
+
+    fireEvent.change(within(formSection).getByLabelText('Nigerian State'), {
+      target: { value: 'Plateau' },
+    })
+    expect(within(formSection).getByLabelText('State capital')).toHaveValue('Jos')
+    expect(within(formSection).getByLabelText('State capital')).toHaveAttribute('readonly')
+    expect(within(formSection).getByLabelText('City')).toHaveValue('Jos')
+
+    fireEvent.change(within(formSection).getByLabelText('Nigerian State'), {
+      target: { value: 'Abia' },
+    })
+    expect(within(formSection).getByLabelText('State capital')).toHaveValue('Umuahia')
+    expect(within(formSection).getByLabelText('City')).toHaveValue('Umuahia')
+
+    fireEvent.change(within(formSection).getByLabelText('City'), { target: { value: 'Jos' } })
+    fireEvent.change(
+      within(formSection).getByLabelText('Corridor or Landmark (coarse area only)'),
+      { target: { value: 'Main Highway' } },
+    )
+    fireEvent.change(within(formSection).getByLabelText('Headline'), {
+      target: { value: 'Road diversion near highway' },
+    })
+    fireEvent.change(within(formSection).getByLabelText('Actionable Details'), {
+      target: { value: 'Expect slow traffic and minor diversions along the corridor.' },
+    })
+    fireEvent.click(within(formSection).getByRole('button', { name: 'Publish Safety Update' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Umuahia/i)
+    expect(createSafetyAlert).not.toHaveBeenCalled()
+  })
 })

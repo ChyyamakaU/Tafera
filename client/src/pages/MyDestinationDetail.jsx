@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
 import {
   BUDGET_TIER_OPTIONS,
@@ -20,6 +27,9 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 const inputClass =
   'mt-1.5 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm font-normal text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
+
+const readOnlyCapitalClass =
+  'mt-1.5 w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm font-normal text-[#4A5550] cursor-not-allowed focus:outline-none'
 
 const formatUploadDate = (value) => {
   if (!value) return 'Date unavailable'
@@ -72,10 +82,14 @@ export default function MyDestinationDetail() {
       .then((result) => {
         if (active) {
           setDestination(result)
+          const loadedCountry = result.country || 'Nigeria'
+          const normalizedState = isNigeriaCountry(loadedCountry)
+            ? normalizeStateName(result.state) || result.state || ''
+            : result.state || ''
           setEditForm({
             name: result.name || '',
-            country: result.country || 'Nigeria',
-            state: result.state || '',
+            country: loadedCountry,
+            state: normalizedState,
             location: result.location || '',
             description: result.description || '',
             budgetTier: result.budgetTier || '',
@@ -100,9 +114,28 @@ export default function MyDestinationDetail() {
   const submitDetails = async (event) => {
     event.preventDefault()
     if (!destination) return
-    setSavingDetails(true)
     setActionError('')
     setActionSuccess('')
+
+    const countryValue = editForm.country.trim() || 'Nigeria'
+    if (isNigeriaCountry(countryValue) && editForm.state.trim()) {
+      const canonicalState = normalizeStateName(editForm.state)
+      if (!canonicalState) {
+        setActionError('Select a valid Nigerian state or Federal Capital Territory.')
+        return
+      }
+      if (editForm.location.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, editForm.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          setActionError(mismatch.message)
+          return
+        }
+      }
+    }
+
+    setSavingDetails(true)
     try {
       const updated = await updateDestination(destination.id, {
         name: editForm.name.trim(),
@@ -330,28 +363,89 @@ export default function MyDestinationDetail() {
 
               <label className="block text-sm font-semibold text-[#14362B]">
                 State or region
-                <input
-                  list="edit-destination-nigerian-states"
-                  maxLength={100}
-                  className={inputClass}
-                  value={editForm.state}
-                  onChange={(event) => setEditForm((current) => ({ ...current, state: event.target.value }))}
-                  placeholder="Osun"
-                />
-                <datalist id="edit-destination-nigerian-states">
-                  {NIGERIAN_STATES.map((stateName) => (
-                    <option key={stateName} value={stateName} />
-                  ))}
-                </datalist>
+                {isNigeriaCountry(editForm.country) ? (
+                  <>
+                    <select
+                      className={inputClass}
+                      value={editForm.state}
+                      onChange={(event) => {
+                        const nextState = event.target.value
+                        setActionError('')
+                        setEditForm((current) => ({
+                          ...current,
+                          state: nextState,
+                          location: resolveCityOnStateChange(
+                            current.state,
+                            nextState,
+                            current.location,
+                          ),
+                        }))
+                      }}
+                    >
+                      <option value="" className="bg-white text-[#14362B]">
+                        Select a Nigerian state
+                      </option>
+                      {editForm.state && !normalizeStateName(editForm.state) && (
+                        <option value={editForm.state} className="bg-white text-[#9A2F16]">
+                          {editForm.state} (legacy — select a valid Nigerian state)
+                        </option>
+                      )}
+                      {NIGERIAN_STATES.map((stateName) => (
+                        <option key={stateName} value={stateName} className="bg-white text-[#14362B]">
+                          {stateName}
+                        </option>
+                      ))}
+                    </select>
+                    {editForm.state && !normalizeStateName(editForm.state) && (
+                      <span className="mt-1 block text-xs font-normal text-[#9A2F16]">
+                        Please pick a valid Nigerian state from the list before saving.
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <input
+                    maxLength={100}
+                    className={inputClass}
+                    value={editForm.state}
+                    onChange={(event) => setEditForm((current) => ({ ...current, state: event.target.value }))}
+                    placeholder="Region or province"
+                  />
+                )}
               </label>
 
-              <label className="block text-sm font-semibold text-[#14362B] sm:col-span-2">
+              {isNigeriaCountry(editForm.country) && (
+                <div>
+                  <label htmlFor="edit-dest-state-capital" className="block text-sm font-semibold text-[#14362B]">
+                    State capital
+                  </label>
+                  <input
+                    id="edit-dest-state-capital"
+                    type="text"
+                    readOnly
+                    value={getCapitalForState(editForm.state) || ''}
+                    placeholder="Select a state first"
+                    className={readOnlyCapitalClass}
+                  />
+                  <p className="mt-1 text-xs font-normal text-[#4A5550]">
+                    Automatically matched to the selected state
+                  </p>
+                </div>
+              )}
+
+              <label
+                className={`block text-sm font-semibold text-[#14362B] ${
+                  isNigeriaCountry(editForm.country) ? '' : 'sm:col-span-2'
+                }`}
+              >
                 City or specific location
                 <input
                   maxLength={255}
                   className={inputClass}
                   value={editForm.location}
-                  onChange={(event) => setEditForm((current) => ({ ...current, location: event.target.value }))}
+                  onChange={(event) => {
+                    setActionError('')
+                    setEditForm((current) => ({ ...current, location: event.target.value }))
+                  }}
                   placeholder="Ijesha, Osun State"
                 />
               </label>

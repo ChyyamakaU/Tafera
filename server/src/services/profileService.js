@@ -4,6 +4,11 @@ const { Op } = require('sequelize')
 const { ProfileNotFoundError } = require('../utils/profileErrors')
 const { ValidationError } = require('../utils/authErrors')
 const {
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
+const {
   PUBLIC_PROFILE_FIELDS,
   PUBLIC_PROFILE_QUERY_ATTRIBUTES,
   resolveIsOnline,
@@ -203,8 +208,49 @@ const createProfileService = ({
   const updateOwnProfile = async (user, input) => {
     // The validator has already stripped every field outside the profile
     // allowlist. Never spread req.body into update().
+    const updates = { ...input }
+    const prevState = normalizeStateName(user?.state)
+
+    if (updates.state !== undefined && updates.state !== null) {
+      const canonical = normalizeStateName(updates.state)
+      if (!canonical) {
+        throw new ValidationError([
+          {
+            field: 'state',
+            message: 'Select a valid Nigerian state or Federal Capital Territory.',
+          },
+        ])
+      }
+      updates.state = canonical
+    }
+
+    const nextState =
+      updates.state !== undefined ? updates.state : prevState
+
+    if (
+      updates.city !== undefined &&
+      typeof updates.city === 'string' &&
+      nextState
+    ) {
+      const mismatch = getStateCapitalMismatch(nextState, updates.city)
+      if (mismatch) {
+        throw new ValidationError([
+          { field: 'city', message: mismatch.message },
+        ])
+      }
+    }
+
+    if (
+      updates.state !== undefined &&
+      nextState &&
+      nextState !== prevState &&
+      updates.city === undefined
+    ) {
+      updates.city = getCapitalForState(nextState)
+    }
+
     try {
-      await user.update(input)
+      await user.update(updates)
     } catch (error) {
       if (error.name === 'SequelizeUniqueConstraintError') {
         throw new ValidationError([{ field: 'username', message: 'That username is already in use.' }])

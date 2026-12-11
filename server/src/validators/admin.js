@@ -8,6 +8,11 @@ const {
   REPORT_STATUSES,
   REPORT_TARGET_TYPES,
 } = require('./report')
+const {
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 const emptyToUndefined = (value) =>
   typeof value === 'string' && value.trim() === '' ? undefined : value
@@ -101,6 +106,41 @@ const adminCreateDestinationSchema = z.object({
   featured: z.boolean().optional().default(false),
   status: z.enum(['draft', 'published']).optional().default('published'),
 })
+  .superRefine((data, ctx) => {
+    if (!isNigeriaCountry(data.country)) return
+    if (typeof data.state === 'string') {
+      const canonical = normalizeStateName(data.state)
+      if (!canonical) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['state'],
+          message: 'Select a valid Nigerian state or Federal Capital Territory.',
+        })
+        return
+      }
+      if (typeof data.location === 'string') {
+        const mismatch = getStateCapitalMismatch(canonical, data.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['location'],
+            message: mismatch.message,
+          })
+        }
+      }
+    }
+  })
+  .transform((data) => {
+    if (isNigeriaCountry(data.country) && typeof data.state === 'string') {
+      const canonical = normalizeStateName(data.state)
+      if (canonical) {
+        return { ...data, state: canonical }
+      }
+    }
+    return data
+  })
 
 const adminUpdateDestinationSchema = z
   .object({
@@ -122,6 +162,50 @@ const adminUpdateDestinationSchema = z
       path: ['request'],
     },
   )
+  .superRefine((data, ctx) => {
+    const explicitlyNigeria =
+      data.country !== undefined && isNigeriaCountry(data.country)
+    const canonicalState =
+      typeof data.state === 'string' ? normalizeStateName(data.state) : null
+
+    if (explicitlyNigeria && typeof data.state === 'string' && !canonicalState) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['state'],
+        message: 'Select a valid Nigerian state or Federal Capital Territory.',
+      })
+      return
+    }
+
+    if (
+      canonicalState &&
+      (explicitlyNigeria || data.country === undefined) &&
+      typeof data.location === 'string'
+    ) {
+      const mismatch = getStateCapitalMismatch(canonicalState, data.location, {
+        allowCommaLocation: true,
+      })
+      if (mismatch) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['location'],
+          message: mismatch.message,
+        })
+      }
+    }
+  })
+  .transform((data) => {
+    if (
+      (data.country === undefined || isNigeriaCountry(data.country)) &&
+      typeof data.state === 'string'
+    ) {
+      const canonical = normalizeStateName(data.state)
+      if (canonical) {
+        return { ...data, state: canonical }
+      }
+    }
+    return data
+  })
 
 // Moderation & reports
 const adminReportsQuerySchema = paginationQuerySchema.extend({

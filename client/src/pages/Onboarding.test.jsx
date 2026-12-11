@@ -118,12 +118,12 @@ describe('Onboarding 2-step flow', () => {
     fireEvent.change(screen.getByLabelText(/Short bio/i), {
       target: { value: 'Love hiking Obudu' },
     })
-    fireEvent.change(screen.getByLabelText(/City/i), {
-      target: { value: 'Abuja' },
-    })
     fireEvent.change(screen.getByLabelText(/State \/ territory/i), {
-      target: { value: 'Lagos' },
+      target: { value: 'Federal Capital Territory' },
     })
+    expect(screen.getByLabelText('State capital')).toHaveValue('Abuja')
+    expect(screen.getByLabelText('State capital')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText(/City/i)).toHaveValue('Abuja')
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -131,7 +131,7 @@ describe('Onboarding 2-step flow', () => {
       expect(updateProfile).toHaveBeenCalledWith({
         bio: 'Love hiking Obudu',
         city: 'Abuja',
-        state: 'Lagos',
+        state: 'Federal Capital Territory',
       }),
     )
     expect(updateUser).toHaveBeenCalledTimes(1)

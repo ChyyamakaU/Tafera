@@ -5,6 +5,10 @@ const { parseWith } = require('./auth')
 const { passwordSchema } = require('./password')
 const { PASSWORD_MAX_LENGTH } = require('../config/password')
 const { TourGuideValidationError } = require('../utils/tourGuideErrors')
+const {
+  getStateCapitalMismatch,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 
 const emptyToNull = (value) =>
   typeof value === 'string' && value.trim() === '' ? null : value
@@ -44,6 +48,38 @@ const updateSettingsSchema = z
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Provide at least one setting to update.',
+  })
+  .superRefine((data, ctx) => {
+    if (typeof data.homeState === 'string') {
+      const canonical = normalizeStateName(data.homeState)
+      if (!canonical) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['homeState'],
+          message: 'Select a valid Nigerian state or Federal Capital Territory.',
+        })
+        return
+      }
+      if (typeof data.homeCity === 'string') {
+        const mismatch = getStateCapitalMismatch(canonical, data.homeCity)
+        if (mismatch) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['homeCity'],
+            message: mismatch.message,
+          })
+        }
+      }
+    }
+  })
+  .transform((data) => {
+    if (typeof data.homeState === 'string') {
+      const canonical = normalizeStateName(data.homeState)
+      if (canonical) {
+        return { ...data, homeState: canonical }
+      }
+    }
+    return data
   })
 
 const changePasswordSchema = z

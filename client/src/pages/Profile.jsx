@@ -11,7 +11,13 @@ import { useTheme } from '../contexts/ThemeContext'
 import { getProfile, updateProfile, uploadProfileImage } from '../services/auth'
 import { getFollowers, getFollowing } from '../services/users'
 import { getErrorMessage, getFieldErrors } from '../services/errors'
-import { NIGERIAN_STATES } from '../constants/nigeriaStates'
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 
 const PROFILE_FIELDS = ['fullName', 'username', 'bio', 'city', 'state', 'websiteUrl', 'instagramUrl', 'tiktokUrl', 'youtubeUrl']
 const initialForm = {
@@ -19,6 +25,7 @@ const initialForm = {
   instagramUrl: '', tiktokUrl: '', youtubeUrl: '',
 }
 const inputClass = 'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-white px-3.5 py-2.5 text-sm text-[#14362B] placeholder:text-[#4A5550]/60 transition-colors focus:border-[#14362B] focus:outline-none focus:ring-2 focus:ring-[#14362B]/15'
+const readOnlyCapitalClass = 'mt-1 w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none'
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
@@ -45,7 +52,11 @@ export default function Profile() {
 
   const applyProfile = (user) => {
     setProfile(user)
-    setForm(Object.fromEntries(PROFILE_FIELDS.map((field) => [field, user[field] || ''])))
+    const nextForm = Object.fromEntries(PROFILE_FIELDS.map((field) => [field, user[field] || '']))
+    if (nextForm.state) {
+      nextForm.state = normalizeStateName(nextForm.state) || nextForm.state
+    }
+    setForm(nextForm)
   }
 
   const loadProfile = async () => {
@@ -102,6 +113,22 @@ export default function Profile() {
     if (form.fullName.trim().length < 2) {
       setError('Full name must be at least 2 characters long.')
       return
+    }
+    if (form.state.trim()) {
+      const canonicalState = normalizeStateName(form.state)
+      if (!canonicalState) {
+        setError('Select a valid Nigerian state or Federal Capital Territory.')
+        setFieldErrors({ state: 'Select a valid Nigerian state or Federal Capital Territory.' })
+        return
+      }
+      if (form.city.trim()) {
+        const mismatch = getStateCapitalMismatch(canonicalState, form.city)
+        if (mismatch) {
+          setError(mismatch.message)
+          setFieldErrors({ city: mismatch.message })
+          return
+        }
+      }
     }
     setSaving(true)
     try {
@@ -411,31 +438,70 @@ export default function Profile() {
                   />
                 </label>
                 <label className="text-sm font-medium text-[#14362B]">
-                  City
-                  <input
-                    className={inputClass}
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    maxLength="100"
-                    placeholder="Lagos"
-                  />
-                </label>
-                <label className="text-sm font-medium text-[#14362B]">
                   Nigerian state / territory
                   <select
                     className={inputClass}
                     value={form.state}
-                    onChange={(e) => setForm({ ...form, state: e.target.value })}
+                    onChange={(e) => {
+                      const nextState = e.target.value
+                      setError(null)
+                      setFieldErrors((prev) => ({ ...prev, state: undefined, city: undefined }))
+                      setForm((current) => ({
+                        ...current,
+                        state: nextState,
+                        city: resolveCityOnStateChange(current.state, nextState, current.city),
+                      }))
+                    }}
                   >
                     <option value="" className="bg-white text-[#14362B]">
                       Select a state or territory
                     </option>
+                    {form.state && !normalizeStateName(form.state) && (
+                      <option value={form.state} className="bg-white text-[#B83B1D]">
+                        {form.state} (legacy — select a valid Nigerian state)
+                      </option>
+                    )}
                     {NIGERIAN_STATES.map((state) => (
                       <option key={state} value={state} className="bg-white text-[#14362B]">
                         {state}
                       </option>
                     ))}
                   </select>
+                  {form.state && !normalizeStateName(form.state) && (
+                    <span className="mt-1 block text-xs text-[#B83B1D]">
+                      Please select a valid Nigerian state from the list.
+                    </span>
+                  )}
+                </label>
+                <div>
+                  <label htmlFor="profile-state-capital" className="block text-sm font-medium text-[#14362B]">
+                    State capital
+                  </label>
+                  <input
+                    id="profile-state-capital"
+                    type="text"
+                    readOnly
+                    value={getCapitalForState(form.state) || ''}
+                    placeholder="Select a state first"
+                    className={readOnlyCapitalClass}
+                  />
+                  <p className="mt-1 text-xs text-[#4A5550]">
+                    Automatically matched to the selected state
+                  </p>
+                </div>
+                <label className="text-sm font-medium text-[#14362B] sm:col-span-2">
+                  City
+                  <input
+                    className={inputClass}
+                    value={form.city}
+                    onChange={(e) => {
+                      setError(null)
+                      setFieldErrors((prev) => ({ ...prev, city: undefined }))
+                      setForm({ ...form, city: e.target.value })
+                    }}
+                    maxLength="100"
+                    placeholder="Lagos"
+                  />
                 </label>
                 {[
                   ['websiteUrl', 'Personal website'],

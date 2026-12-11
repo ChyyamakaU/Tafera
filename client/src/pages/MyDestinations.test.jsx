@@ -135,4 +135,34 @@ describe('My Destinations personal contribution hub', () => {
     await waitFor(() => expect(deleteDestination).toHaveBeenCalledWith('destination-1'))
     expect(screen.queryByRole('heading', { name: 'Zuma Rock' })).not.toBeInTheDocument()
   })
+
+  it('auto-fills read-only State capital when selecting a Nigerian state and blocks mismatched capitals', async () => {
+    fetchMyDestinations.mockResolvedValue([])
+    render(<MemoryRouter><MyDestinations /></MemoryRouter>)
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Contribute destination' }))
+
+    fireEvent.change(screen.getByLabelText('Destination name'), {
+      target: { value: 'National War Museum' },
+    })
+    fireEvent.change(screen.getByLabelText('State or region'), {
+      target: { value: 'Abia' },
+    })
+
+    const capitalInput = screen.getByLabelText('State capital')
+    expect(capitalInput).toHaveValue('Umuahia')
+    expect(capitalInput).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('City or specific location')).toHaveValue('Umuahia')
+
+    fireEvent.change(screen.getByLabelText('City or specific location'), {
+      target: { value: 'Jos' },
+    })
+    fireEvent.change(screen.getByLabelText(/Description & travel tips/i), {
+      target: { value: 'Historic Nigerian museum with outdoor artifacts and local exhibits.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Publish to Explore' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Umuahia/i)
+    expect(createDestination).not.toHaveBeenCalled()
+  })
 })

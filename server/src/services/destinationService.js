@@ -5,6 +5,13 @@ const https = require('node:https')
 const cloudinary = require('../config/cloudinary')
 const { uploadBuffer } = require('../utils/cloudinaryUpload')
 const { logSecurityEvent } = require('../utils/securityLog')
+const { ValidationError } = require('../utils/authErrors')
+const {
+  getCapitalForState,
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 const {
   CloudinaryDeleteError,
   CloudinaryUploadError,
@@ -403,6 +410,51 @@ const createDestinationService = ({
     if (input.country !== undefined) updates.country = input.country
     if (input.state !== undefined) updates.state = input.state ?? null
     if (input.location !== undefined) updates.location = input.location ?? null
+
+    const nextCountry =
+      input.country !== undefined ? input.country : destination.country
+    if (isNigeriaCountry(nextCountry)) {
+      const prevState = normalizeStateName(destination.state)
+      if (updates.state !== undefined && updates.state !== null) {
+        const canonical = normalizeStateName(updates.state)
+        if (!canonical) {
+          throw new ValidationError([
+            {
+              field: 'state',
+              message: 'Select a valid Nigerian state or Federal Capital Territory.',
+            },
+          ])
+        }
+        updates.state = canonical
+      }
+
+      const nextState =
+        updates.state !== undefined ? updates.state : prevState
+
+      if (
+        updates.location !== undefined &&
+        typeof updates.location === 'string' &&
+        nextState
+      ) {
+        const mismatch = getStateCapitalMismatch(nextState, updates.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          throw new ValidationError([
+            { field: 'location', message: mismatch.message },
+          ])
+        }
+      }
+
+      if (
+        updates.state !== undefined &&
+        nextState &&
+        nextState !== prevState &&
+        input.location === undefined
+      ) {
+        updates.location = getCapitalForState(nextState)
+      }
+    }
     if (input.description !== undefined) updates.description = input.description
     if (input.latitude !== undefined) updates.latitude = input.latitude ?? null
     if (input.longitude !== undefined) updates.longitude = input.longitude ?? null

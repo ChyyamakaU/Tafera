@@ -9,46 +9,13 @@ import {
   fetchMyTourGuide,
   updateTourGuideRequest,
 } from '../services/tourGuides'
-
-const NIGERIAN_STATES = [
-  'Abia',
-  'Adamawa',
-  'Akwa Ibom',
-  'Anambra',
-  'Bauchi',
-  'Bayelsa',
-  'Benue',
-  'Borno',
-  'Cross River',
-  'Delta',
-  'Ebonyi',
-  'Edo',
-  'Ekiti',
-  'Enugu',
-  'FCT Abuja',
-  'Gombe',
-  'Imo',
-  'Jigawa',
-  'Kaduna',
-  'Kano',
-  'Katsina',
-  'Kebbi',
-  'Kogi',
-  'Kwara',
-  'Lagos',
-  'Nasarawa',
-  'Niger',
-  'Ogun',
-  'Ondo',
-  'Osun',
-  'Oyo',
-  'Plateau',
-  'Rivers',
-  'Sokoto',
-  'Taraba',
-  'Yobe',
-  'Zamfara',
-]
+import {
+  NIGERIAN_STATES,
+  getCapitalForState,
+  getStateCapitalMismatch,
+  normalizeStateName,
+  resolveCityOnStateChange,
+} from '../constants/nigeriaStates'
 
 const SPECIALTY_OPTIONS = [
   'Cultural Heritage',
@@ -121,7 +88,7 @@ export default function MyTourGuide() {
         setForm((current) => ({
           ...current,
           city: data.profile.city || current.city,
-          state: data.profile.state || current.state,
+          state: normalizeStateName(data.profile.state) || data.profile.state || current.state,
           bio: data.profile.bio || current.bio,
           specialties:
             data.profile.specialties?.length > 0
@@ -183,6 +150,16 @@ export default function MyTourGuide() {
 
     if (!/^\d{11}$/.test(form.nin.trim())) {
       setError('Please enter a valid 11-digit National Identification Number (NIN).')
+      return
+    }
+    const canonicalState = normalizeStateName(form.state)
+    if (!canonicalState) {
+      setError('Select a valid Nigerian state or Federal Capital Territory.')
+      return
+    }
+    const mismatch = getStateCapitalMismatch(canonicalState, form.city)
+    if (mismatch) {
+      setError(mismatch.message)
       return
     }
     if (!selfieFile) {
@@ -408,6 +385,53 @@ export default function MyTourGuide() {
             <form onSubmit={handleSubmitApplication} className="mt-6 space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
+                  <label htmlFor="tg-state" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
+                    Nigerian State
+                  </label>
+                  <select
+                    id="tg-state"
+                    required
+                    value={form.state}
+                    onChange={(e) => {
+                      const nextState = e.target.value
+                      setError(null)
+                      setForm((f) => ({
+                        ...f,
+                        state: nextState,
+                        city: resolveCityOnStateChange(f.state, nextState, f.city),
+                      }))
+                    }}
+                    className={inputClass}
+                  >
+                    {form.state && !normalizeStateName(form.state) && (
+                      <option value={form.state} className="bg-white text-[#B83B1D]">
+                        {form.state} (legacy — select a valid Nigerian state)
+                      </option>
+                    )}
+                    {NIGERIAN_STATES.map((st) => (
+                      <option key={st} value={st} className="bg-white text-[#14362B]">
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="tg-capital" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
+                    State capital
+                  </label>
+                  <input
+                    id="tg-capital"
+                    type="text"
+                    readOnly
+                    value={getCapitalForState(form.state) || ''}
+                    placeholder="Select a state first"
+                    className="w-full rounded-xl border border-[#E8E4DA] bg-[#FAF8F3] px-3.5 py-2.5 text-sm text-[#4A5550] cursor-not-allowed focus:outline-none"
+                  />
+                  <p className="mt-1 text-xs text-[#4A5550]">
+                    Automatically matched to the selected state
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
                   <label htmlFor="tg-city" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
                     City
                   </label>
@@ -416,28 +440,13 @@ export default function MyTourGuide() {
                     type="text"
                     required
                     value={form.city}
-                    onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                    onChange={(e) => {
+                      setError(null)
+                      setForm((f) => ({ ...f, city: e.target.value }))
+                    }}
                     placeholder="e.g., Lekki, Calabar, Bauchi"
                     className={inputClass}
                   />
-                </div>
-                <div>
-                  <label htmlFor="tg-state" className="mb-1.5 block text-sm font-semibold text-[#14362B]">
-                    Nigerian State
-                  </label>
-                  <select
-                    id="tg-state"
-                    required
-                    value={form.state}
-                    onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
-                    className={inputClass}
-                  >
-                    {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st} className="bg-white text-[#14362B]">
-                        {st}
-                      </option>
-                    ))}
-                  </select>
                 </div>
               </div>
 

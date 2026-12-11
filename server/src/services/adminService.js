@@ -10,6 +10,13 @@ const {
   AdminSelfActionError,
   AdminTargetNotFoundError,
 } = require('../utils/adminErrors')
+const { ValidationError } = require('../utils/authErrors')
+const {
+  getCapitalForState,
+  getStateCapitalMismatch,
+  isNigeriaCountry,
+  normalizeStateName,
+} = require('../constants/nigeriaStates')
 const {
   ReportNotFoundError,
   ReportStateConflictError,
@@ -532,6 +539,51 @@ const createAdminService = ({
 
     const previousStatus = destination.status
     const { reason = null, ...changes } = input
+
+    const nextCountry =
+      changes.country !== undefined ? changes.country : destination.country
+    if (isNigeriaCountry(nextCountry)) {
+      const prevState = normalizeStateName(destination.state)
+      if (changes.state !== undefined && changes.state !== null) {
+        const canonical = normalizeStateName(changes.state)
+        if (!canonical) {
+          throw new ValidationError([
+            {
+              field: 'state',
+              message: 'Select a valid Nigerian state or Federal Capital Territory.',
+            },
+          ])
+        }
+        changes.state = canonical
+      }
+
+      const nextState =
+        changes.state !== undefined ? changes.state : prevState
+
+      if (
+        changes.location !== undefined &&
+        typeof changes.location === 'string' &&
+        nextState
+      ) {
+        const mismatch = getStateCapitalMismatch(nextState, changes.location, {
+          allowCommaLocation: true,
+        })
+        if (mismatch) {
+          throw new ValidationError([
+            { field: 'location', message: mismatch.message },
+          ])
+        }
+      }
+
+      if (
+        changes.state !== undefined &&
+        nextState &&
+        nextState !== prevState &&
+        changes.location === undefined
+      ) {
+        changes.location = getCapitalForState(nextState)
+      }
+    }
 
     if (changes.name && changes.name !== destination.name) {
       changes.slug = await generateUniqueSlug(destinationModel, changes.name, destination.id)
