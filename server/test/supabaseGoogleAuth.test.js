@@ -402,6 +402,96 @@ test('POST /api/auth/supabase/google returns a clear 503 error when SUPABASE_URL
   )
 })
 
+test('POST /api/auth/supabase/google returns a clean 503 error when upstream returns Cloudflare 526 HTML or other non-JSON/5xx responses', async () => {
+  const cloudflare526Html =
+    '<!DOCTYPE html><html lang="en-US"><head><title>xqesofnyhztbadcqcnxe.supabase.co | 526: Invalid SSL certificate</title></head><body><h1>Error code 526</h1><p>Invalid SSL certificate</p></body></html>'
+
+  const upstreamFailureCases = [
+    {
+      name: 'Cloudflare 526 HTML page',
+      fetchImpl: async () => ({
+        ok: false,
+        status: 526,
+        headers: new Headers({ 'content-type': 'text/html; charset=UTF-8' }),
+        async text() {
+          return cloudflare526Html
+        },
+        async json() {
+          throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON")
+        },
+      }),
+    },
+    {
+      name: '502 Bad Gateway HTML page',
+      fetchImpl: async () => ({
+        ok: false,
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+        async text() {
+          return '<!DOCTYPE html><html><body>502 Bad Gateway</body></html>'
+        },
+        async json() {
+          throw new SyntaxError('Unexpected token <')
+        },
+      }),
+    },
+    {
+      name: '200 OK returning unexpected HTML body',
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+        async text() {
+          return '<!DOCTYPE html><html><body>Maintenance</body></html>'
+        },
+        async json() {
+          throw new SyntaxError('Unexpected token <')
+        },
+      }),
+    },
+    {
+      name: '200 OK with malformed non-JSON body and no content-type header',
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        async json() {
+          throw new SyntaxError("Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON")
+        },
+      }),
+    },
+  ]
+
+  for (const scenario of upstreamFailureCases) {
+    await withServer(
+      { fetchImpl: scenario.fetchImpl },
+      async ({ server, users, sessionsCreated }) => {
+        const response = await postJson(server, '/api/auth/supabase/google', {
+          accessToken: 'valid-supabase-jwt',
+        })
+
+        assert.equal(response.status, 503, scenario.name)
+        assert.equal(
+          response.body.error.code,
+          'SUPABASE_AUTH_UNAVAILABLE',
+          scenario.name,
+        )
+        assert.match(
+          response.body.error.message,
+          /temporarily unavailable/i,
+          scenario.name,
+        )
+        assert.doesNotMatch(
+          response.body.error.message,
+          /<!doctype|<html|526|invalid ssl/i,
+          scenario.name,
+        )
+        assert.equal(users.length, 0, scenario.name)
+        assert.equal(sessionsCreated.length, 0, scenario.name)
+      },
+    )
+  }
+})
+
 test('POST /api/auth/supabase/google rejects missing accessToken with 400 and suspended accounts with 403', async () => {
   const { fetchImpl } = verifiedGoogleFetch()
 

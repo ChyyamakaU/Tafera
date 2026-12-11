@@ -3,6 +3,30 @@ import { createClient } from '@supabase/supabase-js'
 let cachedClient = null
 let cachedKey = ''
 
+const SUPABASE_UNAVAILABLE_MESSAGE =
+  'Google sign-in is temporarily unavailable. Please try again in a moment or sign in with email and password.'
+
+const UPSTREAM_HTML_OR_OUTAGE_PATTERN =
+  /<!doctype\s+html|<html[\s>]|<head[\s>]|<body[\s>]|unexpected token\s*['"]?<|invalid ssl certificate|error code 5\d\d/i
+
+export function formatSupabaseClientError(error, fallbackMessage) {
+  const status = Number(error?.status)
+  if (Number.isFinite(status) && status >= 500) {
+    return SUPABASE_UNAVAILABLE_MESSAGE
+  }
+
+  const message = typeof error?.message === 'string' ? error.message.trim() : ''
+  if (!message) {
+    return fallbackMessage
+  }
+
+  if (UPSTREAM_HTML_OR_OUTAGE_PATTERN.test(message)) {
+    return SUPABASE_UNAVAILABLE_MESSAGE
+  }
+
+  return message
+}
+
 export function normalizeSupabaseUrl(rawUrl) {
   if (typeof rawUrl !== 'string') return ''
   const trimmed = rawUrl.trim()
@@ -70,7 +94,12 @@ export async function signInWithGoogle() {
   })
 
   if (error) {
-    throw new Error(error.message || 'Unable to start Google sign-in. Please try again.')
+    throw new Error(
+      formatSupabaseClientError(
+        error,
+        'Unable to start Google sign-in. Please try again.',
+      ),
+    )
   }
 
   return data
@@ -86,7 +115,9 @@ export async function getOAuthAccessToken(search = '') {
 
   const { data, error } = await client.auth.getSession()
   if (error) {
-    throw new Error(error.message || 'Could not verify your Google session.')
+    throw new Error(
+      formatSupabaseClientError(error, 'Could not verify your Google session.'),
+    )
   }
   if (data?.session?.access_token) {
     return data.session.access_token
@@ -98,7 +129,10 @@ export async function getOAuthAccessToken(search = '') {
     const exchanged = await client.auth.exchangeCodeForSession(code)
     if (exchanged.error) {
       throw new Error(
-        exchanged.error.message || 'Could not complete your Google sign-in.',
+        formatSupabaseClientError(
+          exchanged.error,
+          'Could not complete your Google sign-in.',
+        ),
       )
     }
     if (exchanged.data?.session?.access_token) {

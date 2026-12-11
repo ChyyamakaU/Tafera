@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getSupabaseClient, normalizeSupabaseUrl } from './supabase'
+import {
+  formatSupabaseClientError,
+  getSupabaseClient,
+  normalizeSupabaseUrl,
+} from './supabase'
 
 afterEach(() => {
   vi.unstubAllEnvs()
@@ -62,5 +66,26 @@ describe('Supabase URL normalization hardening', () => {
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'sb_publishable_test_key_0123456789abcdef')
 
     expect(getSupabaseClient()).toBeNull()
+  })
+
+  it('sanitizes Cloudflare 526 HTML and 5xx errors into a user-friendly message', () => {
+    const html526Error = {
+      status: 526,
+      message: '<!DOCTYPE html><html><title>526: Invalid SSL certificate</title></html>',
+    }
+    const sanitized526 = formatSupabaseClientError(html526Error, 'Fallback')
+    expect(sanitized526).toMatch(/temporarily unavailable/i)
+    expect(sanitized526).not.toMatch(/<!doctype|<html|526/i)
+
+    const htmlParseError = new Error(
+      "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+    )
+    const sanitizedParse = formatSupabaseClientError(htmlParseError, 'Fallback')
+    expect(sanitizedParse).toMatch(/temporarily unavailable/i)
+    expect(sanitizedParse).not.toMatch(/<!doctype|unexpected token/i)
+
+    expect(
+      formatSupabaseClientError({ status: 400, message: 'Invalid grant' }, 'Fallback'),
+    ).toBe('Invalid grant')
   })
 })

@@ -6,6 +6,29 @@ const {
   SupabaseAuthUnavailableError,
 } = require('../utils/authErrors')
 
+const SUPABASE_UNAVAILABLE_MESSAGE =
+  'Google sign-in is temporarily unavailable. Please try again in a moment or sign in with email and password.'
+
+const getHeaderValue = (headers, name) => {
+  if (!headers) return ''
+  if (typeof headers.get === 'function') {
+    const value = headers.get(name)
+    return typeof value === 'string' ? value.trim().toLowerCase() : ''
+  }
+  if (typeof headers === 'object') {
+    const target = name.toLowerCase()
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === target && typeof value === 'string') {
+        return value.trim().toLowerCase()
+      }
+    }
+  }
+  return ''
+}
+
+const isNonJsonContentType = (contentType) =>
+  Boolean(contentType) && !contentType.includes('json')
+
 const sanitizeHttpUrl = (value) => {
   if (typeof value !== 'string') return null
   const trimmed = value.trim()
@@ -96,26 +119,47 @@ const createSupabaseAuthService = ({
         },
       })
     } catch {
-      throw new SupabaseAuthUnavailableError(
-        'Unable to reach Google authentication service right now. Please try again.',
-      )
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
     }
 
-    if (response.status === 401 || response.status === 403) {
+    const contentType = getHeaderValue(response?.headers, 'content-type')
+    const status = Number(response?.status)
+
+    if (Number.isFinite(status) && status >= 500) {
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
+    }
+
+    if (isNonJsonContentType(contentType)) {
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
+    }
+
+    if (status === 401 || status === 403) {
       throw new InvalidOAuthTokenError()
     }
 
-    if (!response.ok) {
-      throw new SupabaseAuthUnavailableError(
-        'Google authentication verification failed unexpectedly. Please try again.',
-      )
+    if (!response?.ok) {
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
     }
 
     let supabaseUser
     try {
-      supabaseUser = await response.json()
+      if (typeof response.json === 'function') {
+        supabaseUser = await response.json()
+      } else if (typeof response.text === 'function') {
+        supabaseUser = JSON.parse(await response.text())
+      } else {
+        throw new Error('Unsupported response body reader')
+      }
     } catch {
-      throw new InvalidOAuthTokenError()
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
+    }
+
+    if (
+      !supabaseUser ||
+      typeof supabaseUser !== 'object' ||
+      Array.isArray(supabaseUser)
+    ) {
+      throw new SupabaseAuthUnavailableError(SUPABASE_UNAVAILABLE_MESSAGE)
     }
 
     const supabaseUserId =
