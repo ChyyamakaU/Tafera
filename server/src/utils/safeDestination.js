@@ -19,6 +19,10 @@ const PUBLIC_DESTINATION_FIELDS = Object.freeze([
   'longitude',
   'description',
   'featured',
+  'budgetTier',
+  'bestSeason',
+  'roadAccess',
+  'localGuideRecommended',
   'createdAt',
 ])
 
@@ -130,6 +134,10 @@ const toDestinationSummary = (destination) => {
     longitude: toCoordinate(source.longitude),
     description: source.description,
     featured: Boolean(source.featured),
+    budgetTier: source.budgetTier ?? null,
+    bestSeason: source.bestSeason ?? null,
+    roadAccess: source.roadAccess ?? null,
+    localGuideRecommended: Boolean(source.localGuideRecommended),
     coverImage: selectCoverImage(source.images),
     creator: toDestinationCreator(source.creator),
     createdAt: source.createdAt,
@@ -206,6 +214,10 @@ const toContributionDestination = (destination, userId = null) => {
   return {
     ...toDestinationLocation(source),
     description: source.description ?? null,
+    budgetTier: source.budgetTier ?? null,
+    bestSeason: source.bestSeason ?? null,
+    roadAccess: source.roadAccess ?? null,
+    localGuideRecommended: Boolean(source.localGuideRecommended),
     createdAt: source.createdAt ?? null,
     isCreator: Boolean(userId && source.createdBy && source.createdBy === userId),
     contributedPhotoCount: images.length,

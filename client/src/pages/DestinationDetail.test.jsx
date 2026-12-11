@@ -3,12 +3,26 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthContext } from '../contexts/AuthContext'
 import DestinationDetail from './DestinationDetail'
-import { deleteDestinationImage, fetchDestination, uploadDestinationImage } from '../services/destinations'
+import {
+  deleteDestinationImage,
+  fetchDestination,
+  fetchDestinationGuides,
+  uploadDestinationImage,
+} from '../services/destinations'
 
 vi.mock('../services/destinations', () => ({
   fetchDestination: vi.fn(),
+  fetchDestinationGuides: vi.fn(),
   uploadDestinationImage: vi.fn(),
   deleteDestinationImage: vi.fn(),
+}))
+
+vi.mock('../services/wishlists', () => ({
+  fetchWishlists: vi.fn(() =>
+    Promise.resolve({ destinations: [], trips: [], savedIds: { destination: [], trip: [] } }),
+  ),
+  saveWishlistItem: vi.fn(() => Promise.resolve({ created: true })),
+  removeWishlistItem: vi.fn(() => Promise.resolve({ removed: true })),
 }))
 
 vi.mock('../services/safetyAlerts', () => ({
@@ -48,6 +62,7 @@ describe('DestinationDetail traveller gallery', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     fetchDestination.mockResolvedValue(DESTINATION)
+    fetchDestinationGuides.mockResolvedValue([])
   })
 
   it('lets an authenticated traveller upload a captioned photo and shows their contribution after refresh', async () => {
@@ -93,5 +108,51 @@ describe('DestinationDetail traveller gallery', () => {
     expect(screen.getByRole('link', { name: 'Sign in to contribute' })).toHaveAttribute('href', '/login')
     expect(screen.queryByRole('link', { name: 'Upload photos' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Upload a photo')).not.toBeInTheDocument()
+  })
+
+  it('renders Know Before You Go metadata and contextual verified local guides with inquiry modal trigger', async () => {
+    fetchDestination.mockResolvedValue({
+      ...DESTINATION,
+      budgetTier: 'mid_range',
+      bestSeason: 'Nov – Mar (Dry season)',
+      roadAccess: '4x4_recommended',
+      localGuideRecommended: true,
+    })
+    fetchDestinationGuides.mockResolvedValue([
+      {
+        id: 'guide-profile-1',
+        userId: 'guide-user-1',
+        city: 'Lekki',
+        state: 'Lagos',
+        specialties: ['Nature Walks', 'Canopy Tours'],
+        dailyRate: 30000,
+        verificationStatus: 'verified',
+        isVerified: true,
+        user: {
+          id: 'guide-user-1',
+          fullName: 'Tunde Bakare',
+          profileImage: null,
+        },
+      },
+    ])
+
+    renderDestination({
+      user: { id: 'traveller-1', role: 'user' },
+      isAuthenticated: true,
+      isEmailVerified: true,
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Know Before You Go' })).toBeInTheDocument()
+    expect(screen.getByText('₦₦ Mid-range')).toBeInTheDocument()
+    expect(screen.getByText('Nov – Mar (Dry season)')).toBeInTheDocument()
+    expect(screen.getByText('4x4 recommended')).toBeInTheDocument()
+    expect(screen.getByText('Local guide recommended')).toBeInTheDocument()
+
+    expect(screen.getByText('Tunde Bakare')).toBeInTheDocument()
+    expect(screen.getByText('Verified Guide')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send Inquiry' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByText(/Send a structured trip inquiry to Tunde Bakare/i)).toBeInTheDocument()
   })
 })

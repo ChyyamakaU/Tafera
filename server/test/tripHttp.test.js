@@ -832,6 +832,8 @@ const tripKeys = [...PUBLIC_TRIP_FIELDS, 'activities', 'isCreator', 'stops'].sor
 const ownerTripKeys = [...tripKeys, 'meetingPoint', 'whatsappGroupLink'].sort()
 const stopKeys = [...PUBLIC_TRIP_STOP_FIELDS, 'destination'].sort()
 const destinationKeys = [
+  'bestSeason',
+  'budgetTier',
   'country',
   'coverImage',
   'createdAt',
@@ -839,9 +841,11 @@ const destinationKeys = [
   'featured',
   'id',
   'latitude',
+  'localGuideRecommended',
   'location',
   'longitude',
   'name',
+  'roadAccess',
   'slug',
   'state',
 ].sort()

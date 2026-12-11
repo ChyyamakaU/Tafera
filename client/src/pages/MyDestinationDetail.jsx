@@ -4,6 +4,10 @@ import { Button } from '../components/common/Button'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { getErrorMessage } from '../services/errors'
 import {
+  BUDGET_TIER_OPTIONS,
+  ROAD_ACCESS_OPTIONS,
+} from '../utils/destinationMetadata'
+import {
   deleteDestination,
   deleteDestinationImage,
   fetchMyDestination,
@@ -51,6 +55,10 @@ export default function MyDestinationDetail() {
     state: '',
     location: '',
     description: '',
+    budgetTier: '',
+    bestSeason: '',
+    roadAccess: '',
+    localGuideRecommended: false,
   })
   const [photoFile, setPhotoFile] = useState(null)
   const [photoCaption, setPhotoCaption] = useState('')
@@ -70,6 +78,10 @@ export default function MyDestinationDetail() {
             state: result.state || '',
             location: result.location || '',
             description: result.description || '',
+            budgetTier: result.budgetTier || '',
+            bestSeason: result.bestSeason || '',
+            roadAccess: result.roadAccess || '',
+            localGuideRecommended: Boolean(result.localGuideRecommended),
           })
         }
       })
@@ -98,6 +110,10 @@ export default function MyDestinationDetail() {
         state: editForm.state.trim() || null,
         location: editForm.location.trim() || null,
         description: editForm.description.trim(),
+        budgetTier: editForm.budgetTier || null,
+        bestSeason: editForm.bestSeason.trim() || null,
+        roadAccess: editForm.roadAccess || null,
+        localGuideRecommended: Boolean(editForm.localGuideRecommended),
       })
       setDestination((current) => ({
         ...current,
@@ -353,6 +369,75 @@ export default function MyDestinationDetail() {
                   placeholder="Share highlights, hiking notes, local food stops, and the best season to visit."
                 />
               </label>
+
+              <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-5 sm:col-span-2">
+                <h3 className="font-heading text-base font-semibold text-[#14362B]">
+                  Know Before You Go (Optional)
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#4A5550]">
+                  Help fellow travellers plan their budget, road access, and best time to visit.
+                </p>
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold text-[#14362B]">
+                    Budget tier
+                    <select
+                      className={inputClass}
+                      value={editForm.budgetTier}
+                      onChange={(event) => setEditForm((current) => ({ ...current, budgetTier: event.target.value }))}
+                    >
+                      <option value="">Not specified</option>
+                      {BUDGET_TIER_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-sm font-semibold text-[#14362B]">
+                    Road &amp; access
+                    <select
+                      className={inputClass}
+                      value={editForm.roadAccess}
+                      onChange={(event) => setEditForm((current) => ({ ...current, roadAccess: event.target.value }))}
+                    >
+                      <option value="">Not specified</option>
+                      {ROAD_ACCESS_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block text-sm font-semibold text-[#14362B] sm:col-span-2">
+                    Best season
+                    <input
+                      type="text"
+                      maxLength={120}
+                      className={inputClass}
+                      value={editForm.bestSeason}
+                      onChange={(event) => setEditForm((current) => ({ ...current, bestSeason: event.target.value }))}
+                      placeholder="e.g., Nov – Mar (Dry season) or Year-round"
+                    />
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E8E4DA] bg-white px-4 py-3 text-sm font-medium text-[#14362B] sm:col-span-2">
+                    <input
+                      type="checkbox"
+                      checked={editForm.localGuideRecommended}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          localGuideRecommended: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-[#D8D2C5] text-[#14362B] focus:ring-[#14362B]"
+                    />
+                    <span>Local guide recommended for this destination</span>
+                  </label>
+                </div>
+              </div>
 
               <div className="flex justify-end border-t border-[#E8E4DA] pt-4 sm:col-span-2">
                 <Button

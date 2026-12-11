@@ -28,6 +28,14 @@ const DEFAULT_ORDER = Object.freeze({
 const MAX_IMAGE_FILE_SIZE = 5 * 1024 * 1024
 const MAX_IMAGES_PER_DESTINATION = 10
 const SUPPORTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const BEST_SEASON_MAX_LENGTH = 120
+const BUDGET_TIERS = Object.freeze(['budget', 'mid_range', 'luxury'])
+const ROAD_ACCESS_OPTIONS = Object.freeze([
+  'paved_easy',
+  'moderate_drive',
+  '4x4_recommended',
+  'boat_or_flight',
+])
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -272,6 +280,54 @@ const optionalCoordinate = (min, max, label) =>
       .nullable(),
   )
 
+const emptyToNull = (value) =>
+  typeof value === 'string' && value.trim() === '' ? null : value
+
+const budgetTierSchema = z
+  .preprocess(
+    emptyToNull,
+    z
+      .enum(BUDGET_TIERS, {
+        message: `Budget tier must be one of: ${BUDGET_TIERS.join(', ')}.`,
+      })
+      .nullable(),
+  )
+  .optional()
+
+const bestSeasonSchema = z
+  .preprocess(
+    emptyToNull,
+    z
+      .string({ message: 'Best season must be a string.' })
+      .trim()
+      .max(
+        BEST_SEASON_MAX_LENGTH,
+        `Best season must be at most ${BEST_SEASON_MAX_LENGTH} characters long.`,
+      )
+      .nullable(),
+  )
+  .optional()
+
+const roadAccessSchema = z
+  .preprocess(
+    emptyToNull,
+    z
+      .enum(ROAD_ACCESS_OPTIONS, {
+        message: `Road access must be one of: ${ROAD_ACCESS_OPTIONS.join(', ')}.`,
+      })
+      .nullable(),
+  )
+  .optional()
+
+const localGuideRecommendedSchema = z
+  .preprocess(
+    booleanFromForm,
+    z.boolean({
+      message: 'Local guide recommended must be true or false.',
+    }),
+  )
+  .optional()
+
 const createDestinationSchema = z.object({
   name: z
     .string({ message: 'Destination name must be a string.' })
@@ -296,6 +352,10 @@ const createDestinationSchema = z.object({
     .max(4000, 'Description must be at most 4000 characters long.'),
   latitude: optionalCoordinate(-90, 90, 'Latitude'),
   longitude: optionalCoordinate(-180, 180, 'Longitude'),
+  budgetTier: budgetTierSchema,
+  bestSeason: bestSeasonSchema,
+  roadAccess: roadAccessSchema,
+  localGuideRecommended: localGuideRecommendedSchema,
   caption: imageCaptionSchema,
   altText: z.preprocess(emptyToUndefined, imageAltTextSchema),
 })
@@ -341,6 +401,10 @@ const updateDestinationSchema = z.object({
     .optional(),
   latitude: optionalCoordinate(-90, 90, 'Latitude'),
   longitude: optionalCoordinate(-180, 180, 'Longitude'),
+  budgetTier: budgetTierSchema,
+  bestSeason: bestSeasonSchema,
+  roadAccess: roadAccessSchema,
+  localGuideRecommended: localGuideRecommendedSchema,
 }).superRefine((data, ctx) => {
   if (
     data.name === undefined &&
@@ -349,7 +413,11 @@ const updateDestinationSchema = z.object({
     data.location === undefined &&
     data.description === undefined &&
     data.latitude === undefined &&
-    data.longitude === undefined
+    data.longitude === undefined &&
+    data.budgetTier === undefined &&
+    data.bestSeason === undefined &&
+    data.roadAccess === undefined &&
+    data.localGuideRecommended === undefined
   ) {
     ctx.addIssue({
       code: 'custom',
@@ -368,6 +436,8 @@ const parseDestinationIdentifier = (input) =>
   parseWith(identifierParamsSchema, input)
 
 module.exports = {
+  BEST_SEASON_MAX_LENGTH,
+  BUDGET_TIERS,
   DEFAULT_LIMIT,
   DEFAULT_ORDER,
   DEFAULT_PAGE,
@@ -377,6 +447,7 @@ module.exports = {
   MAX_IMAGES_PER_DESTINATION,
   MAX_LIMIT,
   MAX_PAGE,
+  ROAD_ACCESS_OPTIONS,
   SEARCH_MAX_LENGTH,
   SORT_FIELDS,
   SORT_ORDERS,

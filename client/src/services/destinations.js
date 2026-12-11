@@ -13,6 +13,13 @@ export async function fetchDestination(slug) {
   return data.destination
 }
 
+export async function fetchDestinationGuides(idOrSlug) {
+  const { data } = await request(
+    `/api/destinations/${encodeURIComponent(idOrSlug)}/guides`,
+  )
+  return data?.guides || []
+}
+
 export async function fetchDestinations(params = {}) {
   const qs = new URLSearchParams()
   if (params.q) qs.set('q', params.q)
@@ -62,6 +69,12 @@ export async function createDestination(input = {}) {
     if (input.state) body.append('state', input.state)
     if (input.location) body.append('location', input.location)
     body.append('description', input.description)
+    if (input.budgetTier) body.append('budgetTier', input.budgetTier)
+    if (input.bestSeason?.trim()) body.append('bestSeason', input.bestSeason.trim())
+    if (input.roadAccess) body.append('roadAccess', input.roadAccess)
+    if (input.localGuideRecommended !== undefined) {
+      body.append('localGuideRecommended', String(Boolean(input.localGuideRecommended)))
+    }
     if (input.caption?.trim()) body.append('caption', input.caption.trim())
     if (input.altText?.trim()) body.append('altText', input.altText.trim())
     body.append('image', input.file)
@@ -80,6 +93,12 @@ export async function createDestination(input = {}) {
     ...(input.state ? { state: input.state } : {}),
     ...(input.location ? { location: input.location } : {}),
     description: input.description,
+    ...(input.budgetTier ? { budgetTier: input.budgetTier } : {}),
+    ...(input.bestSeason?.trim() ? { bestSeason: input.bestSeason.trim() } : {}),
+    ...(input.roadAccess ? { roadAccess: input.roadAccess } : {}),
+    ...(input.localGuideRecommended !== undefined
+      ? { localGuideRecommended: Boolean(input.localGuideRecommended) }
+      : {}),
   }
   const { data } = await request('/api/destinations', {
     method: 'POST',

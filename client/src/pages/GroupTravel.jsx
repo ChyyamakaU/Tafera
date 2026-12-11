@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
+import WishlistButton from '../components/common/WishlistButton'
 import CitySafetyBanner from '../components/safety/CitySafetyBanner'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -376,14 +377,15 @@ export default function GroupTravel() {
                 return (
                   <li
                     key={trip.id}
-                    className="group flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md"
+                    className="group relative flex flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md"
                   >
-                    <Link
-                      to={`/trips/${trip.id}`}
-                      className="relative block h-44 overflow-hidden bg-[#14362B]"
-                      tabIndex={-1}
-                      aria-hidden="true"
-                    >
+                    <div className="relative">
+                      <Link
+                        to={`/trips/${trip.id}`}
+                        className="relative block h-44 overflow-hidden bg-[#14362B]"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                      >
                       {coverImage?.imageUrl ? (
                         <>
                           <img
@@ -426,7 +428,15 @@ export default function GroupTravel() {
                             : `${trip.spotsRemaining} ${trip.spotsRemaining === 1 ? 'place' : 'places'} remaining`}
                         </span>
                       </span>
-                    </Link>
+                      </Link>
+                      <WishlistButton
+                        itemType="trip"
+                        itemId={trip.id}
+                        itemName={trip.title}
+                        variant="icon"
+                        className="absolute bottom-3.5 right-3.5 z-10"
+                      />
+                    </div>
 
                     <div className="flex flex-1 flex-col p-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#4A5550]">

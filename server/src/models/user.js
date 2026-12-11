@@ -249,6 +249,13 @@ module.exports = (sequelize, DataTypes) => {
       onUpdate: 'CASCADE',
     })
 
+    User.hasMany(models.UserWishlist, {
+      foreignKey: 'userId',
+      as: 'wishlists',
+      onDelete: 'CASCADE',
+      onUpdate: 'CASCADE',
+    })
+
     User.hasMany(models.DestinationImage, {
       foreignKey: 'userId',
       as: 'destinationImages',

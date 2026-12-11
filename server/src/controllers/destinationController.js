@@ -108,6 +108,18 @@ const createDestinationController = ({ destinationService }) => ({
       data: { destination },
     })
   }),
+
+  listGuides: asyncHandler(async (req, res) => {
+    const { idOrSlug } = parseDestinationIdentifier(req.params)
+    const guides = await destinationService.listMatchingVerifiedGuides(
+      idOrSlug,
+      { limit: 4 },
+    )
+
+    noStore(res).status(200).json({
+      data: { guides },
+    })
+  }),
 })
 
 module.exports = { createDestinationController }

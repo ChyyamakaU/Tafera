@@ -99,6 +99,8 @@ const createDestinationsRouter = ({
     controller.mineDetail,
   )
 
+  router.get('/:idOrSlug/guides', controller.listGuides)
+
   router.get(
     '/:idOrSlug',
     optionalAuthenticate,

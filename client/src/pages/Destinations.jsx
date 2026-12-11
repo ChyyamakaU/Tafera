@@ -2,9 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import { Button } from '../components/common/Button'
+import WishlistButton from '../components/common/WishlistButton'
 import { NIGERIAN_STATES } from '../constants/nigeriaStates'
 import { useAuth } from '../contexts/AuthContext'
 import { fetchDestinations } from '../services/destinations'
+import { getBudgetTierMeta } from '../utils/destinationMetadata'
 
 const PAGE_SIZE = 12
 
@@ -310,14 +312,16 @@ export default function Destinations() {
                 const creator = destination.creator
                 const sharedDate = formatDate(destination.createdAt)
                 const regionBadge = destination.state || destination.country
+                const budgetMeta = getBudgetTierMeta(destination.budgetTier)
                 return (
                   <li key={destination.id}>
-                    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md">
-                      <Link
-                        to={`/destinations/${destination.slug}`}
-                        className="relative block aspect-[4/3] overflow-hidden bg-[#14362B]"
-                        aria-label={`Explore ${destination.name}`}
-                      >
+                    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-[#E8E4DA] bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#14362B]/20 hover:shadow-md">
+                      <div className="relative">
+                        <Link
+                          to={`/destinations/${destination.slug}`}
+                          className="relative block aspect-[4/3] overflow-hidden bg-[#14362B]"
+                          aria-label={`Explore ${destination.name}`}
+                        >
                         {destination.coverImage?.imageUrl ? (
                           <>
                             <img
@@ -362,13 +366,36 @@ export default function Destinations() {
                             Featured
                           </span>
                         )}
-                      </Link>
+                        </Link>
+                        <WishlistButton
+                          itemType="destination"
+                          itemId={destination.id}
+                          itemName={destination.name}
+                          variant="icon"
+                          className="absolute right-3.5 top-3.5 z-10"
+                        />
+                      </div>
                       <div className="flex flex-1 flex-col p-6">
-                        {regionBadge && (
-                          <span className="mb-2.5 inline-flex w-fit items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#14362B]">
-                            {regionBadge}
-                          </span>
-                        )}
+                        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+                          {regionBadge && (
+                            <span className="inline-flex w-fit items-center rounded-full bg-[#E1EFE6] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#14362B]">
+                              {regionBadge}
+                            </span>
+                          )}
+                          {budgetMeta && (
+                            <span
+                              title={budgetMeta.label}
+                              className="inline-flex items-center rounded-full bg-[#FDF3DC] px-2.5 py-1 text-[11px] font-semibold text-[#8A5A00]"
+                            >
+                              {budgetMeta.shortLabel}
+                            </span>
+                          )}
+                          {destination.localGuideRecommended && (
+                            <span className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-2.5 py-1 text-[11px] font-semibold text-[#14362B]">
+                              Guide recommended
+                            </span>
+                          )}
+                        </div>
                         <h2 className="font-heading text-xl font-semibold tracking-tight text-[#14362B]">
                           <Link
                             to={`/destinations/${destination.slug}`}

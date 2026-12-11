@@ -21,6 +21,7 @@ const blocksRouter = require('./blocks')
 const reportsRouter = require('./reports')
 const feedbackRouter = require('./feedback')
 const adminRouter = require('./admin')
+const wishlistsRouter = require('./wishlists')
 
 const CHECK_TIMEOUT_MS = 2000
 
@@ -65,6 +66,7 @@ router.use('/blocks', blocksRouter)
 router.use('/reports', reportsRouter)
 router.use('/feedback', feedbackRouter)
 router.use('/admin', adminRouter)
+router.use('/wishlists', wishlistsRouter)
 
 // Liveness: the process is up. This must not depend on PostgreSQL or Redis.
 router.get('/health', (req, res) => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Button } from '../components/common/Button'
+import WishlistButton from '../components/common/WishlistButton'
 import TripForm from '../components/trips/TripForm'
 import { useAuth } from '../contexts/AuthContext'
 import { setPendingAction } from '../services/auth'
@@ -813,27 +814,35 @@ export default function TripDetail() {
                 <span>{trip.startDate} – {trip.endDate}</span>
               </p>
             </div>
-            {canManage && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
-                  onClick={() => setEditing((value) => !value)}
-                >
-                  {editing ? 'Cancel edit' : 'Edit trip'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
-                  disabled={busy}
-                  onClick={removeTrip}
-                >
-                  Delete
-                </Button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <WishlistButton
+                itemType="trip"
+                itemId={trip.id}
+                itemName={trip.title}
+                variant="pill"
+              />
+              {canManage && (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-[#E8E4DA] bg-white text-[#14362B] hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                    onClick={() => setEditing((value) => !value)}
+                  >
+                    {editing ? 'Cancel edit' : 'Edit trip'}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-[#B83B1D] hover:bg-[#FDECE8] hover:text-[#B83B1D]"
+                    disabled={busy}
+                    onClick={removeTrip}
+                  >
+                    Delete
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
           {!editing && trip.description && (
             <p className="mt-5 whitespace-pre-wrap border-t border-[#E8E4DA] pt-5 text-sm leading-relaxed text-[#4A5550] sm:text-base">

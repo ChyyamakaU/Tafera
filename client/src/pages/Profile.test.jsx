@@ -17,6 +17,7 @@ import {
   unfollowUser,
 } from '../services/users'
 import { fetchSavedPosts, fetchUserPosts, unsavePost } from '../services/posts'
+import { fetchWishlists, removeWishlistItem } from '../services/wishlists'
 
 vi.mock('../services/auth', () => ({
   checkAuth: vi.fn(),
@@ -40,6 +41,17 @@ vi.mock('../services/users', () => ({
   getFollowers: vi.fn(),
   getFollowing: vi.fn(),
   unfollowUser: vi.fn(),
+}))
+vi.mock('../services/wishlists', () => ({
+  fetchWishlists: vi.fn(() =>
+    Promise.resolve({
+      destinations: [],
+      trips: [],
+      savedIds: { destination: [], trip: [] },
+    }),
+  ),
+  saveWishlistItem: vi.fn(() => Promise.resolve({ created: true })),
+  removeWishlistItem: vi.fn(() => Promise.resolve({ removed: true })),
 }))
 vi.mock('../services/posts', () => ({
   fetchSavedPosts: vi.fn(),

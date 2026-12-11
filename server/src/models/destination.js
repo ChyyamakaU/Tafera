@@ -48,6 +48,23 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
         defaultValue: false,
       },
+      budgetTier: {
+        type: DataTypes.STRING(20),
+        allowNull: true,
+      },
+      bestSeason: {
+        type: DataTypes.STRING(120),
+        allowNull: true,
+      },
+      roadAccess: {
+        type: DataTypes.STRING(40),
+        allowNull: true,
+      },
+      localGuideRecommended: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       status: {
         type: DataTypes.ENUM('draft', 'published'),
         allowNull: false,

@@ -4,6 +4,7 @@ import { Button } from '../components/common/Button'
 import { VerifiedBadges } from '../components/common/VerifiedBadge'
 import ShareButton from '../components/common/ShareButton'
 import ProfileActivitySections from '../components/profile/ProfileActivitySections'
+import ProfileWishlistSection from '../components/profile/ProfileWishlistSection'
 import FollowConnectionsModal from '../components/profile/FollowConnectionsModal'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -503,6 +504,7 @@ export default function Profile() {
 
         {profile?.id && (
           <>
+            <ProfileWishlistSection />
             <ProfileActivitySections
               userId={profile.id}
               isOwnProfile

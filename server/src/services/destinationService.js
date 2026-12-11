@@ -23,6 +23,7 @@ const {
   toDestinationSummary,
   toPublicDestinationImage,
 } = require('../utils/safeDestination')
+const { toPublicTourGuide } = require('../utils/safeTourGuide')
 const {
   MAX_IMAGE_FILE_SIZE,
   MAX_IMAGES_PER_DESTINATION,
@@ -139,6 +140,7 @@ const createDestinationService = ({
   Destination,
   DestinationImage,
   TripDestination,
+  TourGuideProfile,
   User,
   cloudinaryService,
 } = {}) => {
@@ -149,6 +151,8 @@ const createDestinationService = ({
     TripDestination ||
     destinationModel.associations?.tripStops?.target ||
     (Destination ? null : require('../models').TripDestination)
+  const tourGuideModel =
+    TourGuideProfile || (Destination ? null : require('../models').TourGuideProfile)
   const userModel =
     User ||
     destinationModel.associations?.creator?.target ||
@@ -306,6 +310,10 @@ const createDestinationService = ({
             description: input.description,
             latitude: input.latitude ?? null,
             longitude: input.longitude ?? null,
+            budgetTier: input.budgetTier ?? null,
+            bestSeason: input.bestSeason ?? null,
+            roadAccess: input.roadAccess ?? null,
+            localGuideRecommended: Boolean(input.localGuideRecommended),
             featured: false,
             status: 'published',
             createdBy: userId,
@@ -398,6 +406,12 @@ const createDestinationService = ({
     if (input.description !== undefined) updates.description = input.description
     if (input.latitude !== undefined) updates.latitude = input.latitude ?? null
     if (input.longitude !== undefined) updates.longitude = input.longitude ?? null
+    if (input.budgetTier !== undefined) updates.budgetTier = input.budgetTier ?? null
+    if (input.bestSeason !== undefined) updates.bestSeason = input.bestSeason ?? null
+    if (input.roadAccess !== undefined) updates.roadAccess = input.roadAccess ?? null
+    if (input.localGuideRecommended !== undefined) {
+      updates.localGuideRecommended = Boolean(input.localGuideRecommended)
+    }
 
     if (Object.keys(updates).length > 0) {
       await destination.update(updates)
@@ -999,12 +1013,135 @@ const createDestinationService = ({
     return updatedImages.map(toPublicDestinationImage)
   }
 
+  const normalizeAreaText = (value) =>
+    String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+state$/i, '')
+      .replace(/\s+/g, ' ')
+
+  const scoreGuideForDestination = (guide, destination) => {
+    const destState = normalizeAreaText(destination.state)
+    const destLocation = normalizeAreaText(destination.location)
+    const destName = normalizeAreaText(destination.name)
+    const guideState = normalizeAreaText(guide.state)
+    const guideCity = normalizeAreaText(guide.city)
+    const specialties = Array.isArray(guide.specialties)
+      ? guide.specialties.map((item) => normalizeAreaText(item)).filter(Boolean)
+      : []
+
+    let score = 0
+
+    const stateExact = Boolean(destState && guideState && destState === guideState)
+    const cityMatchesLocation = Boolean(
+      guideCity &&
+        guideCity.length >= 3 &&
+        ((destLocation && (destLocation.includes(guideCity) || guideCity.includes(destLocation))) ||
+          (destName && destName.includes(guideCity))),
+    )
+
+    if (stateExact && cityMatchesLocation) {
+      score += 100
+    } else if (stateExact) {
+      score += 60
+    } else if (cityMatchesLocation) {
+      score += 50
+    } else if (
+      destState &&
+      guideState &&
+      (destState.includes(guideState) || guideState.includes(destState))
+    ) {
+      score += 35
+    }
+
+    if (specialties.length > 0) {
+      const destTokens = [destState, destLocation, destName].filter(
+        (token) => token && token.length >= 3,
+      )
+      if (
+        destTokens.some((token) =>
+          specialties.some((spec) => spec.includes(token) || token.includes(spec)),
+        )
+      ) {
+        score += 25
+      }
+    }
+
+    return score
+  }
+
+  const listMatchingVerifiedGuides = async (identifier, { limit = 4 } = {}) => {
+    const where = { status: 'published' }
+    if (isUuid(identifier)) {
+      where[Op.or] = [{ id: identifier }, { slug: identifier }]
+    } else {
+      where.slug = identifier
+    }
+
+    const destination = await destinationModel.findOne({
+      where,
+      attributes: ['id', 'name', 'slug', 'country', 'state', 'location'],
+    })
+
+    if (!destination) {
+      throw new DestinationNotFoundError()
+    }
+
+    const guideRepo = tourGuideModel || require('../models').TourGuideProfile
+    if (!guideRepo || typeof guideRepo.findAll !== 'function') {
+      return []
+    }
+
+    const guideInclude = userModel
+      ? [
+          {
+            model: userModel,
+            as: 'user',
+            where: { status: 'active' },
+            attributes: ['id', 'fullName', 'username', 'profileImage', 'bio'],
+            required: true,
+          },
+        ]
+      : []
+
+    const verifiedRows = await guideRepo.findAll({
+      where: { verificationStatus: 'verified' },
+      include: guideInclude,
+      order: [
+        ['verifiedAt', 'DESC'],
+        ['createdAt', 'DESC'],
+      ],
+    })
+
+    const maxResults = Math.min(Math.max(Number(limit) || 4, 1), 10)
+
+    const ranked = verifiedRows
+      .map((row) => toPublicTourGuide(row))
+      .filter(Boolean)
+      .map((guide) => ({
+        guide,
+        score: scoreGuideForDestination(guide, destination),
+      }))
+      .filter((entry) => entry.score > 0)
+      .sort((left, right) => {
+        if (right.score !== left.score) return right.score - left.score
+        const rightTime = right.guide.verifiedAt ? new Date(right.guide.verifiedAt).getTime() : 0
+        const leftTime = left.guide.verifiedAt ? new Date(left.guide.verifiedAt).getTime() : 0
+        return rightTime - leftTime
+      })
+      .slice(0, maxResults)
+      .map((entry) => entry.guide)
+
+    return ranked
+  }
+
   return {
     createDestination,
     updateDestination,
     deleteDestination,
     getDestination,
     listDestinations,
+    listMatchingVerifiedGuides,
     uploadDestinationImage,
     listDestinationImages,
     listCommunityImages,

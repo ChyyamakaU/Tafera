@@ -1,8 +1,21 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
+import WishlistButton from '../components/common/WishlistButton'
+import TripInquiryModal from '../components/guides/TripInquiryModal'
 import CitySafetyBanner from '../components/safety/CitySafetyBanner'
-import { deleteDestinationImage, fetchDestination, uploadDestinationImage } from '../services/destinations'
+import {
+  deleteDestinationImage,
+  fetchDestination,
+  fetchDestinationGuides,
+  uploadDestinationImage,
+} from '../services/destinations'
+import {
+  getBudgetTierMeta,
+  getRoadAccessLabel,
+  hasKnowBeforeYouGo,
+} from '../utils/destinationMetadata'
+import { formatTripBudget } from '../utils/tripFormatting'
 
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -30,19 +43,44 @@ export default function DestinationDetail() {
   const [deletingImageId, setDeletingImageId] = useState(null)
   const [galleryError, setGalleryError] = useState('')
   const [gallerySuccess, setGallerySuccess] = useState('')
+  const [matchingGuides, setMatchingGuides] = useState([])
+  const [guidesLoading, setGuidesLoading] = useState(false)
+  const [inquiryGuide, setInquiryGuide] = useState(null)
 
   useEffect(() => {
+    let active = true
     setLoading(true)
     setError(null)
+    setMatchingGuides([])
     fetchDestination(slug)
       .then((dest) => {
+        if (!active) return
         setDestination(dest)
         setLoading(false)
       })
       .catch((err) => {
+        if (!active) return
         setError(err.message || 'Failed to load destination')
         setLoading(false)
       })
+
+    if (typeof fetchDestinationGuides === 'function') {
+      setGuidesLoading(true)
+      Promise.resolve(fetchDestinationGuides(slug))
+        .then((guides) => {
+          if (active) setMatchingGuides(Array.isArray(guides) ? guides : [])
+        })
+        .catch(() => {
+          if (active) setMatchingGuides([])
+        })
+        .finally(() => {
+          if (active) setGuidesLoading(false)
+        })
+    }
+
+    return () => {
+      active = false
+    }
   }, [slug])
 
   const coverImage = destination?.coverImage
@@ -313,6 +351,12 @@ export default function DestinationDetail() {
             </div>
 
             <div className="mt-7 flex flex-wrap gap-3">
+              <WishlistButton
+                itemType="destination"
+                itemId={destination.id}
+                itemName={destination.name}
+                variant="pill"
+              />
               {canContribute && (
                 <a
                   href="#destination-photo"
@@ -345,6 +389,228 @@ export default function DestinationDetail() {
             </Link>
           </div>
         </div>
+
+        {hasKnowBeforeYouGo(destination) && (
+          <section
+            aria-labelledby="know-before-you-go-heading"
+            className="mt-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8"
+          >
+            <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3.5 py-1 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+              Practical travel notes
+            </span>
+            <h2
+              id="know-before-you-go-heading"
+              className="mt-3 font-heading text-2xl font-semibold tracking-tight text-[#14362B]"
+            >
+              Know Before You Go
+            </h2>
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {destination.budgetTier && (
+                <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                    Budget tier
+                  </p>
+                  <p className="mt-1.5 font-heading text-lg font-semibold text-[#14362B]">
+                    {getBudgetTierMeta(destination.budgetTier)?.label || destination.budgetTier}
+                  </p>
+                </div>
+              )}
+              {destination.bestSeason && (
+                <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                    Best season
+                  </p>
+                  <p className="mt-1.5 font-heading text-lg font-semibold text-[#14362B]">
+                    {destination.bestSeason}
+                  </p>
+                </div>
+              )}
+              {destination.roadAccess && (
+                <div className="rounded-2xl border border-[#E8E4DA] bg-[#FAF8F3] p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#4A5550]">
+                    Road &amp; access
+                  </p>
+                  <p className="mt-1.5 font-heading text-lg font-semibold text-[#14362B]">
+                    {getRoadAccessLabel(destination.roadAccess) || destination.roadAccess}
+                  </p>
+                </div>
+              )}
+              {destination.localGuideRecommended && (
+                <div className="rounded-2xl border border-[#14362B]/15 bg-[#E1EFE6]/70 p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#14362B]">
+                    Local guidance
+                  </p>
+                  <p className="mt-1.5 font-heading text-lg font-semibold text-[#14362B]">
+                    Local guide recommended
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        <section
+          aria-labelledby="destination-guides-heading"
+          className="mt-8 rounded-3xl border border-[#E8E4DA] bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-3.5 py-1 font-nav text-xs font-semibold uppercase tracking-widest text-[#14362B]">
+                Trusted local hosts
+              </span>
+              <h2
+                id="destination-guides-heading"
+                className="mt-3 font-heading text-2xl font-semibold tracking-tight text-[#14362B]"
+              >
+                Verified Local Guides &amp; Operators
+              </h2>
+              <p className="mt-1.5 text-sm text-[#4A5550]">
+                Connect with identity-verified Nigerian tour guides familiar with {destination.state || destination.name}.
+              </p>
+            </div>
+            <Link
+              to="/tour-guides"
+              className="inline-flex items-center rounded-full border border-[#E8E4DA] bg-[#FAF8F3] px-4 py-2 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+            >
+              Browse all verified guides →
+            </Link>
+          </div>
+
+          {guidesLoading ? (
+            <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2" aria-label="Loading verified guides">
+              {[1, 2].map((item) => (
+                <div
+                  key={item}
+                  className="h-36 animate-pulse rounded-3xl border border-[#E8E4DA] bg-[#FAF8F3]"
+                />
+              ))}
+            </div>
+          ) : matchingGuides.length > 0 ? (
+            <ul className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2">
+              {matchingGuides.map((guide) => {
+                const guideName = guide.user?.fullName || 'Verified Tafera Guide'
+                const guideLocation = [guide.city, guide.state].filter(Boolean).join(', ')
+                const formattedRate = formatTripBudget(guide.dailyRate, 'NGN')
+                const guideUserId = guide.user?.id || guide.userId
+                return (
+                  <li
+                    key={guide.id}
+                    className="flex flex-col justify-between rounded-3xl border border-[#E8E4DA] bg-[#FAF8F3] p-5"
+                  >
+                    <div>
+                      <div className="flex items-start gap-3.5">
+                        {guide.user?.profileImage ? (
+                          <img
+                            src={guide.user.profileImage}
+                            alt={guideName}
+                            className="h-12 w-12 shrink-0 rounded-full object-cover ring-1 ring-[#E8E4DA]"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#14362B] font-heading text-base font-semibold text-[#FAF8F3]"
+                          >
+                            {guideName.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {guideUserId ? (
+                              <Link
+                                to={`/users/${guideUserId}`}
+                                className="truncate font-heading text-lg font-semibold text-[#14362B] hover:text-[#F26744]"
+                              >
+                                {guideName}
+                              </Link>
+                            ) : (
+                              <span className="truncate font-heading text-lg font-semibold text-[#14362B]">
+                                {guideName}
+                              </span>
+                            )}
+                            <span className="inline-flex items-center rounded-full bg-[#E1EFE6] px-2.5 py-0.5 text-[11px] font-semibold text-[#14362B]">
+                              Verified Guide
+                            </span>
+                          </div>
+                          {guideLocation && (
+                            <p className="mt-0.5 text-xs font-medium text-[#4A5550]">
+                              {guideLocation}
+                              {formattedRate ? ` · ${formattedRate}/day` : ''}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {Array.isArray(guide.specialties) && guide.specialties.length > 0 && (
+                        <div className="mt-3.5 flex flex-wrap gap-1.5">
+                          {guide.specialties.slice(0, 4).map((specialty) => (
+                            <span
+                              key={specialty}
+                              className="rounded-full border border-[#E8E4DA] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#4A5550]"
+                            >
+                              {specialty}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E4DA] pt-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!isAuthenticated) {
+                            navigate('/login')
+                            return
+                          }
+                          setInquiryGuide({
+                            id: guideUserId,
+                            fullName: guideName,
+                            city: guide.city || destination.location || '',
+                            state: guide.state || destination.state || '',
+                          })
+                        }}
+                        className="inline-flex items-center justify-center rounded-full bg-[#F26744] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633]"
+                      >
+                        Send Inquiry
+                      </button>
+                      {guideUserId && (
+                        <Link
+                          to={`/users/${guideUserId}`}
+                          className="text-xs font-semibold text-[#14362B] hover:text-[#F26744] hover:underline"
+                        >
+                          View profile →
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-dashed border-[#D8D2C5] bg-[#FAF8F3] p-6 text-center">
+              <p className="font-heading text-base font-semibold text-[#14362B]">
+                No verified local guides listed for this area yet
+              </p>
+              <p className="mx-auto mt-1.5 max-w-lg text-sm text-[#4A5550]">
+                Explore our directory of verified guides across Nigeria, or apply to become a verified local guide if you host trips here.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/tour-guides"
+                  className="inline-flex items-center justify-center rounded-full bg-[#F26744] px-5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#DF5633] hover:text-white"
+                >
+                  Browse verified guides
+                </Link>
+                <Link
+                  to="/my-tour-guide"
+                  className="inline-flex items-center justify-center rounded-full border border-[#E8E4DA] bg-white px-5 py-2 text-xs font-semibold text-[#14362B] transition-colors hover:border-[#14362B] hover:bg-[#14362B] hover:text-white"
+                >
+                  Apply as a local guide
+                </Link>
+              </div>
+            </div>
+          )}
+        </section>
 
         <section id="destination-gallery" className="mt-14 border-t border-[#E8E4DA] pt-10" aria-labelledby="destination-gallery-title">
           <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -499,6 +765,12 @@ export default function DestinationDetail() {
           </div>
         </div>
       )}
+
+      <TripInquiryModal
+        isOpen={Boolean(inquiryGuide)}
+        guide={inquiryGuide}
+        onClose={() => setInquiryGuide(null)}
+      />
     </section>
   )
 }
